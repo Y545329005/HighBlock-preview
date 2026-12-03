@@ -1,0 +1,5412 @@
+/* ============================================================================
+   APP 重做 · 组件与排版（2026-12-01）
+   全部挂在 .hb-app 作用域内；类名 hb- 前缀，不与现有 styles.css 的
+   .card / .action / .empty / .intro 等通用名冲突。
+   APP 端纪律：无 cursor:pointer、无 :hover，按压反馈统一由 :active 承担。
+   ========================================================================== */
+
+.hb-app {
+  font-family: var(--hb-font);
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  -webkit-font-smoothing: antialiased;
+  /* 页面短时也要撑满，否则底部会露出 app-content 的浅灰底 */
+  min-height: 100dvh;
+}
+
+.hb-app *,
+.hb-app *::before,
+.hb-app *::after {
+  box-sizing: border-box;
+}
+
+/* ---------------------------------- 排版 --------------------------------- */
+
+.hb-page {
+  padding: 0 var(--hb-s6) var(--hb-s10);
+}
+/* 带底部导航的页面：fixed 导航高 63px，页面底部留白要把这段让出来，
+   否则滚到底时最后一行被导航压住（2026-12-02 实测差 22px）。
+   无导航的二级页仍只留 s10——不能一律加，那又变成没有内容的空白。 */
+.app-container:has(> .hb-nav) .hb-page {
+  padding-bottom: calc(var(--hb-s10) + 72px);
+}
+
+.hb-eyebrow {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: var(--hb-tracking-eyebrow);
+  color: var(--hb-muted);
+}
+
+.hb-eyebrow--gold {
+  color: var(--hb-gold);
+}
+
+.hb-display {
+  margin: 0;
+  font-size: var(--hb-display-lg);
+  line-height: 1.14;
+  letter-spacing: var(--hb-tracking-display);
+  font-weight: 700;
+}
+
+.hb-h1 {
+  margin: 0;
+  font-size: var(--hb-display-sm);
+  line-height: 1.24;
+  letter-spacing: var(--hb-tracking-display);
+  font-weight: 700;
+}
+
+.hb-h2 {
+  margin: var(--hb-s6) 0 var(--hb-s3);
+  font-size: var(--hb-text-3xl);
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* 小节之间的分隔线（2026-12-01 二审）：条目之间靠间距分组，小节之间给一条线——
+   前者区分「同类的下一项」，后者区分「换了话题」。只有小节边界配得上一条线，
+   列表内部一条都不画，否则正文读起来像表格。 */
+.hb-page--detail .hb-h2 {
+  margin-top: var(--hb-s7);
+  padding-top: var(--hb-s4);
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-h3 {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-text-2xl);
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.hb-p {
+  margin: 0 0 var(--hb-s3);
+  font-size: var(--hb-text-lg);
+  line-height: 1.8;
+  color: var(--hb-muted);
+}
+
+.hb-small {
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-code {
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: var(--hb-tracking-code);
+  color: var(--hb-muted);
+  text-transform: uppercase;
+}
+
+.hb-hairline {
+  height: 1px;
+  background: var(--hb-line);
+  border: 0;
+  margin: 0;
+}
+
+/* --------------------------------- 按钮 ---------------------------------- */
+
+.hb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hb-s2);
+  min-height: 48px;
+  padding: 12px 17px;
+  border: 0;
+  border-radius: var(--hb-r1);
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  color: var(--hb-text);
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-btn--action {
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+
+.hb-btn--outline {
+  border: 1px solid var(--hb-line);
+}
+
+.hb-btn--text {
+  min-height: 40px;
+  padding: 0;
+  color: var(--hb-muted);
+  font-weight: 600;
+}
+
+.hb-btn--block {
+  width: 100%;
+}
+/* 危险动作（退出登录等）：只在确认层用，页面里仍用文字标红，不做整块红按钮 */
+.hb-btn--danger {
+  background: var(--hb-danger);
+  color: #fff;
+}
+
+.hb-btn:active {
+  transform: scale(0.97);
+}
+
+.hb-btn[disabled] {
+  opacity: 0.45;
+  transform: none;
+}
+
+.hb-btn:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 3px;
+}
+
+.hb-btnrow {
+  display: flex;
+  gap: var(--hb-s2);
+}
+/* 并排按钮等宽：只写 gap 时两枚 block 按钮各占 100%，会撑破容器 */
+.hb-btnrow > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* --------------------------------- 卡片 ---------------------------------- */
+
+.hb-card {
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  padding: var(--hb-s4);
+  background: var(--hb-bg);
+}
+
+.hb-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.hb-cardfoot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  padding: var(--hb-s3) var(--hb-s4) var(--hb-s4);
+}
+
+.hb-cardfoot-meta {
+  margin: var(--hb-s1) 0 0;
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+}
+
+/* 章节头：标题 + 计数 */
+.hb-sectionhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 var(--hb-s3);
+}
+
+.hb-sectionhead h2 {
+  margin: 0;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+}
+
+.hb-sectionhead small {
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+/* --------------------------------- 标签 ---------------------------------- */
+
+.hb-pill {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  color: var(--hb-text);
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+}
+
+.hb-pill--gold {
+  background: var(--hb-gold-soft);
+  color: #7a5f2c;
+}
+
+.hb-pill--ok {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+
+.hb-pill--warn {
+  background: rgba(234, 88, 12, 0.12);
+  color: #c2410c;
+}
+
+/* --------------------------------- 页签 ---------------------------------- */
+
+.hb-tabs {
+  display: flex;
+  gap: var(--hb-s6);
+  border-bottom: 1px solid var(--hb-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hb-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.hb-tab {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 12px 0 13px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  color: var(--hb-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-tab.is-on {
+  color: var(--hb-text);
+}
+
+.hb-tab.is-on::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--hb-gold);
+}
+
+/* 等分页签：两项各占一半，文字贴住页边距与中线，与 24px 栅格对齐。
+   不设 text-align:center——一半一半指的是栏宽，不是让标签飘到每栏中间。 */
+.hb-tabs--fill {
+  gap: 0;
+}
+
+.hb-tabs--fill .hb-tab {
+  flex: 1 1 0;
+  text-align: center;
+}
+
+/* 紧凑页签（消息通知 6 类）：间距收到 18px，390 宽刚好整排放下；
+   真放不下的小屏（320）由横向滚动 + 选中项自动滚入承担。 */
+.hb-tabs--compact {
+  gap: var(--hb-s4);
+}
+
+/* 二级页签：同一页里排在一级下面，必须比一级轻一档——两排等重、同色金线，
+   用户读不出哪排是模块、哪排是筛选。二级收 12px、去掉金线改墨色发丝线，
+   选中态只靠字重与墨色区分，不再抢一级的金线。 */
+.hb-tabs--sub {
+  border-bottom-color: var(--hb-line);
+}
+
+.hb-tabs--sub .hb-tab {
+  min-height: 38px;
+  padding: 9px 0 10px;
+  font-size: var(--hb-text-sm);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.hb-tabs--sub .hb-tab.is-on {
+  font-weight: 700;
+}
+
+.hb-tabs--sub .hb-tab.is-on::after {
+  height: 2px;
+  background: var(--hb-text);
+  opacity: 0.75;
+}
+
+/* --------------------------------- 列表行 -------------------------------- */
+
+.hb-list {
+  border-top: 1px solid var(--hb-line);
+}
+
+/* 两段列表之间不再各自带线，否则会叠成双线 */
+.hb-list--bare {
+  border-top: 0;
+}
+/* 行内的可选副标题（设置页：管理 GA / 通行密钥 这类补充说明，只在真补信息时用） */
+.hb-listrow-title {
+  display: block;
+}
+.hb-listrow-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+  font-weight: 400;
+}
+
+/* 设置页分组标题（2026-12-02）：iOS 式小节标签——比正文小一档、灰色，
+   只回答「下面这组是什么」，不与行内容抢注意力 */
+.hb-group-title {
+  /* 组间必须明显大于组内（格式塔）：行内相邻两行靠行高留 26px，
+     组标题上方 32px、下方 4px，组与组之间约 54px——一眼能看出「换组了」。 */
+  margin: calc(var(--hb-s6) + var(--hb-s2)) 0 var(--hb-s1);
+  font-size: var(--hb-text-sm);
+  font-weight: 600;
+  color: var(--hb-muted);
+  letter-spacing: 0.04em;
+}
+.hb-group-title:first-child {
+  margin-top: var(--hb-s2);
+}
+/* 选择行的「已选」勾：金色——选中是「被点亮」的状态，与页签下划线、导航激活同一个语言。
+   类名用 -mark 后缀：.hb-check 已被表单勾选容器占用（2050 行），同名会让两边样式互相污染。 */
+.hb-checkmark {
+  color: var(--hb-gold);
+}
+
+/* 图标列表（我的页 2026-12-02）：行靠「图标方块 + 行高」分组，行间不留发丝线——
+   六行各一条线会把页面切成表格，而这里的每一个行本来就是同级入口 */
+.hb-list--plain,
+.hb-list--plain.hb-list--bare {
+  border-top: 0;
+}
+.hb-list--plain .hb-listrow {
+  border-bottom: 0;
+}
+.hb-listrow-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--hb-panel);
+  color: var(--hb-text);
+}
+
+.hb-listrow {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--hb-s3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--hb-line);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-listrow:active {
+  background: var(--hb-panel);
+}
+
+.hb-listrow-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--hb-text-lg);
+}
+
+.hb-listrow-value {
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+}
+/* 列表行尾状态文字（我的页：身份认证 / 专业投资者认证）——比 value 轻一档的纯文字，tone 四档：
+   未认证 muted（默认）/ 审核中 gold / 待补件·未通过·已过期 warn / 已认证 深色加粗 */
+.hb-listrow-state {
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+.hb-listrow-state[data-tone='gold'] {
+  color: var(--hb-gold);
+  font-weight: 600;
+}
+.hb-listrow-state[data-tone='warn'] {
+  color: var(--hb-warning);
+  font-weight: 600;
+}
+.hb-listrow-state[data-tone='ok'] {
+  color: var(--hb-text);
+  font-weight: 600;
+}
+
+.hb-listrow-chevron {
+  font-size: var(--hb-text-3xl);
+  line-height: 1;
+  color: var(--hb-muted);
+}
+/* 高危动作行（退出登录）：标签与图标标红，行式与按压反馈不变 */
+.hb-listrow--danger .hb-listrow-label {
+  color: var(--hb-danger);
+}
+.hb-listrow--danger .hb-listrow-icon {
+  background: rgba(220, 38, 38, 0.09);
+  color: var(--hb-danger);
+}
+
+/* --------------------------------- 事实格 -------------------------------- */
+/* 稿件手法：容器铺线色，格子铺底色，1px 间隙即发丝线 */
+.hb-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: var(--hb-s4) 0;
+  background: var(--hb-line);
+  border: 1px solid var(--hb-line);
+}
+
+.hb-facts > div {
+  padding: var(--hb-s3);
+  background: var(--hb-bg);
+}
+
+.hb-facts dt {
+  margin: 0 0 6px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-facts dd {
+  margin: 0;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* 跨满两列：名字通常最长，按半宽折行会把整格撑高、还挤掉旁边的事实 */
+.hb-facts > .hb-facts-wide {
+  grid-column: 1 / -1;
+}
+
+/* 值的补充（日期后面的时段）：同一行、比主值低一档；窄屏（320）放不下时
+   自然折到第二行——「同一行优先，折行兜底」，不用固定两行占高度。 */
+.hb-facts-sub {
+  margin-left: 6px;
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  /* 时段整体换行：不合在连字符处断成「20:00-」/「22:00」 */
+  white-space: nowrap;
+}
+
+/* 活动详情的事实格不等分：日期格要放「日期 + 时段」，参与方式固定四个字，
+   按 1.8 : 1 分，把宽度给真正需要它的那一格（2026-12-01 反馈） */
+.hb-facts--asym {
+  grid-template-columns: 1.8fr 1fr;
+}
+
+/* 参会信息里的地址块（线下）：完整地址是「怎么去」的一部分，
+   放这里而不是事实格——事实格放概览，四行门牌会把整张表撑高。 */
+.hb-addr {
+  margin: 0 0 var(--hb-s3);
+}
+
+/* 复制图标跟着地址走：它复制的是这段文字，放在文字右端，
+   而不是和「打开地图」并排——并排时读者要先判断哪个图标对应哪个对象。 */
+.hb-addr-text {
+  margin: 0;
+  font-size: var(--hb-text-lg);
+  line-height: 1.7;
+  color: var(--hb-text);
+}
+
+/* 地址下的两个动作：同规则并排（图标 + 三个字），统一 13px/600。
+   之前「文字动作 + 游离复制图标」是两套规则，读者要先判断图标复制的是谁。 */
+.hb-addr-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;  /* 两端对齐：与地址文本的左右边一起把这一块框住 */
+  gap: var(--hb-s4);
+}
+
+/* 参会信息里的说明行（线上「链接怎么来」、线下「怎么签到」）：
+   比正文小一档、比脚注大一档——它是这一节的答案，不是附注。 */
+.hb-meta-line {
+  margin: 0 0 var(--hb-s3);
+  font-size: var(--hb-text-base);
+  line-height: 1.75;
+  color: var(--hb-muted);
+}
+
+.hb-textact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  /* 视觉上仍是 13px 的小动作，触控高度补到 ~41px（手机最小可点区域），
+     做法是上下留白而不是放大文字——对齐关系不变，手指好点 */
+  padding: 11px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-textact svg {
+  flex: none;
+  color: var(--hb-muted);
+}
+
+.hb-textact:active {
+  opacity: 0.6;
+}
+
+/* --------------------------------- 空态 ---------------------------------- */
+
+.hb-empty {
+  padding: var(--hb-s10) 0;
+  text-align: center;
+  color: var(--hb-muted);
+  font-size: var(--hb-text-md);
+}
+
+.hb-empty strong {
+  display: block;
+  margin-bottom: var(--hb-s2);
+  font-size: var(--hb-text-lg);
+  color: var(--hb-text);
+}
+
+/* --------------------------------- 表单 ---------------------------------- */
+
+.hb-field {
+  display: block;
+  margin: 0 0 var(--hb-s4);
+}
+
+.hb-field > span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+}
+
+.hb-field input,
+.hb-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  font: inherit;
+  /* 与正文同档（15px）。原来 16px 比页面任何正文都大，在弹层里显得突兀（2026-12-01 反馈）。 */
+  font-size: var(--hb-text-lg);
+  color: var(--hb-text);
+}
+
+/* iOS Safari 对 <16px 的输入框聚焦时会自动放大整页；只在 WebKit 回退到 16px，
+   Chrome / 桌面评审看到的仍是 15px。 */
+@supports (-webkit-touch-callout: none) {
+  .hb-field input,
+  .hb-field textarea {
+    font-size: var(--hb-text-xl);
+  }
+}
+
+/* 焦点态（2026-12-01）：原来只有一圈 outline，底色与边框都不动，点进去几乎没感觉。
+   现在三件事一起变——底色由浅灰转白、边框转金、外面加一圈极淡的金色光环，
+   光标所在的那个框一眼能认出来。 */
+.hb-field input:focus,
+.hb-field textarea:focus {
+  outline: none;
+  background: var(--hb-bg);
+  border-color: var(--hb-gold);
+  box-shadow: 0 0 0 3px var(--hb-gold-soft);
+}
+
+/* --------------------------------- 弹层 ---------------------------------- */
+
+/* 报名弹层的场次上下文：标题一行、时间一行——弹层里只有场次名，
+   分不清是哪一天哪一场（2026-12-01 反馈）。 */
+/* 危险说明块（删除账户等不可逆动作）：浅红底 + 图标，让它与普通说明句分开；
+   不做整屏红色警告——弹层里仍以「要用户做的事」为视觉重心 */
+.hb-danger-note {
+  display: flex;
+  gap: var(--hb-s3);
+  margin: 0 0 var(--hb-s4);
+  padding: var(--hb-s3) var(--hb-s4);
+  border-radius: var(--hb-r1);
+  background: rgba(220, 38, 38, 0.06);
+}
+
+.hb-danger-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--hb-danger);
+}
+
+.hb-danger-note p {
+  margin: 0;
+  font-size: var(--hb-text-base);
+  line-height: 1.7;
+  color: var(--hb-text);
+}
+
+/* 弹层里的说明句（确认类）：只补「这一步之后会怎样」，不重复标题 */
+.hb-sheet-note {
+  margin: 0 0 var(--hb-s4);
+  font-size: var(--hb-text-base);
+  line-height: 1.75;
+  color: var(--hb-muted);
+}
+
+.hb-sheet-sub {
+  margin: 0 0 var(--hb-s4);
+}
+
+.hb-sheet-sub p {
+  margin: 0;
+}
+
+.hb-sheet-sub-title {
+  font-size: var(--hb-text-lg);
+  font-weight: 600;
+  color: var(--hb-text);
+}
+
+.hb-sheet-sub-when {
+  margin-top: 2px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-sheet-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(4, 12, 26, 0.5);
+  animation: hb-mask-in 0.18s ease-out;
+}
+
+/* 退场：遮罩淡出、面板滑回底部；退场期间不接收点击 */
+.hb-sheet-mask.is-closing {
+  pointer-events: none;
+  animation: hb-mask-out 0.2s ease-in forwards;
+}
+
+.hb-sheet-mask.is-closing .hb-sheet {
+  animation: hb-sheet-out 0.2s ease-in forwards;
+}
+
+@keyframes hb-mask-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hb-mask-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes hb-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes hb-sheet-out {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+.hb-sheet {
+  width: min(430px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: var(--hb-s6);
+  border-radius: var(--hb-r4) var(--hb-r4) 0 0;
+  background: var(--hb-bg);
+  box-shadow: var(--hb-shadow-sheet);
+  padding-bottom: calc(var(--hb-s6) + env(safe-area-inset-bottom));
+  /* 从底部滑上来：260ms，先快后慢，像被手推上来而不是弹出来 */
+  animation: hb-sheet-in 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.hb-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  margin-bottom: var(--hb-s4);
+}
+
+.hb-sheet-head h2 {
+  margin: 0;
+  font-size: var(--hb-text-3xl);
+}
+
+.hb-sheet-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--hb-line);
+  border-radius: 50%;
+  background: none;
+  font-size: var(--hb-text-xl);
+  line-height: 1;
+  color: var(--hb-muted);
+}
+
+/* 系统开了「减弱动态效果」：不滑不淡，直接出现 */
+@media (prefers-reduced-motion: reduce) {
+  .hb-sheet-mask,
+  .hb-sheet,
+  .hb-sheet-mask.is-closing,
+  .hb-sheet-mask.is-closing .hb-sheet {
+    animation: none;
+  }
+}
+
+/* --------------------------------- 封面 ---------------------------------- */
+/* 五套配色取自稿件 themes[]：按项目序号取模，封面不依赖外链图 */
+.hb-cover {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 282px;
+  padding: 19px 20px;
+  border-radius: var(--hb-r1);
+  background: var(--cover-bg, #122d5e);
+  color: var(--cover-fg, #fff);
+  text-align: left;
+  overflow: hidden;
+}
+
+/* 图像底（项目/路演封面）：压一层左深右浅的渐变，保证标题可读 */
+.hb-cover-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hb-cover::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  z-index: 0;
+  border: 1px solid var(--cover-ac, #c4a465);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.hb-cover-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+}
+
+.hb-cover--large {
+  /* 与列表卡片同一比例（3:2）：运营只需要一张素材，全站不用裁两次。
+     选 3:2 而不是 16:9——16:9 在 390 宽只有 219px，三行标题会把日期行压到 6px；
+     3:2 给到 260px，标题三行之后仍有 40px 余量。3:2 也是相机与渲染图的常见比例。
+     用 aspect-ratio 而不是写死高度——320/390/430 都自动跟着变。 */
+  aspect-ratio: 3 / 2;
+  min-height: 0;
+  border-radius: 0;
+  padding: var(--hb-s6);
+}
+
+.hb-cover--sm {
+  /* 列表卡片封面：**显示**裁成 2:1，但运营素材规范是 3:2 ——
+     运营只传一张 3:2，前端在这里居中裁掉上下（object-fit: cover）。
+     列表封面只压标题、不放细节，裁切对识别没有影响；压到 3:2 会让卡片高 60px，
+     一屏从 1.6 张掉到 1.3 张。 */
+  aspect-ratio: 2 / 1;
+  min-height: 0;
+  padding: 16px;
+  border-radius: 0;
+}
+
+.hb-cover--sm::after {
+  inset: 8px;
+}
+
+.hb-cover[data-accent='1'] {
+  --cover-bg: #122d5e;
+  --cover-fg: #fff;
+  --cover-ac: #c4a465;
+}
+
+.hb-cover[data-accent='2'] {
+  --cover-bg: #eef1f5;
+  --cover-fg: #122d5e;
+  --cover-ac: #687a99;
+}
+
+.hb-cover[data-accent='3'] {
+  --cover-bg: #1f2d3d;
+  --cover-fg: #fff;
+  --cover-ac: #c4a465;
+}
+
+.hb-cover[data-accent='4'] {
+  --cover-bg: #f3e8cb;
+  --cover-fg: #122d5e;
+  --cover-ac: #c4a465;
+}
+
+.hb-cover[data-accent='5'] {
+  --cover-bg: #687a99;
+  --cover-fg: #fff;
+  --cover-ac: #f3e8cb;
+}
+
+/* 有图封面：必须压在所有配色之后——图片本身是暗底，浅色配方的深字会看不清。
+   选择器加重到 .hb-cover.hb-cover--art 才压得过后面的 [data-accent] 规则。 */
+.hb-cover.hb-cover--art {
+  --cover-fg: #fff;
+  --cover-ac: #c4a465;
+}
+
+.hb-cover--art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(11, 29, 56, 0.94) 2%, rgba(18, 45, 94, 0.62) 46%, rgba(18, 45, 94, 0.04) 84%);
+}
+
+.hb-cover-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+  font-size: var(--hb-text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--hb-tracking-code);
+  color: var(--cover-ac);
+}
+
+.hb-cover-name {
+  margin: 0;
+  font-size: var(--hb-text-3xl);
+  line-height: 1.12;
+  letter-spacing: var(--hb-tracking-display);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+/* 详情封面标题：30px 封顶。39px 在 390 宽一行只放得下 9 个字，标题必然占满封面、
+   把图压成背景板；30px 仍是 h2（19px）的一倍多，主次清楚，封面也留得出画面。 */
+.hb-cover--large .hb-cover-name {
+  font-size: clamp(26px, 7.7vw, 30px);
+}
+
+.hb-cover--sm .hb-cover-name {
+  font-size: var(--hb-text-xl);
+  line-height: 1.2;
+}
+
+/* 只留标题的封面：标题沉到底边（海报位），字号回升一档——
+   去掉分类与日期后，它是图上唯一的字，太小会显得空。 */
+.hb-cover--bare .hb-cover-body {
+  justify-content: flex-end;
+}
+
+.hb-cover--sm.hb-cover--bare .hb-cover-name {
+  font-size: var(--hb-text-2xl);
+  line-height: 1.25;
+}
+
+/* 只留标题的封面，标题沉到底边，横向渐变救不了它——补一层自下而上的压暗，
+   图片亮部是随机的，能保证的只有「字下面一定够暗」。 */
+.hb-cover--bare.hb-cover--art::before {
+  background:
+    linear-gradient(180deg, rgba(11, 29, 56, 0.12) 0%, rgba(11, 29, 56, 0) 30%, rgba(11, 29, 56, 0.72) 64%, rgba(11, 29, 56, 0.96) 100%),
+    linear-gradient(90deg, rgba(11, 29, 56, 0.5) 0%, rgba(18, 45, 94, 0) 62%);
+}
+
+.hb-cover-foot {
+  margin: 0;
+  font-size: var(--hb-text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--hb-tracking-code);
+  color: var(--cover-ac);
+}
+
+/* --------------------------------- 吸顶头 -------------------------------- */
+
+.hb-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0 calc(-1 * var(--hb-s6));
+  padding: var(--hb-s4) var(--hb-s6) var(--hb-s3);
+  background: var(--hb-bg);
+  /* 页签的基线就是这条头的下沿：不再额外加一条随滚动出现的分隔线——
+     那条线一出现就像页头往下挪了 1px，滚动时看着在抖。 */
+  box-shadow: none;
+  padding-bottom: 0;
+}
+
+.hb-sticky .hb-display {
+  font-size: var(--hb-display-md);
+}
+
+/* ------------------------------ 评审页脚手架 ----------------------------- */
+/* 只服务于 #ui-kit，不进业务页面 */
+
+.hb-kit-swatch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--hb-s2);
+  margin: var(--hb-s3) 0 var(--hb-s6);
+}
+
+.hb-kit-swatch > div {
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  overflow: hidden;
+  font-size: var(--hb-text-xs);
+}
+
+.hb-kit-swatch i {
+  display: block;
+  height: 44px;
+}
+
+.hb-kit-swatch span {
+  display: block;
+  padding: 6px 8px;
+  color: var(--hb-muted);
+  letter-spacing: var(--hb-tracking-code);
+}
+
+.hb-kit-block {
+  margin: 0 0 var(--hb-s7);
+  padding-bottom: var(--hb-s7);
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.hb-kit-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  margin: 0 0 var(--hb-s3);
+}
+
+.hb-kit-label h2 {
+  margin: 0;
+  font-size: var(--hb-text-xl);
+  font-weight: 700;
+}
+
+.hb-kit-label code {
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+
+.hb-kit-type div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--hb-s3);
+  padding: var(--hb-s2) 0;
+  border-bottom: 1px dashed var(--hb-line);
+}
+
+.hb-kit-type div > span:first-child {
+  flex: none;
+  width: 76px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+
+.hb-kit-type div > span:last-child {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.hb-kit-note {
+  margin: var(--hb-s3) 0 0;
+  font-size: var(--hb-text-sm);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+
+/* ============================ 壳层与列表（批次②） ============================ */
+
+/* 底部导航：页面之外单挂，靠 .hb-nav 自带 token（见 tokens.css 选择器组） */
+.hb-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  width: min(430px, 100%);
+  padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hb-line);
+  background: var(--hb-bg);
+  font-family: var(--hb-font);
+}
+
+.hb-navitem {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-xs);
+  font-weight: 600;
+  color: var(--hb-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-navitem svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.7;
+}
+
+.hb-navitem.is-on {
+  color: var(--hb-text);
+  font-weight: 700;
+}
+
+.hb-navitem.is-on svg {
+  stroke: var(--hb-gold);
+  stroke-width: 2.1;
+}
+
+.hb-navitem:active {
+  opacity: 0.6;
+}
+
+/* 探索页头：当前服务 + 大标题 + 段切换，整体吸顶 */
+/* 页头一行：当前服务 chip + 右上角动作。
+   行高锁死 32px——两段的右上角内容不同，行高不一致会让整页内容跟着跳一下。 */
+.hb-disc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  min-height: 32px;
+}
+
+/* 标题区（当前服务 chip + 大标题）：随内容滚走。
+   上一版整块吸顶 156px，浏览列表时「探索」与计数长期占掉近两成屏幕（2026-12-02 反馈）。 */
+.hb-disc-top {
+  padding-top: var(--hb-s4);
+}
+
+/* 页签吸顶条：标题滚走后只剩这一行（48px），筛选条再吸在它下沿 */
+.hb-tabbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0 calc(-1 * var(--hb-s6));
+  padding: 0 var(--hb-s6);
+  background: var(--hb-bg);
+}
+
+/* 标题行：大标题 + 档案总量统计位。
+   统计位绝对定位，不参与行高——项目段有、路演段没有，参与布局会让切段时整页跳一下
+   （页头高度必须锁死，见 2026-12-01 那条）。 */
+.hb-disc-title {
+  position: relative;
+}
+
+/* 统计位与标题同基线，且必须落在右上角动作（EN / 铃铛）下方：
+   那枚 32px 按钮吃掉了标题行右上角，字号只能压到 24px——再大就要顶到铃铛。
+   两行（数字 + 单位），不写 PROJECT ARCHIVE——页签已经写了「項目」。 */
+.hb-disc-stat {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--hb-line);
+  text-align: right;
+  pointer-events: none;
+}
+
+.hb-disc-stat b {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--hb-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-disc-stat span {
+  margin-top: 1px;
+  font-size: var(--hb-text-2xs);
+  font-weight: 600;
+  color: var(--hb-text);
+}
+
+.hb-disc-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s1);
+  flex: none;
+  /* 按钮 32×32、图标 18 居中，左右各 7px 内距——不抵消的话图标右边缘
+     比内容边界缩进 7px，视觉上「铃铛偏左」（2026-12-02 标注）。 */
+  margin-right: -7px;
+}
+
+/* 页头动作按钮：32px 方块、无边框（描边方块是内容区的 .hb-iconbtn，用在页头太重）。
+   语言用两个字，消息用铃铛；未读点挂在右上角。 */
+.hb-headbtn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hb-r1);
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--hb-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-headbtn:active {
+  background: var(--hb-panel);
+  color: var(--hb-text);
+}
+
+.hb-headbtn:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 2px;
+}
+
+.hb-headbtn-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hb-gold);
+}
+
+/* ------------------------------ 服务切换 ------------------------------ */
+
+/* 当前服务 chip（2026-12-03）：占原「HIGHBLOCK / DISCOVER」品牌行的位置。
+   这一格以后承载服务切换，因此写「我在哪个服务」而不是品牌；32px 与右侧动作同高。 */
+.hb-svcchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 62%;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-svcchip span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hb-svcchip svg {
+  flex: none;
+  color: var(--hb-muted);
+}
+
+.hb-svcchip:active {
+  opacity: 0.6;
+}
+
+.hb-svcchip:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 2px;
+  border-radius: var(--hb-r1);
+}
+
+/* 目录：当前项整行浅底 + 「当前」标签；另一项是按钮，行尾一个箭头 */
+.hb-svclist {
+  display: grid;
+  gap: var(--hb-s2);
+  margin: 0 0 var(--hb-s3);
+  padding: 0;
+  list-style: none;
+}
+
+.hb-svcrow {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: var(--hb-bg);
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-svcrow.is-current {
+  border-color: transparent;
+  background: var(--hb-panel);
+}
+
+.hb-svcrow--action:active {
+  background: var(--hb-panel);
+}
+
+.hb-svcrow-main {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.hb-svcrow-title {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+}
+
+.hb-svcrow-title strong {
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  color: var(--hb-text);
+}
+
+.hb-svcrow-scope {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+  color: var(--hb-muted);
+  /* 中文词内不拆行（2026-12-02）：换行只落在空格 / 「·」边界，不出现「服/务」这种断词 */
+  word-break: keep-all;
+}
+
+.hb-svcrow > svg {
+  flex: none;
+  color: var(--hb-muted);
+}
+
+/* 服务确认页（2026-12-03）：全屏交接闸门，遮罩点击不关闭。
+   与 terms-gate 的合规语义一致，但改成底部整页版式——四条风险 + 文件 + 勾选
+   挤在 360px 的居中卡里读不完。 */
+.hb-svcgate-mask {
+  position: fixed;
+  inset: 0;
+  /* 低于条款/开户协议闸门（200）：首次进入时开户协议必须先签，服务确认其次 */
+  z-index: 190;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--hb-mask);
+}
+
+.hb-svcgate {
+  display: flex;
+  flex-direction: column;
+  width: min(430px, 100%);
+  max-height: 92vh;
+  border-radius: var(--hb-r4) var(--hb-r4) 0 0;
+  background: var(--hb-bg);
+  box-shadow: var(--hb-shadow-sheet);
+}
+
+.hb-svcgate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  padding: var(--hb-s5) var(--hb-s5) var(--hb-s3);
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.hb-svcgate-head h2 {
+  margin: 0;
+  font-size: var(--hb-text-2xl);
+}
+
+.hb-svcgate-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--hb-line);
+  border-radius: 50%;
+  background: none;
+  font-size: var(--hb-text-xl);
+  line-height: 1;
+  color: var(--hb-muted);
+}
+
+.hb-svcgate-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--hb-s4) var(--hb-s5);
+}
+
+.hb-svcgate-intro {
+  margin: 0 0 var(--hb-s4);
+  font-size: var(--hb-text-base);
+  line-height: 1.8;
+  color: var(--hb-text);
+}
+
+.hb-svcgate-risks {
+  margin: 0 0 var(--hb-s4);
+  padding: 14px;
+  border-radius: var(--hb-r3);
+  background: var(--hb-panel);
+  list-style: none;
+}
+
+.hb-svcgate-risks li {
+  position: relative;
+  padding-left: 15px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.75;
+  color: var(--hb-text);
+}
+
+.hb-svcgate-risks li + li {
+  margin-top: var(--hb-s2);
+}
+
+.hb-svcgate-risks li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.72em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--hb-gold);
+}
+
+/* 同意句：勾选框 + 句内文件链接（不再单列「相关文件」小节）。
+   链接放在句子里，读者一眼看清「勾选的对象是哪几份文件」；
+   点链接不触发勾选（事件在按钮上截断）。 */
+.hb-svcgate-agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hb-svcgate-box {
+  flex: none;
+  padding-top: 2px;
+}
+
+.hb-svcgate-box .kyc-checkbox {
+  margin: 0;
+}
+
+.hb-svcgate-agreetext {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--hb-text-sm);
+  line-height: 1.75;
+  color: var(--hb-muted);
+}
+
+.hb-svcgate-doclink {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--hb-action);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-svcgate-doclink:active {
+  opacity: 0.6;
+}
+
+.hb-svcgate-doclink:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 2px;
+}
+
+.hb-svcgate-pending i {
+  margin-left: 2px;
+  font-style: normal;
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-muted);
+  white-space: nowrap;
+}
+
+.hb-svcgate-foot {
+  padding: var(--hb-s3) var(--hb-s5) calc(var(--hb-s5) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-svcgate-foot .hb-btn {
+  width: 100%;
+}
+
+/* 筛选筹码 */
+.hb-filterbar {
+  display: flex;
+  gap: var(--hb-s2);
+  margin: 0 0 var(--hb-s3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* 搜索框 + 赛道筹码一起吸顶（2026-12-02 反馈）：项目只会越来越多，
+   找一条档案不该靠滚 8 屏。整块吸在页签下沿（--hb-sticky-h 由 DiscoverHeader
+   实测写入，语言/字号变化自动跟随）；首屏位置不变，滚到页签下沿才停住。 */
+.hb-body > .hb-searchwrap {
+  position: sticky;
+  top: var(--hb-sticky-h, 49px);
+  z-index: 9;
+  margin: 0 calc(-1 * var(--hb-s6));
+  /* 下沿留白在块内：留成 margin 的话，卡片会从这条缝里滚出来（sticky 的盒子只有 border-box 高） */
+  padding: 8px var(--hb-s6) 10px;
+  background: var(--hb-bg);
+}
+
+/* 筹码条在吸顶块里不再自己 sticky，只留与搜索框之间的间距 */
+.hb-searchwrap .hb-filterbar {
+  margin: 6px 0 0;
+}
+
+/* 页内快捷搜索：38px 单行，比搜索页那颗 44px 的矮一档——
+   它是筛列表的入口，不是独立搜索页，占太高会把首屏卡片挤下去。 */
+.hb-quicksearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  color: var(--hb-muted);
+}
+
+.hb-quicksearch:focus-within {
+  border-color: var(--hb-gold);
+  color: var(--hb-text);
+}
+
+.hb-quicksearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  /* 与搜索页同一档（15px）：13px 在手机上像页脚文字，且 iOS 聚焦会放大 */
+  font-size: var(--hb-text-lg);
+  color: var(--hb-text);
+  outline: none;
+}
+
+.hb-quicksearch input::placeholder {
+  color: var(--hb-muted);
+}
+
+.hb-quicksearch-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(18, 45, 94, 0.08);
+  color: var(--hb-text);
+}
+
+.hb-quicksearch-clear:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 1px;
+}
+
+.hb-filterbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hb-chip {
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-chip.is-on {
+  border-color: var(--hb-action);
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+  font-weight: 700;
+}
+
+/* 合规提示条：左侧金线，不做成卡片 */
+.hb-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hb-s2);
+  margin: var(--hb-s3) 0 var(--hb-s4);
+  padding: 10px 12px;
+  border-left: 2px solid var(--hb-gold);
+  background: var(--hb-panel);
+  font-size: var(--hb-text-sm);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+
+.hb-note svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  stroke: var(--hb-gold);
+}
+
+/* 两段式提示：主句说「谁能参加」（可判断），副句说「报名不等于什么」（免责）。
+   两句话字号/颜色分档——免责句压到 12px 灰，是背景不是正文。 */
+.hb-note-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hb-note-main {
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--hb-text);
+}
+
+.hb-note-sub {
+  font-size: var(--hb-text-xs);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+
+/* 页体第一个块不再自带上边距：吸顶头底下已经有内距，叠起来就是一块空白 */
+.hb-body > .hb-note:first-child {
+  margin-top: 0;
+}
+
+/* 列表卡片：封面 + 正文 + 动作 */
+.hb-cardlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hb-s5);
+}
+
+.hb-itemcard {
+  overflow: hidden;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+}
+
+.hb-itemcard-body {
+  padding: var(--hb-s3);
+}
+
+.hb-itemcard-title {
+  margin: 0 0 6px;
+  font-size: var(--hb-text-2xl);
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* 时间单独一行：活动列表的决定因素是「什么时候」，它要比尺寸/形式更重 */
+.hb-itemcard-when {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--hb-text);
+}
+
+.hb-itemcard-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+}
+
+.hb-itemcard-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hb-itemcard-meta > span + span:not(.hb-itemcard-go):not(.hb-itemcard-state)::before {
+  content: '·';
+  margin-right: 4px;
+  color: var(--hb-line);
+}
+
+/* 状态标签挂在时间行右端：它描述的是「这场什么时候、现在什么状态」，与日期同源 */
+.hb-itemcard-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* 地址只在详情页出现——列表卡片要的是「值不值得点」，不是门牌号 */
+
+/* 卡片动作：图上已在标题里，动作只留一个轻量出口（深色实心块留给每屏一个主行动，
+   列表里六张卡各来一块会把页面压满） */
+/* 动作是整卡点击的视觉落点，本身不再是独立按钮（2026-12-01 反馈） */
+.hb-itemcard-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  color: var(--hb-text);
+}
+
+.hb-itemcard-go i {
+  font-style: normal;
+  font-size: var(--hb-text-xl);
+  line-height: 1;
+  color: var(--hb-gold);
+}
+
+/* 进行中的场次：封面**不再**改内嵌框颜色（2026-12-01 反馈）。
+   框从金转橙在暗底封面上几乎看不出来，等于白改；状态已经在标签上用
+   橙底 + 呼吸点说了两遍，封面再叠一层强调反而分散注意力。
+   封面框统一金色，是「品牌装饰」；状态只由标签承担。 */
+
+/* 呼吸点：进行中的第二个信号，只在标签里，不占布局 */
+.hb-live-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: hb-live-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes hb-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* 系统开了「减弱动态效果」就只留静态圆点 */
+@media (prefers-reduced-motion: reduce) {
+  .hb-live-dot {
+    animation: none;
+  }
+}
+
+/* 整卡可点：按压给整块反馈，键盘焦点给外框 */
+.hb-itemcard--tap {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-itemcard--tap:active {
+  border-color: var(--hb-line);
+  background: var(--hb-panel);
+}
+
+.hb-itemcard--tap:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 2px;
+}
+
+.hb-itemcard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+}
+
+.hb-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hb-listend {
+  padding: var(--hb-s6) 0 var(--hb-s2);
+  text-align: center;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+/* 页内容块：吸顶头之后的第一屏留白 */
+.hb-body {
+  padding-top: var(--hb-s4);
+}
+
+.hb-subblock {
+  padding: var(--hb-s3) 0 0;
+}
+
+/* --------------------------------- 我的页 -------------------------------- */
+
+.hb-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  padding: var(--hb-s5) 0 var(--hb-s3);
+}
+
+.hb-avatar {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hb-r3);
+  /* 默认头像回到品牌深蓝（2026-12-02 反馈：浅灰让整页发素）——
+     图形仍是通用人形，不带姓名首字 */
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+
+.hb-profile-id {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 邮箱是身份区主字段（2026-12-02 标注：姓名移除后由它承担）：17px 加粗，过长省略。
+   仍是打码值——完整地址只在设置页「个人信息」可看。 */
+.hb-profile-email {
+  margin: 0 0 2px;
+  font-size: var(--hb-text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 投资者编号 + 复制（2026-12-02）：身份区第三行，任意用户都有编号（getInvestorNo），不再锁在 PI 认证之后 */
+.hb-investorno {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-investorno-num {
+  color: var(--hb-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* 编号标签是 UID 三个字母（2026-12-02 标注），加字距让它读成标签而不是编号的一部分 */
+.hb-investorno-key {
+  letter-spacing: 0.08em;
+}
+/* 金刚区（2026-12-02）：四格「有多少 + 去哪里看」。
+   竖线只出现在格与格之间（26px 短竖线），不横穿页面——横线多了整页像表格。 */
+.hb-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 0 var(--hb-s2);
+}
+.hb-stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--hb-s2) 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-stat + .hb-stat::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 26px;
+  transform: translateY(-50%);
+  background: var(--hb-line);
+}
+.hb-stat strong {
+  /* 19px：与标题同档，不再用 display 档抢身份区的重心（2026-12-02 反馈） */
+  font-size: var(--hb-text-3xl);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.hb-stat span {
+  /* 标签允许在格内折行（2026-12-02）：英文「Saved projects」比 1/4 格宽，
+     nowrap 会让四个标签互相压在一起；中文四字仍在同一行，折行只发生在英文 */
+  max-width: 100%;
+  padding: 0 2px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.35;
+  color: var(--hb-muted);
+  text-align: center;
+}
+.hb-stat:active {
+  opacity: 0.6;
+}
+/* 报名列表（我的路演）：两行信息 + 行尾状态，行间用发丝线而不是卡片 */
+.hb-record {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  width: 100%;
+  padding: var(--hb-s4) 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-record + .hb-record {
+  border-top: 1px solid var(--hb-line);
+}
+.hb-record:active {
+  background: var(--hb-panel);
+}
+.hb-record-main {
+  flex: 1;
+  min-width: 0;
+}
+.hb-record-title {
+  display: block;
+  font-size: var(--hb-text-lg);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-record-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+/* 30px 点击区的圆形图标钮：视觉贴住文字（右负边距），按压反馈与 .hb-pill--tap 同手感 */
+.hb-copyicon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0 -10px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hb-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-copyicon:active {
+  opacity: 0.65;
+}
+
+/* 徽章：span 与 button 共用同一形态，按钮态补按压反馈 */
+.hb-pill--tap {
+  border: 0;
+  font: inherit;
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-pill--tap:active {
+  opacity: 0.65;
+}
+
+.hb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hb-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  /* 未读是「待处理」的提示，与页头铃铛的金点同一语义；金底必须配深色字，
+     白字在 #C4A465 上只有 2.3:1，读不出来（2026-12-02 反馈） */
+  background: var(--hb-gold);
+  color: var(--hb-text);
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+}
+
+/* 专属客户经理卡（共用组件）：只在 .hb-app 里换皮，组件本身不动——
+   项目详情仍是旧页，改组件会连带它一起变，等那页迁完再收口。 */
+.hb-app .account-manager-card {
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+  box-shadow: none;
+  padding: var(--hb-s4);
+  margin-bottom: 0;
+}
+
+.hb-app .account-manager-avatar {
+  border-radius: var(--hb-r3);
+  background: var(--hb-panel);
+  box-shadow: none;
+  color: var(--hb-text);
+  font-size: var(--hb-text-3xl);
+}
+
+.hb-app .account-manager-info strong {
+  font-size: var(--hb-text-xl);
+}
+
+.hb-app .account-manager-contact {
+  border-bottom: 1px solid var(--hb-line);
+  font-size: var(--hb-text-md);
+}
+
+.hb-app .account-manager-contact svg {
+  color: var(--hb-gold);
+}
+
+.hb-app .account-manager-escalate {
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: none;
+  color: var(--hb-text);
+  font-size: var(--hb-text-md);
+}
+
+/* ------------------------------ 详情页（活动/项目） ------------------------------ */
+
+.hb-detailbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--hb-s2);
+  padding: var(--hb-s2) 0 var(--hb-s1);
+}
+
+/* 详情页顶栏的类型标题：恒定标识「这一层是什么」（路演 / 项目）。
+   大标题随滚动消失后，顶栏只剩一个返回箭头会让用户失去位置感。
+   只写页面类型，不写内容标题——内容标题就在下面的封面里，重复没有信息量。 */
+.hb-detailbar-title {
+  font-size: var(--hb-text-lg);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--hb-text);
+}
+
+/* 页头右端统一贴右：列表页的计数、页级文字动作、状态胶囊都是「右端」内容，
+   紧跟标题会让标题与数字读成一句话（2026-12-02 反馈） */
+.hb-detailbar .hb-detailbar-end,
+.hb-detailbar .hb-pills {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.hb-back {
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-back:active {
+  opacity: 0.6;
+}
+
+.hb-linkline {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  margin: 0 0 var(--hb-s3);
+  padding: 10px 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+}
+
+.hb-linkline-text {
+  flex: 1;
+  min-width: 0;
+  /* 会议链接是要复制走的原文：允许折行，不截断——看不全的地址等于没给 */
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.hb-iconbtn {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: none;
+  color: var(--hb-text);
+}
+
+.hb-iconbtn:active {
+  background: var(--hb-panel);
+}
+
+.hb-capacity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: var(--hb-s3) 0;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-capacity-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hb-panel);
+  overflow: hidden;
+}
+
+.hb-capacity-fill {
+  height: 100%;
+  width: calc(var(--fill, 0) * 100%);
+  background: var(--hb-gold);
+}
+
+/* 列表内不画线（2026-12-01）：同类连续条目靠间距与对齐就能分组，
+   一屏十条发丝线会让正文读起来像表格。线只留给真表格（.hb-facts）
+   和固定层的边界（.hb-detail-actions）。 */
+.hb-agenda {
+  display: block;
+}
+
+.hb-agenda-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--hb-s4);
+  padding: 10px 0;
+}
+
+.hb-agenda-time {
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-agenda-topic {
+  font-size: var(--hb-text-lg);
+  line-height: 1.5;
+}
+
+.hb-bullets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hb-bullets li {
+  position: relative;
+  padding: 9px 0 9px 16px;
+  font-size: var(--hb-text-lg);
+  line-height: 1.6;
+}
+
+.hb-bullets li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  /* 压在首行文字的中线上：padding-top(9px) + 半行高(1.6em / 2)。
+     写死 px 会随字号漂移，上一版固定 17px 在 15px 正文上偏了 4px。 */
+  top: calc(9px + 0.8em);
+  width: 6px;
+  height: 1px;
+  background: var(--hb-gold);
+}
+
+/* 主讲人：一个人不需要占位头像。圆形字母头像暗示「这里该有照片」，
+   而这一页（及整套设计）不用真人照片——去掉后姓名与简介靠字号分层即可。 */
+.hb-speaker {
+  display: block;
+  padding: 0 0 var(--hb-s2);
+}
+
+.hb-speaker-name {
+  display: block;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.hb-speaker-bio {
+  margin: 4px 0 0;
+  font-size: var(--hb-text-sm);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+
+.hb-speaker-avatar {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hb-panel);
+  color: var(--hb-text);
+  font-size: var(--hb-text-2xl);
+  font-weight: 700;
+}
+
+.hb-projectlink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  width: 100%;
+  padding: var(--hb-s3) var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--hb-text);
+}
+
+.hb-projectlink:active {
+  background: var(--hb-panel);
+}
+
+.hb-projectlink-value {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+}
+
+.hb-disclaimer {
+  margin: var(--hb-s3) 0 0;
+  font-size: var(--hb-text-sm);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+
+/* 前置到封面下方的风险提示（2026-12-01）：位置在正文最前面，
+   但字号仍是最小一档——它是红线声明，不是要抢读者的主标题。
+   左侧一条金线只是让它被看见（纯灰小字在封面下面会被读成图片说明）。 */
+.hb-disclaimer--lead {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--hb-gold);
+}
+
+.hb-detail-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hb-s2);
+  margin: var(--hb-s5) calc(-1 * var(--hb-s6)) calc(-1 * var(--hb-s10));
+  padding: 12px var(--hb-s6) calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hb-line);
+  background: var(--hb-bg);
+}
+
+.hb-pi {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hb-s2);
+  margin: 0 0 var(--hb-s4);
+  padding: 10px 12px;
+  border-left: 2px solid var(--hb-gold);
+  background: var(--hb-panel);
+  font-size: var(--hb-text-sm);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+
+.hb-pi svg {
+  flex: none;
+  margin-top: 3px;
+  stroke: var(--hb-gold);
+}
+
+.hb-pi p {
+  margin: 0;
+}
+
+.hb-pi-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--hb-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.hb-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 var(--hb-s4);
+  font-size: var(--hb-text-md);
+  line-height: 1.65;
+  color: var(--hb-text);
+}
+
+.hb-check input {
+  width: 20px;
+  height: 20px;
+  /* 勾选框嵌在 .hb-field 里时会被 .hb-field input 的 min-height:48px 撑高，
+     方框掉到文字下方；这里显式收回高度（2026-12-02） */
+  min-height: 0;
+  flex: none;
+  margin-top: 2px;
+  accent-color: var(--hb-action);
+}
+
+.hb-err {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-danger);
+}
+
+.hb-checkin {
+  padding: var(--hb-s3) var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  margin-bottom: var(--hb-s2);
+}
+
+.hb-checkin strong {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--hb-display-sm);
+  letter-spacing: var(--hb-tracking-code);
+}
+
+/* 详情页返回条：吸顶常驻，横跨整宽。
+   2026-12-01 反馈：详情页动辄两屏以上，返回键跟着页面滚走，用户只能滚回顶部或依赖系统手势。
+   吸顶后它同时承担状态 pill 的常驻（進行中 / 已結束）。
+
+   下边框是静态的，不随滚动出现——之前探索页的抖动来自「滚动到 X 才补线」，
+   这里线一直在，不参与滚动联动。 */
+.hb-detailbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0;
+  padding: var(--hb-s2) var(--hb-s6) var(--hb-s2);
+  background: var(--hb-bg);
+  border-bottom: 1px solid var(--hb-line);
+}
+
+/* 详情页正文：封面已贴边，顶部不再留白 */
+.hb-page--detail {
+  padding-top: var(--hb-s3);
+}
+
+/* 项目详情：团队 / 文档 / CTA 状态 */
+.hb-team {
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-team-row {
+  display: flex;
+  gap: var(--hb-s3);
+  align-items: flex-start;
+  padding: var(--hb-s3) 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.hb-docs {
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-docrow {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  min-height: 56px;
+  padding: var(--hb-s3) 0;
+  border-bottom: 1px solid var(--hb-line);
+  color: var(--hb-text);
+  font-size: var(--hb-text-lg);
+  text-decoration: none;
+}
+
+.hb-docrow svg {
+  color: var(--hb-gold);
+  flex: none;
+}
+
+.hb-ctastatus {
+  margin-top: var(--hb-s3);
+  padding: var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-left: 2px solid var(--hb-gold);
+  border-radius: var(--hb-r1);
+}
+
+.hb-ctastatus-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hb-text);
+}
+
+.hb-ctastatus-head svg {
+  color: var(--hb-success);
+}
+
+.hb-ctastatus-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  margin-top: var(--hb-s3);
+  padding-top: var(--hb-s3);
+  border-top: 1px solid var(--hb-line);
+  font-size: var(--hb-text-md);
+  color: var(--hb-muted);
+}
+
+.hb-ctastatus-meta strong {
+  color: var(--hb-text);
+}
+
+/* 通知列表 */
+.hb-noteitem {
+  display: flex;
+  gap: var(--hb-s3);
+  width: 100%;
+  padding: var(--hb-s3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--hb-line);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-noteitem:active {
+  background: var(--hb-panel);
+}
+
+.hb-noteitem-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hb-panel);
+  color: var(--hb-gold);
+}
+
+.hb-noteitem-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hb-noteitem-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+}
+
+.hb-noteitem-text {
+  font-size: var(--hb-text-md);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+.hb-noteitem-time {
+  font-size: var(--hb-text-xs);
+  color: var(--hb-text-tertiary, var(--hb-muted));
+  letter-spacing: 0.02em;
+}
+
+.hb-unread {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hb-gold);
+}
+
+/* 返回 + 标题并排（子页统一头部） */
+.hb-titlegroup {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  min-width: 0;
+}
+
+/* 关于页 */
+/* 关于页品牌区（2026-12-02）：不套卡片、不放占位图标。
+   这一页只需要回答「这是谁」——名字、持牌主体全称、牌照一行已经是全部信息，
+   通用大楼图标与描边盒子都不携带信息，只会让页面多一层旧基座的壳。 */
+.hb-brand {
+  margin: 0;
+}
+
+.hb-brand-name {
+  display: block;
+  font-size: var(--hb-text-3xl);
+  letter-spacing: -0.01em;
+}
+
+.hb-brand-sub {
+  margin: 3px 0 0;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-brand-license {
+  margin: var(--hb-s4) 0 0;
+  font-size: var(--hb-text-md);
+}
+
+/* 核对类字段整体不拆行（牌照编号等）：只在元素边界换行，不把编号拆成两段 */
+.hb-nowrap {
+  white-space: nowrap;
+}
+
+.hb-brand-desc {
+  margin: 2px 0 0;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+/* 页尾的应用信息（版本 / 版权）：只靠间距分组，不画分隔线——
+   它不是新的一节，只是页面的收尾 */
+.hb-version {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--hb-s8);
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+/* --------------------------------- 在线客服 ------------------------------- */
+.hb-app--chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: 0;
+}
+
+.hb-chatbar {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  padding: var(--hb-s2) var(--hb-s6);
+  border-bottom: 1px solid var(--hb-line);
+  background: var(--hb-bg);
+}
+
+.hb-chatbar-title {
+  margin: 0;
+  font-size: var(--hb-text-2xl);
+  font-weight: 700;
+}
+
+.hb-chatnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px var(--hb-s6);
+  border-bottom: 1px solid var(--hb-line);
+  background: var(--hb-panel);
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+.hb-chatnote svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--hb-gold);
+}
+
+.hb-chat {
+  flex: 1;
+  padding: var(--hb-s4) var(--hb-s6) var(--hb-s2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--hb-s3);
+}
+
+.hb-msg {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--hb-s2);
+}
+
+.hb-msg--user {
+  justify-content: flex-end;
+}
+
+.hb-msg-avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hb-panel);
+  color: var(--hb-text);
+}
+
+.hb-msg-avatar--user {
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+
+.hb-msg-bubble {
+  max-width: 78%;
+  padding: 10px 12px;
+  border-radius: var(--hb-r3);
+  background: var(--hb-panel);
+  font-size: var(--hb-text-lg);
+  line-height: 1.6;
+  color: var(--hb-text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hb-msg--user .hb-msg-bubble {
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+
+.hb-msg-sender {
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  color: var(--hb-gold);
+}
+
+.hb-msg-time {
+  font-size: var(--hb-text-xs);
+  opacity: 0.7;
+  align-self: flex-end;
+}
+
+.hb-chat-close {
+  padding: 0 var(--hb-s6) var(--hb-s2);
+  display: flex;
+  justify-content: center;
+}
+
+.hb-chatinput {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: var(--hb-s2);
+  padding: var(--hb-s3) var(--hb-s6) calc(var(--hb-s3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hb-line);
+  background: var(--hb-bg);
+}
+
+.hb-chatinput input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  font: inherit;
+  font-size: var(--hb-text-lg);
+  color: var(--hb-text);
+}
+
+.hb-chatsend {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--hb-r1);
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+
+.hb-chatsend[disabled] {
+  opacity: 0.4;
+}
+
+/* --------------------------------- 时间线 -------------------------------- */
+.hb-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-timeline-row {
+  display: flex;
+  gap: var(--hb-s3);
+  padding: var(--hb-s3) 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.hb-timeline-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hb-panel);
+  color: var(--hb-gold);
+}
+
+.hb-timeline-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+}
+
+.hb-timeline-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  margin-top: 4px;
+  font-size: var(--hb-text-md);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+.hb-amount-pos {
+  color: var(--hb-success);
+  white-space: nowrap;
+}
+
+.hb-amount-neg {
+  color: var(--hb-danger);
+  white-space: nowrap;
+}
+
+.hb-milestone {
+  margin: var(--hb-s4) 0;
+}
+
+/* 子页标题：长项目名不撑成两行大标题 */
+.hb-subtitle {
+  margin: 0;
+  font-size: var(--hb-text-3xl);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.hb-pill {
+  white-space: nowrap;
+}
+
+/* 进度条（SubscriptionMilestone 共用组件）：作用域内换色 */
+.hb-app .milestone-step.done:not(:last-child)::after,
+.hb-app .milestone-step.current:not(:last-child)::after {
+  background: var(--hb-gold);
+}
+
+.hb-app .milestone-step.done .milestone-dot {
+  background: var(--hb-gold);
+  border-color: var(--hb-gold);
+}
+
+.hb-app .milestone-step.current .milestone-dot {
+  background: var(--hb-action);
+  border-color: var(--hb-action);
+}
+
+.hb-app .milestone-label {
+  font-size: var(--hb-text-md);
+  color: var(--hb-muted);
+}
+
+.hb-app .milestone-step.done .milestone-label,
+.hb-app .milestone-step.current .milestone-label {
+  color: var(--hb-text);
+  font-weight: 700;
+}
+
+/* 搜索栏 */
+.hb-searchbar {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+}
+
+.hb-searchinput {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  color: var(--hb-muted);
+}
+
+.hb-searchinput input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-lg);
+  color: var(--hb-text);
+  outline: none;
+}
+
+.hb-searchclear {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(18, 45, 94, 0.08);
+  color: var(--hb-text);
+}
+
+/* ===== 项目档案（2026-12-01 · 项目模型重建） =====
+   项目详情从「申购标的」改为「投研档案」，多出三类内容：标签—值行、来源链接组、融资表。
+   三条共同约束：长文本不截断、来源可点、窄屏不横向滚动。 */
+
+/* 标签—值行：单列，值可折行。与 .hb-facts（两列短值）分工明确——
+   研究条目一句话十几个字，塞进两列会变成一高一矮的碎块。 */
+.hb-prows {
+  margin: 0;
+}
+
+.hb-prows > div {
+  display: grid;
+  grid-template-columns: minmax(84px, 26%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  align-items: baseline;
+}
+
+.hb-prows > div + div {
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-prows dt {
+  color: var(--hb-muted);
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+}
+
+.hb-prows dd {
+  margin: 0;
+  font-size: var(--hb-text-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.hb-prows-note {
+  display: block;
+  margin-top: 3px;
+  color: var(--hb-muted);
+  font-size: var(--hb-text-xs);
+  line-height: 1.5;
+}
+
+/* 来源链接：跟在段落与表格后面。触控高度靠 padding 撑到 32px，
+   视觉仍是 11px 小字（脚注级），不抢正文。 */
+.hb-srclinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin-top: 6px;
+}
+
+.hb-srclinks button {
+  min-height: 32px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-xs);
+  line-height: 1.5;
+  color: var(--hb-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: left;
+}
+
+.hb-srclinks button:active {
+  color: var(--hb-text);
+}
+
+/* 融资历史（两列）：左「轮次 / 投资方 / 时间」，右「金额 + 估值」。
+   390 宽下三列会把「超過 3 億元人民幣」拆成两行只剩一个「幣」字。 */
+.hb-fundtable {
+  border-top: 1px solid var(--hb-line);
+  font-size: var(--hb-text-sm);
+  line-height: 1.5;
+}
+
+.hb-fundtable-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.hb-fundtable-head {
+  /* 表头是「这一列是什么」的标签，不是又一行数据：字重与底色都要跳出来，
+     否则 11px 灰字读起来像表格漏了头（2026-12-02 反馈）。 */
+  position: relative;
+  isolation: isolate;
+  padding: 8px 0 7px;
+  border-bottom: 1px solid var(--hb-line);
+  color: var(--hb-text);
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.hb-fundtable-head::before {
+  content: '';
+  position: absolute;
+  inset: 0 -8px;
+  z-index: -1;
+  border-radius: 2px;
+  background: rgba(18, 45, 94, 0.045);
+}
+
+.hb-fundtable-head .is-right {
+  text-align: right;
+  color: var(--hb-muted);
+  font-weight: 600;
+}
+
+/* 补充说明跨满整行：右列只有 1/3 宽，长注折三行而左侧空着 */
+.hb-fundtable-note {
+  grid-column: 1 / -1;
+  /* 网格 row-gap 12px 会把注推离主值；负 margin 收回，让它贴着上一行 */
+  margin-top: -9px;
+  font-size: var(--hb-text-xs);
+  line-height: 1.5;
+  color: var(--hb-muted);
+  text-align: right;
+}
+
+.hb-fundtable-round {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.hb-fundtable-round small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+
+.hb-fundtable-figures {
+  min-width: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.hb-fundtable-figures small {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+
+.hb-fundtable-valuation {
+  margin-top: 4px;
+}
+
+/* 分析段落：一段一个粗体小标签，正文紧随其后（商业模式 / 风险因素共用）。 */
+.hb-analysis p {
+  margin: 0 0 var(--hb-s3);
+  font-size: var(--hb-text-lg);
+  line-height: 1.75;
+}
+
+.hb-analysis p:last-child {
+  margin-bottom: 0;
+}
+
+.hb-analysis strong {
+  font-weight: 700;
+}
+
+/* 资料目录行：不可点（申请查看走客户经理），所以不给箭头、不给 hover 暗示。 */
+.hb-docrow--static {
+  color: var(--hb-text);
+}
+
+.hb-docrow-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--hb-muted);
+  font-size: var(--hb-text-xs);
+}
+
+/* 可折叠的费用示例：默认收起，展开才给虚构示例。
+   项目没有可供份额时，费率只能以「示例」出现——收起来才不会读成对该项目的报价。 */
+.hb-details {
+  margin-top: var(--hb-s3);
+  padding: var(--hb-s3);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+}
+
+.hb-details summary {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: var(--hb-text-lg);
+  font-weight: 600;
+  list-style: none;
+}
+
+.hb-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.hb-details summary::after {
+  content: '›';
+  margin-left: auto;
+  color: var(--hb-muted);
+  transform: rotate(90deg);
+}
+
+.hb-details[open] summary::after {
+  transform: rotate(-90deg);
+}
+
+.hb-details[open] summary {
+  margin-bottom: var(--hb-s2);
+}
+
+.hb-details .hb-prows {
+  margin-top: var(--hb-s2);
+}
+
+/* 资料行：既是 <a>（公开资料）也是 <button>（外链动作），
+   统一抹掉控件默认样式，只保留 .hb-docrow 的排版。 */
+.hb-docrow {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--hb-line);
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-lg);
+  text-align: left;
+}
+
+.hb-docrow-label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 项目墙（2026-12-01；2026-12-02 三稿：卡片结构对齐附件 HTML）
+   两列网格一屏 6 条；精选头两张跨两列（附件 feature-wall 的做法）。
+   卡片四层：顶行（状态 / HIGHBLOCK）→ 品牌字标 → 大标题 → 底行（赛道代码 + 赛道示意），
+   封面下再一行「项目名 / 赛道 · 已结束 / 星标」。 */
+.hb-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 11px;
+}
+
+.hb-wallcard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.hb-wallcard--wide {
+  grid-column: 1 / -1;
+}
+
+.hb-wallcard-media {
+  position: relative;
+}
+
+/* 封面高度固定（附件 141 / 246，≤360 收到 135 / 210）：
+   卡片在网格里靠等高对齐，aspect-ratio 会让窄机型上的卡片变成竖条。 */
+.hb-wall .hb-cover--sm {
+  height: 141px;
+  aspect-ratio: auto;
+  min-height: 0;
+  padding: 12px;
+  border-radius: var(--hb-r1);
+}
+
+.hb-wall .hb-wallcard--wide .hb-cover--sm {
+  height: 246px;
+  padding: 20px;
+}
+
+@media (max-width: 360px) {
+  .hb-wall .hb-cover--sm {
+    height: 135px;
+  }
+
+  .hb-wall .hb-wallcard--wide .hb-cover--sm {
+    height: 210px;
+  }
+
+  /* 顶行收到 8px（附件同款收法）：130px 宽的卡放不下「已結束 + 賽道示意」 */
+  .hb-wall .hb-cover-top {
+    gap: 5px;
+    font-size: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  .hb-wall .hb-cover-foot {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  /* 窄卡上横排字标收到 62×24：77px 的章会占掉卡宽的一半 */
+  .hb-brandchip--word {
+    width: 62px;
+    height: 24px;
+  }
+}
+
+/* 顶行：状态（左）+ 赛道示意（右）。原来右侧是 HIGHBLOCK，2026-12-02 撤掉——
+   封面上已有品牌字标与大标题，这行字不提供信息，还把底行的「賽道示意」挤到第二行。 */
+.hb-wall .hb-cover-top {
+  gap: 7px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* 提交过咨询：状态写进卡片文案行（赛道 · 已提交諮詢），金色标注这是「我的动作」，
+   封面左上角仍讲档案时态「已結束」——同一张卡上两条信息不再互相顶位。 */
+.hb-wallcard-meta.is-consulted {
+  color: var(--hb-gold);
+  font-weight: 600;
+}
+
+/* 标题沉到封底、贴着底行（附件里标题与 foot 连在一起，不在封面中间） */
+.hb-wall .hb-cover-body {
+  gap: 6px;
+}
+
+.hb-wall .hb-cover-name {
+  margin-top: auto;
+  font-size: clamp(18px, 4.2vw, 24px);
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+  overflow-wrap: anywhere;
+}
+
+.hb-wall .hb-wallcard--wide .hb-cover-name {
+  font-size: clamp(28px, 10.5vw, 41px);
+}
+
+/* 底行：赛道代码（白）+ 赛道示意（金） */
+.hb-wall .hb-cover-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.hb-wall .hb-wallcard--wide .hb-cover-top,
+.hb-wall .hb-wallcard--wide .hb-cover-foot {
+  font-size: 11px;
+}
+
+.hb-cover-note {
+  flex: none;
+  font-size: 0.9em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #e2c98f;
+}
+
+/* 品牌字标：白底方章，横排 wordmark 换宽章（附件 brand-chip / wordmark-chip） */
+.hb-brandchip {
+  position: absolute;
+  top: 34px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+  border-radius: var(--hb-r1);
+  background: #fff;
+}
+
+.hb-brandchip img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hb-brandchip--word {
+  width: 77px;
+  height: 29px;
+}
+
+.hb-wallcard--wide .hb-brandchip {
+  top: 50px;
+  right: 20px;
+  width: 56px;
+  height: 56px;
+  padding: 8px;
+}
+
+.hb-wallcard--wide .hb-brandchip--word {
+  width: 116px;
+  height: 42px;
+}
+
+/* 封面压暗按附件参数：单层纵向，最高 .85，中段完全透明。
+   原来叠了第二层横向渐变（左下合成 .98）+ 一圈内嵌金框，浅色图会被压成灰糊。 */
+.hb-wall .hb-cover--bare.hb-cover--art::before,
+.hb-wall .hb-cover--art::before {
+  background: linear-gradient(
+    180deg,
+    rgba(9, 21, 40, 0.6) 0%,
+    rgba(9, 21, 40, 0) 38%,
+    rgba(9, 21, 40, 0.08) 52%,
+    rgba(9, 21, 40, 0.85) 100%
+  );
+}
+
+.hb-wall .hb-cover::after {
+  display: none;
+}
+
+/* 封面下的标签行：项目名 / 赛道 · 已结束 / 星标 */
+.hb-wallcard-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 1px 3px;
+}
+
+.hb-wallcard-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.hb-wallcard-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.hb-wallcard-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--hb-muted);
+}
+
+/* 赛道与状态各自成块：320 上 130px 的卡放不下「航空航天 · 已提交諮詢」，
+   允许在「·」后折行，但不许把状态词组拆开 */
+.hb-wallcard-sector,
+.hb-wallcard-state {
+  white-space: nowrap;
+}
+
+/* 星标：32px 点击区，负外边距吃掉高度（卡片高度只由封面 + 两行字决定） */
+.hb-save {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hb-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-save.is-on {
+  color: var(--hb-gold);
+}
+
+.hb-save:active {
+  transform: scale(0.92);
+}
+
+.hb-save:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+
+/* 每个页签里的第一个小标题不顶线：页签下沿已经有一条线，
+   再来一条隔 20px 的线会把「刚进来」读成「表格续行」。 */
+.hb-page--detail .hb-h2--lead {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* 项目详情的五段页签：五项在 390 宽刚好放满（英文 Overview/Research/Docs/Roadshows/Enquiry），
+   把间隙收到 14px 留一点余量；320 下仍会滚动，这是可接受的兜底。 */
+.hb-page--detail .hb-tabs--sub {
+  gap: 14px;
+}
+
+/* ========================= 项目详情（2026-12-02 · 对齐附件） =========================
+   结构：detailbar / 海报 / 赛道 + 大标题 + 两个标签 / 五段 / 底部固定操作条。
+   标题从封面里挪到封面下（附件版式）：海报负责「这是哪家公司」，标题行负责
+   「它是什么状态、我在哪一页」——压在图上的字号会被浅色封面吃掉。 */
+
+.hb-app--detail {
+  /* 底部固定条 75px（15+44+15+描边）+ 安全区，留 20px 余量：最后一块内容不能被它压住 */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.hb-app--detail .hb-detailbar {
+  padding: var(--hb-s2) var(--hb-s6) var(--hb-s1);
+}
+
+.hb-poster {
+  position: relative;
+}
+
+.hb-brandchip--poster {
+  top: 60px;
+  right: var(--hb-s5);
+  width: 44px;
+  height: 44px;
+}
+
+/* 横排 wordmark 在 44px 方章里会被压成一条线，按比例换成横向章 */
+.hb-brandchip--poster.is-word {
+  width: 104px;
+  height: 36px;
+}
+
+.hb-detail-h1 {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-display-sm);
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: var(--hb-tracking-display);
+  overflow-wrap: anywhere;
+}
+
+
+
+/* ---------------------------- 融资走势图 ---------------------------- */
+
+.hb-fundchart {
+  margin: 0 0 var(--hb-s4);
+  padding: 12px 12px 10px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+}
+
+.hb-fundchart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+  margin-bottom: 4px;
+}
+
+.hb-fundchart-unit {
+  font-size: var(--hb-text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--hb-muted);
+}
+
+.hb-fundchart-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--hb-r1);
+  background: rgba(18, 45, 94, 0.06);
+}
+
+.hb-fundchart-switch button {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-2xs);
+  font-weight: 700;
+  color: var(--hb-muted);
+}
+
+.hb-fundchart-switch button[aria-pressed='true'] {
+  background: var(--hb-bg);
+  color: var(--hb-text);
+}
+
+.hb-fundchart-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-fundchart-grid {
+  stroke: var(--hb-line);
+  stroke-width: 1;
+}
+
+.hb-fundchart-tick,
+.hb-fundchart-date {
+  font-size: 10px;
+  fill: var(--hb-muted);
+}
+
+.hb-fundchart-line {
+  stroke: var(--hb-gold);
+  stroke-width: 1.6;
+}
+
+.hb-fundchart-line.is-reported {
+  stroke-dasharray: 4 3;
+}
+
+.hb-fundchart-point circle {
+  fill: var(--hb-bg);
+  stroke: var(--hb-gold);
+  stroke-width: 1.8;
+}
+
+.hb-fundchart-point.is-reported circle {
+  fill: var(--hb-panel);
+  stroke-dasharray: 2 2;
+}
+
+.hb-fundchart-value {
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--hb-text);
+}
+
+.hb-fundchart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 2px;
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-muted);
+}
+
+.hb-fundchart-note {
+  color: var(--hb-gold);
+}
+
+.hb-funding-records {
+  margin: 0 0 var(--hb-s4);
+}
+
+.hb-funding-records summary {
+  padding: 6px 0;
+  font-size: var(--hb-text-base);
+  font-weight: 700;
+  color: var(--hb-text);
+  cursor: pointer;
+}
+
+/* ---------------------------- 相关项目 ---------------------------- */
+
+.hb-mini-grid {
+  margin: var(--hb-s2) 0 var(--hb-s4);
+}
+
+/* ---------------------------- PI 资格门 ---------------------------- */
+/* 内容被资格锁住时的整块状态卡（2026-12-02 首期）。
+   与 .hb-note 同源：浅金底 + 金线；差别在它是「动作入口」不是提示，所以自带按钮。
+   为什么不做模糊：这里锁的是整张键值表，模糊没有焦点只剩噪点；
+   模糊留给单个数字（基金净值/回报），待基金对外公布时启用。 */
+.hb-lock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 0 4px;
+  padding: 13px 13px 14px;
+  border: 1px solid var(--hb-lock-line);
+  border-radius: var(--hb-r2);
+  background: var(--hb-lock-soft);
+}
+
+.hb-lock-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+  color: var(--hb-lock);
+}
+
+.hb-lock-head svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+
+.hb-lock-cta {
+  padding: 7px 14px;
+  border: 1px solid var(--hb-lock);
+  border-radius: var(--hb-r1);
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  color: var(--hb-lock);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-lock-cta:active {
+  transform: scale(0.97);
+}
+
+/* 锁定卡后直接跟一个动作（游客态 · 项目详情「咨询」页签）：
+   卡片自带 4px 下边距，与 48px 主按钮挨得太近；再加 14px，
+   实际间隔 18px（两个 margin 不折叠——父容器是 flex），让「这里看不了」
+   与「留个联系方式」读成两段。 */
+.hb-lock + .hb-btn {
+  margin-top: var(--hb-s3);
+}
+
+.hb-lock-cta[disabled] {
+  opacity: 0.45;
+  transform: none;
+}
+
+.hb-lock-cta:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 3px;
+}
+
+/* ---------------------------- 资料行 ---------------------------- */
+
+.hb-material {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+  margin: 8px 0;
+  border: 1px solid var(--hb-line);
+}
+
+.hb-material-kind {
+  flex: none;
+  padding: 6px 5px;
+  border: 1px solid var(--hb-line);
+  font-size: var(--hb-text-2xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--hb-muted);
+}
+
+.hb-material-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.hb-material-main strong {
+  display: block;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.hb-material-main small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-material-act,
+.hb-material-state {
+  flex: none;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 600;
+  color: var(--hb-muted);
+}
+
+.hb-material-act {
+  color: var(--hb-gold);
+}
+
+/* ---------------------------- 底部操作条 ---------------------------- */
+
+.hb-dactbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  width: min(430px, 100%);
+  padding: 10px var(--hb-s6) calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hb-line);
+  background: var(--hb-bg);
+}
+
+.hb-dact {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 700;
+  color: var(--hb-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-dact.is-on {
+  border-color: var(--hb-gold-line);
+  color: var(--hb-gold);
+}
+
+.hb-dact:active {
+  transform: scale(0.97);
+}
+
+.hb-dact:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 2px;
+}
+
+.hb-dact span {
+  white-space: nowrap;
+}
+
+/* ≤360：三个按钮挤在 272px 里，13px 会把「項目諮詢」折成两行 */
+@media (max-width: 360px) {
+  .hb-dact {
+    padding: 0 9px;
+    font-size: var(--hb-text-sm);
+  }
+
+  .hb-dactbar {
+    gap: 6px;
+    padding-left: var(--hb-s4);
+    padding-right: var(--hb-s4);
+  }
+}
+
+.hb-dact--primary {
+  flex: 1;
+  justify-content: center;
+  border-color: var(--hb-action);
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+
+/* 对比托盘：贴在操作条上沿，显示已选条数 */
+.hb-ctray {
+  position: fixed;
+  bottom: calc(65px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 34;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  width: min(430px, 100%);
+  padding: 10px var(--hb-s6);
+  border-top: 1px solid var(--hb-line);
+  background: var(--hb-panel);
+}
+
+.hb-ctray-text {
+  font-size: var(--hb-text-sm);
+  font-weight: 600;
+  color: var(--hb-muted);
+}
+
+.hb-ctray-act {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  color: var(--hb-gold);
+}
+
+/* ---------------------------- 弹层里的选择与对比表 ---------------------------- */
+
+.hb-choices {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 var(--hb-s4);
+}
+
+.hb-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  font-size: var(--hb-text-md);
+}
+
+.hb-choice.is-on {
+  border-color: var(--hb-gold);
+  background: var(--hb-gold-soft);
+}
+
+.hb-choice input {
+  accent-color: var(--hb-gold);
+}
+
+/* 项目对比页（2026-12-02）：对比搬到独立页后不再受弹层宽度限制，
+   行标题吸在左侧、项目列横向滚动——手机上没有「并排三列」的宽度。 */
+.hb-cmp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  margin-bottom: 2px;
+}
+
+.hb-cmp-meta .hb-meta-line {
+  margin: 0;
+}
+
+.hb-cmp-clear {
+  flex: none;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 600;
+  color: var(--hb-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hb-cmpwrap {
+  margin: 2px 0 var(--hb-s5);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hb-cmp {
+  /* width:100% + 单元格 min-width：三列能并排时就并排（长名字折行），
+     并排不下（320）才横向滚动。用 max-content 会让长名字把整表撑宽、右侧硬切。 */
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--hb-text-base);
+}
+
+.hb-cmp th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 44px;
+  padding: 12px 8px 12px 0;
+  border-bottom: 1px solid var(--hb-line);
+  background: var(--hb-bg);
+  text-align: left;
+  vertical-align: top;
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--hb-muted);
+}
+
+.hb-cmp td {
+  /* 100px = 390 宽下三列刚好并排（不滑也能看全）；320 时第三列起横向滚动 */
+  min-width: 99px;
+  padding: 12px 10px 12px 0;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--hb-line);
+  vertical-align: top;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.hb-cmp-col {
+  /* × 绝对定位在格子右上角：并排给 × 留 24px 会把「DeepSeek」挤成「DeepSee/k」 */
+  position: relative;
+  padding-right: 14px;
+}
+
+.hb-cmp-name {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--hb-text);
+  text-align: left;
+}
+
+.hb-cmp-remove {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--hb-muted);
+}
+
+.hb-cmp-remove:active {
+  background: var(--hb-panel);
+}
+
+/* ---------------------- 详情页排版回到附件数值（2026-12-02 二次对齐） ----------------------
+   第一次只对了结构，字号/间距仍是新基座的一套：海报 3:2、eyebrow 11px、h2 带分隔线、
+   来源链接 11px 带 32px 点击区。业务按附件验收，这里逐项取附件实测值（390 宽）。 */
+
+/* 海报：305 高、20 内边距、无内金框、纵向压暗
+   2026-12-02 二次反馈：标题原来靠 space-between 停在画面中段，压暗就得覆盖整幅，
+   图像被压成灰雾（「暗影面积太大」）。改成与列表卡同一套：标题沉到底边（margin-top:auto），
+   压暗只留顶部状态行与底部标题区两段，中段完全透出画面。 */
+.hb-app--detail .hb-poster .hb-cover--large {
+  height: 305px;
+  aspect-ratio: auto;
+  padding: var(--hb-s5);
+}
+
+.hb-app--detail .hb-cover--large::after {
+  content: none;
+}
+
+.hb-app--detail .hb-cover--art::before {
+  background: linear-gradient(180deg,
+    rgba(9, 21, 40, 0.5) 0%,
+    rgba(9, 21, 40, 0) 16%,
+    rgba(9, 21, 40, 0) 54%,
+    rgba(9, 21, 40, 0.42) 76%,
+    rgba(9, 21, 40, 0.9) 100%);
+}
+
+.hb-app--detail .hb-cover--large .hb-cover-name {
+  /* margin-top: auto = 标题贴着底行，与列表卡同一处排法 */
+  margin: auto 0 7px;
+  font-size: clamp(42px, 10vw, 61px);
+  line-height: 1.07;
+  letter-spacing: -0.075em;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.47);
+}
+
+.hb-app--detail .hb-cover--large .hb-cover-top,
+.hb-app--detail .hb-cover--large .hb-cover-foot {
+  font-size: var(--hb-text-xs);
+  /* 图上文字统一白色：金色压在图里（尤其星云这类明暗混杂的封面）会显得脏 */
+  color: #fff;
+}
+
+.hb-app--detail .hb-cover-note {
+  color: #fff;
+}
+
+.hb-brandchip--poster {
+  top: 50px;
+  right: var(--hb-s5);
+  width: 63px;
+  height: 63px;
+  padding: 7px;
+  border-radius: 4px;
+}
+
+.hb-brandchip--poster.is-word {
+  width: 104px;
+  height: 40px;
+}
+
+.hb-app--detail .hb-detail-h1 {
+  margin: 8px 0 12px;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.05em;
+}
+
+
+
+/* 内容：h2 20px、段间距 12、事实格外边距、来源链接 12px 下划线 */
+.hb-app--detail .hb-h2,
+.hb-app--detail .hb-h2--lead {
+  margin: 24px 0 12px;
+  padding-top: 0;
+  border-top: 0;
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+
+.hb-app--detail .hb-subblock > .hb-h2:first-child {
+  margin-top: 2px;
+}
+
+.hb-app--detail .hb-p {
+  margin-bottom: 12px;
+}
+
+.hb-app--detail .hb-facts {
+  margin: 9px 0 24px;
+}
+
+.hb-app--detail .hb-facts > div {
+  padding: 13px;
+  min-height: 70px;
+}
+
+.hb-app--detail .hb-srclinks {
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* 来源是「点开就跳出 App」的动作，得长得像按钮：描边胶囊 + 40px 命中区。
+   原来 12px 下划线一行排三四个，拇指根本点不准（2026-12-02 反馈）。 */
+.hb-app--detail .hb-srclinks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+  font-size: var(--hb-text-sm);
+  line-height: 1.3;
+  color: var(--hb-text);
+  text-decoration: none;
+}
+
+.hb-app--detail .hb-srclinks button svg {
+  flex: none;
+  color: var(--hb-muted);
+}
+
+.hb-app--detail .hb-srclinks button:active {
+  background: var(--hb-panel);
+}
+
+/* 标签—值行（财务/交易/费用）：附件的 dt 13px、dd 14px 600、9px 行距、上下通线 */
+.hb-app--detail .hb-prows {
+  margin: 0 0 10px;
+  border-block: 1px solid var(--hb-line);
+}
+
+.hb-app--detail .hb-prows > div {
+  grid-template-columns: minmax(5.8rem, 26%) minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 0;
+}
+
+.hb-app--detail .hb-prows dt {
+  font-size: var(--hb-text-base);
+  line-height: 1.5;
+}
+
+.hb-app--detail .hb-prows dd {
+  font-size: var(--hb-text-md);
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+/* 详情页第二轮对齐附件（2026-12-02）：页签金线、合规提示箱、底部纯文字三键、顶栏小字 */
+.hb-app--detail .hb-tabs--sub {
+  gap: var(--hb-s4);
+}
+
+.hb-app--detail .hb-tabs--sub .hb-tab {
+  min-height: 0;
+  padding: 14px 2px;
+  font-size: var(--hb-text-md);
+  font-weight: 600;
+}
+
+.hb-app--detail .hb-tabs--sub .hb-tab.is-on {
+  font-weight: 700;
+}
+
+.hb-app--detail .hb-tabs--sub .hb-tab.is-on::after {
+  height: 3px;
+  background: var(--hb-gold);
+  opacity: 1;
+}
+
+/* 合规提示箱：3px 金左边 + 浅底 + 13px 标题 + 12px 正文（附件 reg-brief） */
+/* 页面级前置声明：3px 金线 + 12px 灰字。它不是「一块内容」，是一句话，
+   所以不套卡片底色与图标——套上之后 84px 的盒子会把标题往下推、还抢正文的第一眼。 */
+.hb-detail-note {
+  margin: 10px 0 2px;
+  padding-left: 12px;
+  border-left: 3px solid var(--hb-gold);
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+.hb-app--detail .hb-note {
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--hb-gold);
+  border-radius: 3px;
+}
+
+.hb-app--detail .hb-note-main {
+  font-size: var(--hb-text-base);
+  font-weight: 700;
+}
+
+/* 声明是页面的背景信息，不是正文：12px / 1.55 / 次要色，读得清但不抢首次阅读。
+   文案本身一字未删——合规句子要改，得法务先点头。 */
+.hb-app--detail .hb-note-sub {
+  font-size: var(--hb-text-sm);
+  line-height: 1.55;
+  color: var(--hb-muted);
+}
+
+
+
+/* 顶栏：类型标识收成小字居中，语言是圆角胶囊（附件同款） */
+
+/* 顶栏两端各有一个元素（返回 / 状态），标题用绝对定位铺满整条再居中：
+   left:50% 那种写法只拿到「中线到右边缘」的宽度，320 上会和状态胶囊挤成两行（实测）。 */
+.hb-app--detail .hb-detailbar-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--hb-muted);
+}
+
+/* 底部三键：纯文字、高 44、outline 最小 94 宽、主键占满剩余（附件 detail-actions） */
+.hb-app--detail .hb-dactbar {
+  gap: 10px;
+  padding: 15px var(--hb-s6) calc(15px + env(safe-area-inset-bottom));
+}
+
+.hb-app--detail .hb-dact {
+  /* 94 → 88：EN 的「Project enquiry」在 94+94 两枚 outline 之后只剩 105px 内容宽，
+     会折成两行顶出 44px 的条。88 + 10 padding 让主键拿到 126px。 */
+  min-width: 88px;
+  height: 44px;
+  justify-content: center;
+  padding: 0 10px;
+  font-size: var(--hb-text-lg);
+  font-weight: 600;
+  color: var(--hb-text);
+}
+
+.hb-app--detail .hb-dact--icon {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+
+.hb-app--detail .hb-dact.is-on {
+  border-color: var(--hb-gold);
+  color: var(--hb-gold);
+}
+
+.hb-app--detail .hb-dact--primary {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  border-color: var(--hb-action);
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+  font-weight: 700;
+}
+
+@media (max-width: 360px) {
+  .hb-app--detail .hb-dact {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: var(--hb-text-sm);
+  }
+
+  .hb-app--detail .hb-dactbar {
+    gap: 6px;
+    padding-left: var(--hb-s4);
+    padding-right: var(--hb-s4);
+  }
+}
+
+/* 页签吸顶（2026-12-02 反馈）：详情页十屏以上，看完一段要回顶才切页签。
+   吸在顶栏下沿（57px = detailbar 实测高），全宽出血，内容从下面穿过去。 */
+.hb-app--detail .hb-tabs--sub {
+  position: sticky;
+  top: 57px;
+  z-index: 15;
+  margin: 0 calc(-1 * var(--hb-s6));
+  padding: 0 var(--hb-s6);
+  background: var(--hb-bg);
+}
+
+/* 来源汇总：同一份文件曾在每段后面各挂一遍（同一行字出现五次）。
+   现在每段末尾只列一次去重后的清单，标题压成 11px 标签。 */
+.hb-srcblock {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  /* 上面是正文，下面是胶囊按钮：留 20px 才不至于糊成一块（2026-12-02 反馈） */
+  margin: 20px 0 16px;
+}
+
+.hb-srcblock-label {
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--hb-muted);
+}
+
+.hb-app--detail .hb-srcblock .hb-srclinks {
+  margin-top: 0;
+}
+
+/* 融资表下的口径说明（「2025 年 3 月最初宣布 400 億…」）：它是表格的脚注，
+   与正文同字号会读成又一段结论。13px / 灰 / 行距放宽。 */
+/* 表格 / 指标下方的口径说明（融资轮次、财务指标）：它是脚注，不是又一段正文。
+   分析与概览两处共用这一个类，别各写一套字号。 */
+.hb-note-list li {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  font-size: var(--hb-text-base);
+  line-height: 1.75;
+  color: var(--hb-muted);
+}
+
+/* 公开资料行尾的外链图标：这行会跳出 App，与页内「申请查看」的金色文字分开 */
+.hb-docrow-go {
+  margin-left: auto;
+  flex: none;
+  color: var(--hb-muted);
+}
+
+/* 320 上顶栏三个元素挤在一行：标题收到 10px / 0.1em，EN 的
+   「HIGHBLOCK / PROJECT」才不会贴到状态胶囊上（实测间隙 10 → 19px）。 */
+@media (max-width: 360px) {
+  .hb-app--detail .hb-detailbar-title {
+    font-size: var(--hb-text-2xs);
+    letter-spacing: 0.1em;
+  }
+}
+
+/* 「咨询」页签收起底部操作条后的留白：96px 是给固定条让位的，没有条就别留 */
+.hb-app--detail--bare {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* ============================================================================
+   认证流程壳（KYC / PI · 2026-12-02）
+   头只回答「在哪一步、怎么离开」，进度由一条 3px 金线承担；
+   不再写四段步骤名——步名由正文的组标题回答，窄屏与英文都不会挤。
+   ========================================================================== */
+.hb-flowhead {
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+
+.hb-flowhead-title {
+  flex: 1;
+  text-align: center;
+  font-size: var(--hb-text-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hb-flowhead-count {
+  flex: none;
+  width: 44px;
+  text-align: right;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-flowprog {
+  height: 3px;
+  /* 进度条下沿与正文之间的 18px 必须由吸顶容器自己的 padding 承担：
+     写成 margin 的话它落在容器之外，滚动时正文会从那条缝里露出来。 */
+  margin: 2px 0 0;
+  border-radius: 2px;
+  background: var(--hb-line);
+  overflow: hidden;
+}
+
+.hb-sticky--flow {
+  padding-bottom: var(--hb-s4);
+}
+
+.hb-flowprog > i {
+  display: block;
+  height: 100%;
+  background: var(--hb-gold);
+  transition: width 0.25s ease;
+}
+
+/* 底部固定主按钮：给页面留出等高的空白，避免最后一行被压住 */
+.hb-flow-page {
+  padding-bottom: calc(var(--hb-s10) + 72px);
+}
+
+.hb-flow-cta {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(430px, 100%);
+  padding: 12px var(--hb-s6) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hb-line);
+  background: var(--hb-bg);
+}
+
+/* 流程提示（预计用时等）：一行浅底，不抢表单的第一眼 */
+.hb-flowhint {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  margin: 0 0 var(--hb-s4);
+  padding: var(--hb-s3);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+}
+
+.hb-flowhint svg {
+  flex: none;
+  color: var(--hb-gold);
+}
+
+/* 选项按钮组（性别 / 是否 PEP）：两枚等宽，选中靠金边与浅金底，不换字形位置。
+   类名用 -row 后缀：.hb-choice 已被弹层里的「选择一项」占用（见上方 3696 行）。 */
+.hb-optionrow {
+  display: flex;
+  gap: var(--hb-s2);
+}
+
+.hb-optionrow button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+  font: inherit;
+  font-size: var(--hb-text-md);
+  color: var(--hb-text);
+}
+
+.hb-optionrow button[aria-pressed="true"] {
+  border-color: var(--hb-gold);
+  background: var(--hb-gold-soft);
+  font-weight: 700;
+}
+
+/* 输入位里的选择触发器：与 .hb-field input 同高同款，右侧一个选择箭头 */
+.hb-field-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  font: inherit;
+  font-size: var(--hb-text-lg);
+  color: var(--hb-text);
+  text-align: left;
+}
+
+.hb-field-trigger .is-placeholder {
+  color: var(--hb-muted);
+}
+
+.hb-field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.5;
+  color: var(--hb-danger);
+}
+
+/* 上传位（KYC 证件 / 地址证明共用）：未选为虚线，选中转实线并显示文件名 */
+.hb-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 132px;
+  padding: var(--hb-s4);
+  border: 1px dashed var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+  text-align: center;
+}
+
+.hb-upload input {
+  display: none;
+}
+
+.hb-upload svg {
+  color: var(--hb-muted);
+}
+
+.hb-upload-text {
+  font-size: var(--hb-text-md);
+  color: var(--hb-text);
+}
+
+.hb-upload-hint {
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-upload-name {
+  max-width: 100%;
+  font-size: var(--hb-text-md);
+  word-break: break-all;
+}
+
+.hb-upload.is-filled {
+  border-style: solid;
+  border-color: var(--hb-gold);
+  background: var(--hb-gold-soft);
+}
+
+.hb-upload.is-filled svg {
+  color: var(--hb-text);
+}
+
+/* 通过态提示（eKYC 核验通过等）：与 .hb-note 同构，绿线替代金线 */
+.hb-note--ok {
+  border-left-color: var(--hb-success);
+}
+
+.hb-note--ok svg {
+  color: var(--hb-success);
+  stroke: var(--hb-success);
+}
+
+/* 输入位右侧的次要文字动作（如「修改」）：13px 金色，点区 40px 高 */
+.hb-textbtn {
+  flex: none;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  color: var(--hb-gold);
+}
+
+/* 多选筹码的换行容器（KYC 收入来源 / 税务居民地）：.hb-filterbar 是横向滚动，这里要换行 */
+.hb-chipwrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hb-s2);
+}
+
+.hb-chipwrap .hb-chip {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 表单里的子卡片（每个税务居民地一组 TIN）：浅底 + 圆角，与主表单分层但不另开一节 */
+.hb-subform {
+  margin: 0 0 var(--hb-s2);
+  padding: var(--hb-s3);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+}
+
+.hb-subform-title {
+  display: block;
+  margin-bottom: var(--hb-s2);
+  font-size: var(--hb-text-md);
+}
+
+/* 两条并列输入之间的「或」 */
+.hb-orline {
+  margin: var(--hb-s2) 0;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+  text-align: center;
+}
+
+/* 表单里的多选筹码（KYC 收入来源 / 税务居民地）：选中走金色，与 .hb-optionrow 同一语言。
+   .hb-chip.is-on 的深蓝是「筛选已启用」的语言（搜索页），表单里用会把两套选中态并排。 */
+.hb-chip--gold.is-on {
+  border-color: var(--hb-gold);
+  background: var(--hb-gold-soft);
+  color: var(--hb-text);
+  font-weight: 700;
+}
+
+/* 结果页（KYC / PI 提交后状态）：图标 + 标题 + 一句说明，动作在下方 */
+.hb-result {
+  padding: var(--hb-s6) 0 var(--hb-s2);
+  text-align: center;
+}
+
+.hb-result-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--hb-s4);
+  border-radius: 50%;
+  background: var(--hb-panel);
+  color: var(--hb-text);
+}
+
+.hb-result-icon.is-ok {
+  background: rgba(22, 163, 74, 0.1);
+  color: var(--hb-success);
+}
+
+.hb-result-icon.is-warn {
+  background: rgba(196, 164, 101, 0.16);
+  color: var(--hb-gold);
+}
+
+.hb-result-icon.is-bad {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--hb-danger);
+}
+
+.hb-result-title {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-text-3xl);
+  letter-spacing: -0.01em;
+}
+
+.hb-result-desc {
+  max-width: 300px;
+  margin: 0 auto;
+  font-size: var(--hb-text-base);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+
+/* 原因块（未通过 / 补件）：标签在上、原因在下，金线标出这是需要读的段落 */
+.hb-reason {
+  margin: var(--hb-s4) 0 var(--hb-s2);
+  padding: var(--hb-s3) var(--hb-s4);
+  border-left: 2px solid var(--hb-gold);
+  background: var(--hb-panel);
+}
+
+.hb-reason span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-reason strong {
+  font-size: var(--hb-text-md);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* 二选一资格卡（PI：资产达标 / 持牌人士）：标题 + 一句条件，选中转金边浅金底 */
+.hb-pickcards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hb-s2);
+}
+
+.hb-pickcard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 84px;
+  padding: var(--hb-s3);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+  font: inherit;
+  text-align: left;
+}
+
+.hb-pickcard strong {
+  font-size: var(--hb-text-md);
+}
+
+.hb-pickcard span {
+  font-size: var(--hb-text-sm);
+  line-height: 1.5;
+  color: var(--hb-muted);
+}
+
+.hb-pickcard[aria-pressed="true"] {
+  border-color: var(--hb-gold);
+  background: var(--hb-gold-soft);
+}
+
+.hb-pickcard[aria-pressed="true"] span {
+  color: var(--hb-text);
+}
+
+/* ===== 游客版「我的」（2026-12-02）=====
+   未登录时该页是「进入账户的门口」：注册/登录 + 平台信息，不渲染任何用户字段。 */
+.hb-guest-sub {
+  margin-top: 4px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.5;
+  color: var(--hb-muted);
+}
+
+.hb-guest-cta {
+  display: flex;
+  gap: var(--hb-s2);
+  margin: var(--hb-s4) 0 var(--hb-s6);
+}
+
+.hb-guest-btn {
+  flex: 1;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r4);
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  font-size: var(--hb-text-lg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hb-guest-btn.is-primary {
+  border-color: var(--hb-action);
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+
+.hb-guest-btn:active {
+  opacity: 0.86;
+}
+
+/* 详情页底部操作条：游客态禁用（2026-12-02） */
+.hb-dact:disabled {
+  opacity: 0.42;
+  color: var(--hb-muted);
+}
+
+/* 卡片星标：游客态禁用（2026-12-02） */
+.hb-save:disabled {
+  opacity: 0.4;
+}
+
+/* 探索页头「立即諮詢」胶囊（2026-12-02 标注 · 游客态）
+   2026-12-03 加重：浅金底 12px 的胶囊比筛选条的「全部」选中态（实心深蓝）还轻，
+   而它是游客唯一的转化入口、且页头随内容滚走（滚进列表后页面上再没有咨询入口）——
+   所以改成实心深蓝 + 36px + 13px，成为这一页唯一的实心动作。
+   不做常驻条：吸顶区已有页签 + 搜索 + 筹码 97px，再加会继续压列表。 */
+.hb-consult-pill {
+  /* 父级 .hb-disc-actions 的 -7px 是给 32px 方形按钮补偿内距的，胶囊自有 padding 需抵消 */
+  margin-right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--hb-text);
+  color: var(--hb-action-text);
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hb-consult-pill:active {
+  opacity: 0.82;
+}
+
+/* ---------------------------- 投资页 · 游客态（DOM 版） ---------------------------- */
+/* 2026-12-02：从一张 PNG 改成写死内容的静态页面。
+   图当初只为「不承载用户数据 / 不含会变动的数字 / 不可长按复制」，这三条 DOM 都能做到；
+   而 DOM 多出：精确可点、读屏、随语言切换、高分屏不失真。
+   样式值照抄出图模板（390 逻辑宽），改动时两处口径要一致——图由本页截图生成。 */
+.ig {
+  background: #fff;
+  /* 游客也显示底部导航，留白自己补（.app-content:has(> .hb-app) 会归零） */
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+
+.ig-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px 10px;
+  background: #fff;
+}
+
+.ig-brand {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--hb-text);
+}
+
+.ig-top button {
+  border: 0;
+  background: none;
+  padding: 6px 2px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hb-muted);
+}
+
+.ig-hero { padding: 14px 24px 0; }
+.ig-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--hb-gold);
+  text-transform: uppercase;
+}
+.ig-h1 {
+  font-size: 50px;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.02;
+  margin: 10px 0 0;
+  color: var(--hb-text);
+  /* 词条自带 \n：中文「投資/全球頭部/企業」、英文「Invest in/the world's/leading companies」。
+     不靠自动折行——50px 下 7 个汉字会折出孤字「業」。 */
+  white-space: pre-line;
+}
+
+/* 英文第 3 行 leading companies 在 50px 下超宽，单开一档 */
+.ig-h1--en {
+  font-size: 38px;
+  letter-spacing: -0.04em;
+}
+.ig-lede {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--hb-muted);
+}
+
+.ig-sec { padding: 18px 24px 0; }
+
+.ig-card {
+  border: 1px solid var(--hb-line);
+  border-radius: 12px;
+  padding: 15px 16px 16px;
+  background: #fff;
+}
+.ig-card + .ig-card { margin-top: 12px; }
+
+.ig-chead { display: flex; align-items: center; gap: 8px; }
+
+/* 名称磨砂：占位字符 + 模糊，真名不进 DOM（图里是真名模糊，OCR 可能还原） */
+.ig-nmask {
+  position: relative;
+  display: inline-block;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.ig-ng {
+  position: absolute;
+  inset: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  filter: blur(6px);
+  opacity: 0.85;
+  white-space: nowrap;
+  color: var(--hb-text);
+}
+.ig-nv {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.42));
+}
+
+.ig-tag {
+  border: 1px solid var(--hb-gold);
+  color: var(--hb-lock);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.ig-fit {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+.ig-datarow {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  border-top: 1px solid var(--hb-line);
+  padding-top: 11px;
+}
+.ig-datarow > div { display: flex; flex-direction: column; gap: 4px; }
+.ig-k { font-size: 10.5px; color: var(--hb-muted); }
+/* 值位一律骨架条：不承载任何会过期的数字 */
+.ig-sb {
+  display: block;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(18, 45, 94, 0.16), rgba(18, 45, 94, 0.09));
+  filter: blur(1.2px);
+}
+
+.ig-claim {
+  margin-top: 12px;
+  background: var(--hb-gold-soft);
+  border-radius: 8px;
+  padding: 12px 13px;
+}
+.ig-claimhead { display: flex; align-items: center; gap: 8px; }
+.ig-badge {
+  background: var(--hb-gold);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.ig-claimh {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.34;
+  letter-spacing: -0.015em;
+  color: var(--hb-lock);
+  margin: 0;
+}
+
+.ig-fig { margin-top: 11px; }
+.ig-fignote { font-size: 10px; color: var(--hb-muted); margin: 5px 0 0; }
+
+.ig-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 11px;
+}
+.ig-cell {
+  background: #fff;
+  border: 1px solid rgba(196, 164, 101, 0.34);
+  border-radius: 6px;
+  padding: 9px 10px;
+}
+.ig-cell-t { font-size: 11.5px; font-weight: 700; color: var(--hb-text); }
+.ig-cell-d { margin: 3px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--hb-muted); }
+
+.ig-btn {
+  margin-top: 12px;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--hb-text);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ig-btn:active { transform: scale(0.985); }
+.ig-btn:focus-visible { outline: 2px solid var(--hb-gold); outline-offset: 3px; }
+
+.ig-h2 {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.02em;
+  color: var(--hb-text);
+}
+
+.ig-feats { margin-top: 8px; }
+.ig-feat {
+  display: flex;
+  gap: 11px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+.ig-feat:last-child { border-bottom: 0; }
+.ig-ring {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--hb-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hb-lock);
+  font-weight: 800;
+  font-size: 12px;
+}
+.ig-ft { font-size: 13px; font-weight: 700; color: var(--hb-text); }
+.ig-fd { margin: 3px 0 0; font-size: 11px; line-height: 1.6; color: var(--hb-muted); }
+
+.ig-steps { margin-top: 10px; }
+.ig-step {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 7px 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--hb-text);
+}
+.ig-num {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--hb-text);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ig-foot { padding: 22px 24px 26px; }
+.ig-disc {
+  font-size: 10.5px;
+  line-height: 1.75;
+  color: var(--hb-muted);
+  border-top: 1px solid var(--hb-line);
+  padding-top: 12px;
+  margin: 0;
+}
+.ig-entity { margin-top: 11px; font-size: 10.5px; color: var(--hb-muted); }
+
+/* ============================ 投资台账（Invest.jsx · 2026-12-03） ============================
+   一行 = 一个项目：88×66 缩略图 + 项目名 + 状态/动作标签 + 日期。
+   缩略图取 project.coverImage（无真封面时 data.js 已回落赛道图）；台账不叠「賽道示意」
+   小角标（88px 放不下），该标记只在项目详情封面顶行保留。
+   首字母垫在图片下面：图 404 时自然露出，不留灰框。 */
+.hb-actlist {
+  border-top: 1px solid var(--hb-line);
+  margin-top: var(--hb-s4);
+}
+.hb-actcard {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  width: 100%;
+  padding: 13px 0;
+  border: 0;
+  border-bottom: 1px solid var(--hb-line);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-actcard:active { background: var(--hb-panel); }
+.hb-actcard-thumb {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 88px;
+  height: 66px;
+  border-radius: var(--hb-r2);
+  overflow: hidden;
+  background: var(--hb-action);
+}
+.hb-actcard-thumb img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hb-actcard-initial {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--hb-text-2xl);
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: #fff;
+}
+.hb-actcard-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.hb-actcard-title {
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.hb-actcard-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hb-actcard-when {
+  margin-left: auto;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.hb-actcard-chev {
+  flex: none;
+  font-size: var(--hb-text-3xl);
+  line-height: 1;
+  color: var(--hb-muted);
+}
+@media (max-width: 360px) {
+  .hb-actcard-thumb { width: 76px; height: 57px; }
+  .hb-actcard-initial { font-size: var(--hb-text-xl); }
+}
+
+/* --------------------------- 数字资产 · 托管钱包（2026-12-03） ---------------------------
+   来源页 CryptoWallet.jsx。三条版面事实：
+   1. 顶栏只有返回与标题（标题绝对居中）——「托管」是服务属性不是动作，不占右槽；
+   2. 汇率跟着折合数走（每行右栏第三行 10px），不把多枚币的汇率串成一句；
+   3. 动作三档：实心 / 描边 / 浅底块。地址簿、记录是配置与核对入口，不与资金动作等重。 */
+
+.hb-detailbar--center .hb-detailbar-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.hb-cw-hero {
+  padding-top: var(--hb-s4);
+}
+
+.hb-cw-hero-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+}
+
+.hb-cw-hero-label {
+  font-size: var(--hb-text-base);
+  letter-spacing: 0.12em;
+  color: var(--hb-muted);
+}
+
+.hb-cw-hero-time {
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hb-cw-total {
+  margin-top: var(--hb-s2);
+  font-size: var(--hb-display-lg);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: var(--hb-tracking-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 未通过身份认证：四档置灰保留，记录仍可读——不给「整块消失」的断头路 */
+.hb-cw-gate {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  margin-top: var(--hb-s3);
+  font-size: var(--hb-text-base);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+.hb-cw-gate .hb-textact {
+  margin-left: auto;
+  flex: none;
+}
+
+.hb-cw-acts {
+  margin-top: var(--hb-s5);
+}
+
+/* 次级资金动作的边框用墨色而不是发丝线：紧挨着实心主键，浅灰边框会被读成「不可点」 */
+.hb-cw-acts .hb-btn--outline {
+  border-color: var(--hb-text);
+}
+
+.hb-cw-chips {
+  margin-top: var(--hb-s2);
+}
+
+.hb-cw-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--hb-s2);
+  border: 0;
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  color: var(--hb-text);
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-cw-chip svg {
+  flex: none;
+  color: var(--hb-muted);
+}
+
+.hb-cw-chip:active {
+  opacity: 0.6;
+}
+
+.hb-cw-chip[disabled] {
+  opacity: 0.45;
+}
+
+.hb-cw-cap {
+  margin: var(--hb-s3) 0 0;
+  font-size: var(--hb-text-xs);
+  line-height: 1.65;
+  color: var(--hb-muted);
+}
+
+.hb-cw-sec {
+  margin: var(--hb-s7) 0 var(--hb-s2);
+}
+
+.hb-cw-assets {
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-cw-asset {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 0 var(--hb-s3);
+  padding: var(--hb-s3) 0;
+}
+
+.hb-cw-asset + .hb-cw-asset {
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-cw-asset .crypto-asset-icon {
+  align-self: center;
+  font-size: var(--hb-text-md);
+  letter-spacing: 0;
+}
+
+.hb-cw-asset-code {
+  display: block;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.hb-cw-asset-name {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+
+.hb-cw-asset-num {
+  text-align: right;
+}
+
+.hb-cw-asset-qty {
+  display: block;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-cw-asset-hkd {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-cw-asset-rate {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-muted);
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hb-cw-asset-states {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--hb-s3);
+  margin-top: var(--hb-s2);
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-cw-asset-states b {
+  font-weight: 600;
+  color: var(--hb-text);
+}
+
+.hb-cw-asset-states .is-warn,
+.hb-cw-asset-states .is-warn b {
+  color: var(--hb-warning);
+}
+
+.hb-cw-asset-states .is-info,
+.hb-cw-asset-states .is-info b {
+  color: var(--hb-info);
+}
+
+.hb-cw-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-top: 1px solid var(--hb-line);
+  background: none;
+  color: var(--hb-gold);
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hb-cw-more:active {
+  opacity: 0.6;
+}
+
+.hb-cw-emptyhint {
+  margin: 0 0 var(--hb-s4);
+  font-size: var(--hb-text-base);
+  line-height: 1.7;
+}
+
+/* ======================= 投资页 · 持仓与咨询记录（Invest.jsx · 2026-12-03） =======================
+   两段职责：项目持仓 = 结果（钱），咨询记录 = 过程（谈）。有持仓的项目只在结果段出现，
+   避免同一个项目在上下两处各出现一次。持仓行不整行可点——只有「档案 ›」一个出口，
+   行尾挂两个动作会被读成「点行就是查这只基金」。 */
+.hb-pfolio {
+  padding: 12px 0 16px;
+  border-bottom: 1px solid var(--hb-line);
+}
+.hb-pfolio-k {
+  font-size: var(--hb-text-xs);
+  letter-spacing: .04em;
+  color: var(--hb-muted);
+}
+.hb-pfolio-v {
+  margin-top: 7px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.hb-pfolio-pnl {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 7px;
+}
+.hb-pfolio-pnl strong {
+  font-size: var(--hb-text-base);
+  font-weight: 700;
+  color: var(--hb-success);
+  font-variant-numeric: tabular-nums;
+}
+.hb-pfolio-pnl span {
+  font-size: var(--hb-text-xs);
+  color: var(--hb-success);
+  font-variant-numeric: tabular-nums;
+}
+.hb-pfolio-cost {
+  margin-top: 9px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-pfolio-cost em {
+  font-style: normal;
+  color: var(--hb-text);
+  font-variant-numeric: tabular-nums;
+}
+.hb-pfolio-foot {
+  margin: var(--hb-s4) 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hb-line);
+  font-size: var(--hb-text-xs);
+  line-height: 1.75;
+}
+
+/* 段标题右侧的计数（不另设统计条） */
+.hb-sec-h {
+  display: flex;
+  align-items: baseline;
+}
+.hb-sec-h em {
+  margin-left: 6px;
+  font-style: normal;
+  font-size: var(--hb-text-xs);
+  font-weight: 400;
+  letter-spacing: .04em;
+  color: var(--hb-muted);
+}
+
+.hb-pholdlist { margin-top: 2px; }
+.hb-phold {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--hb-line);
+}
+.hb-pholdlist .hb-phold:first-child { border-top: 1px solid var(--hb-line); }
+.hb-phold-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.hb-phold-name {
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.hb-phold-shares {
+  margin-left: auto;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hb-phold-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 8px;
+}
+.hb-phold-value {
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hb-phold-pnl {
+  margin-left: auto;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  color: var(--hb-success);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hb-phold-pnl.is-down { color: var(--hb-danger); }
+.hb-phold-note {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: var(--hb-text-2xs);
+  letter-spacing: .02em;
+  color: var(--hb-muted);
+}
+.hb-phold-note .hb-textact {
+  margin-left: auto;
+  flex: none;
+}
+
+/* 咨询记录行：复用台账行式（无缩略图），行尾是文字动作而不是裸箭头 */
+.hb-sublist { margin-top: 2px; }
+.hb-sublist .hb-actcard:first-child {
+  border-top: 1px solid var(--hb-line);
+}
+.hb-actcard-go {
+  flex: none;
+  font-size: var(--hb-text-xs);
+  font-weight: 600;
+  color: var(--hb-lock);
+  white-space: nowrap;
+}

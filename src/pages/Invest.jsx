@@ -1,0 +1,179 @@
+import { useLang } from '../i18n';
+import {
+  currentUser,
+  formatCurrency,
+  formatExactAmount,
+  formatShares,
+  getLiveProjectById,
+  getProjectPortfolio,
+  projectTitle,
+  subscriptionStatusLabels,
+  subscriptions,
+} from '../mock/data';
+import { HbButton, HbEmpty, HbPill } from '../ui/components';
+import InvestGuest from './InvestGuest';
+import '../ui/tokens.css';
+import '../ui/kit.css';
+
+// 投资（2026-12-03 定版）：一级导航第二格 = 我的投资。
+//
+// 一期口径（业务 2026-12-03）：不含线上出入金、不含基金；项目投资全部线下完成，
+// APP 只回显「我投了什么、现在值多少」。所以这一页只有两段：
+//   ① 项目持仓：份额 / 市值 / 收益 / 估值日，数据来自 holdings（运营录入）
+//   ② 咨询记录：仍有下文的那几条（有持仓的项目不重复出现）
+//
+// 不做「我的往来」那类聚合列表：意向登记 / 提交问题 / 资料申请在后台都没有受理端，
+// 放上来只是把「我提交过但没人处理」摆给用户看。等后台有队列与状态再加。
+//
+// 分成两段的判据：持仓是结果（钱），咨询记录是过程（谈）。有持仓的项目只出现在结果里，
+// 否则同一个项目在上下两处各出现一次，读者会以为有两条业务。
+
+const SUB_TONE = { submitted: 'gold', allocated: 'gold', signed: 'ok', unallocated: 'plain' };
+
+const sign = (v) => (v < 0 ? '−' : '+');
+const shortDate = (v) => String(v || '').slice(0, 10);
+
+export default function Invest({ navigate, isLoggedIn = true }) {
+  const { t, lang } = useLang();
+
+  // 游客态（2026-12-02）：写死内容的静态页面，不是图片。见 InvestGuest.jsx 头注释。
+  if (!isLoggedIn) {
+    return <InvestGuest navigate={navigate} />;
+  }
+
+  const pf = getProjectPortfolio();
+  const heldIds = new Set(pf.rows.map((h) => h.projectId).filter(Boolean));
+  // 咨询记录：当前用户的问卷记录，且未形成持仓（形成持仓的只在上方显示）
+  const records = subscriptions
+    .filter((s) => s.userId === currentUser.id && !heldIds.has(s.projectId))
+    .slice()
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+
+  const empty = pf.rows.length === 0 && records.length === 0;
+
+  return (
+    <div className="hb-app">
+      <div className="hb-page">
+        <div className="hb-sticky">
+          <h1 className="hb-display" style={{ margin: '8px 0 0' }}>{t('我的投资')}</h1>
+        </div>
+
+        <div className="hb-body">
+          {empty ? (
+            <>
+              <HbEmpty
+                title={t('还没有投资记录')}
+                hint={t('持仓由线下认购后录入；咨询记录在项目档案里提交后显示')}
+              />
+              <HbButton block variant="action" onClick={() => navigate('#projects')}>
+                {t('浏览项目档案')}
+              </HbButton>
+            </>
+          ) : (
+            <>
+              {pf.rows.length > 0 ? (
+                <>
+                  <section className="hb-pfolio" aria-label={t('投资市值（HKD）')}>
+                    <div className="hb-pfolio-k">{t('投资市值（HKD）')}</div>
+                    <div className="hb-pfolio-v">{formatExactAmount(pf.value)}</div>
+                    <div className="hb-pfolio-pnl">
+                      <strong>{sign(pf.pnl)}{formatExactAmount(Math.abs(pf.pnl))}</strong>
+                      <span>{t('累计收益')} · {sign(pf.pnlPct)}{Math.abs(pf.pnlPct).toFixed(2)}%</span>
+                    </div>
+                    <div className="hb-pfolio-cost">
+                      {t('投入成本')} <em>{formatExactAmount(pf.cost)}</em>
+                    </div>
+                  </section>
+
+                  <h2 className="hb-h2 hb-sec-h">
+                    {t('项目持仓')}
+                    <em>{pf.rows.length}</em>
+                  </h2>
+                  <div className="hb-pholdlist">
+                    {pf.rows.map((h) => {
+                      const project = getLiveProjectById(h.projectId);
+                      const name = project ? projectTitle(project, lang) : h.projectName;
+                      const pnl = Number(h.currentValue) - Number(h.costBasis);
+                      const pct = Number(h.costBasis) > 0 ? (pnl / Number(h.costBasis)) * 100 : 0;
+                      const dividend = Number(h.dividendReceived) || 0;
+                      return (
+                        <div className="hb-phold" key={h.id}>
+                          <div className="hb-phold-top">
+                            <span className="hb-phold-name">{name}</span>
+                            <span className="hb-phold-shares">{formatShares(h.shares)} {t('份')}</span>
+                          </div>
+                          <div className="hb-phold-row">
+                            <span className="hb-phold-value">{formatExactAmount(h.currentValue)}</span>
+                            <span className={`hb-phold-pnl${pnl < 0 ? ' is-down' : ''}`}>
+                              {sign(pnl)}{formatExactAmount(Math.abs(pnl))} ({sign(pct)}{Math.abs(pct).toFixed(2)}%)
+                            </span>
+                          </div>
+                          <div className="hb-phold-note">
+                            <span>
+                              {t('估值日')} {h.lastUpdated}
+                              {dividend > 0 ? ` · ${t('累计分红')} ${formatExactAmount(dividend)}` : ''}
+                            </span>
+                            {project ? (
+                              <button
+                                type="button"
+                                className="hb-textact"
+                                onClick={() => navigate(`#project/${project.id}`)}
+                              >
+                                {t('档案')} ›
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : null}
+
+              {records.length > 0 ? (
+                <>
+                  <h2 className="hb-h2 hb-sec-h">
+                    {t('咨询记录')}
+                    <em>{records.length}</em>
+                  </h2>
+                  <div className="hb-sublist">
+                    {records.map((rec) => {
+                      const project = getLiveProjectById(rec.projectId);
+                      const name = project ? projectTitle(project, lang) : rec.projectName;
+                      return (
+                        <button
+                          key={rec.id}
+                          type="button"
+                          className="hb-actcard"
+                          onClick={() => navigate(`#my-subscription/${rec.id}`)}
+                        >
+                          <span className="hb-actcard-main">
+                            <span className="hb-actcard-title">{name}</span>
+                            <span className="hb-actcard-meta">
+                              <HbPill tone={SUB_TONE[rec.status] || 'plain'}>
+                                {t(subscriptionStatusLabels[rec.status] || subscriptionStatusLabels.submitted)}
+                              </HbPill>
+                              <span className="hb-actcard-when">
+                                {Number(rec.amount) > 0 ? `HK$ ${formatCurrency(Number(rec.amount))} · ` : ''}
+                                {shortDate(rec.createdAt)}
+                              </span>
+                            </span>
+                          </span>
+                          <span className="hb-actcard-go">{t('记录')} ›</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : null}
+
+              <p className="hb-small hb-pfolio-foot">
+                {t('持仓由线下认购后回显，份额与估值以管理人确认的数值为准；本页不含买卖与出入金')}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

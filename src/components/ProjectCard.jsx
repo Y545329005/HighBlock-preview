@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { Star } from 'lucide-react';
+import {
+  projectTitle,
+  projectLogos,
+  isProjectFavorite,
+  toggleProjectFavorite,
+  subscriptions,
+  currentUser,
+  getInvestorNo,
+} from '../mock/data';
+import { useLang } from '../i18n';
+import { HbCover } from '../ui/components';
+
+// 项目卡（2026-12-02 · 对齐附件 HTML 的卡片结构）
+//
+// 版式照附件四层：顶行（状态 / HIGHBLOCK）→ 品牌字标 → 大标题 → 底行（赛道代码 + 赛道示意），
+// 封面下再一行「项目名 + 赛道 · 已结束 + 星标」。上一版只有封面标题 + 一行赛道，
+// 顶边是空的，同一排里有的卡有角标、有的没有，看着散。
+//
+// 状态位只讲一件事：我提交过咨询就写「已提交諮詢」（金），否则写「已結束」。
+// 「已結束」在 72 条上完全相同，所以它同时也是封面下那行的常量，不重复讲第三遍。
+//
+// 整卡可点（沿用路演列表的语言），星标是同级按钮：点它只切换关注，不进详情。
+export const SECTOR_CODES = {
+  AI: 'ARTIFICIAL INTELLIGENCE',
+  互联网: 'INTERNET',
+  航空航天: 'AEROSPACE',
+  机器人: 'ROBOTICS',
+  先进制造: 'INDUSTRIAL',
+  芯片与算力: 'COMPUTING',
+  电子与材料: 'MATERIALS',
+  新能源: 'ENERGY',
+  交易与金融: 'FINANCE',
+  医疗健康: 'HEALTHCARE',
+  企业服务: 'ENTERPRISE',
+  其他: 'PROJECT ARCHIVE',
+};
+
+// 字标是横排 wordmark 的（p3 字節跳動 146×38、p10 匯川技術 781×134…）：方形章会把字压成一条，
+// 按图片实际比例换宽章。附件用 id 白名单只标了 p10/p82，p3 照样糊——这里改成按比例判定。
+
+export default function ProjectCard({ project, wide = false, navigate, setToast, onToggle, isLoggedIn = true }) {
+  const { t, lang } = useLang();
+  const name = projectTitle(project, lang);
+
+  // 多用户化：咨询状态只认当前投资人自己的记录
+  const mySub = subscriptions.find(
+    (s) => s.projectId === project.id && s.investorNo === getInvestorNo(currentUser.id),
+  );
+  // 星标状态存组件内：toggle 改的是模块数组，React 不会因此重渲染，
+  // 不回写 state 的话点完星标还是空心（2026-12-02）。
+  // 游客态（2026-12-02）：未登录不读收藏态——模块单例里躺着 u1 的星标，
+  // 不拦截会让游客看到别人的收藏。
+  const [saved, setSaved] = useState(() => isLoggedIn && isProjectFavorite(project.id));
+
+  const logo = projectLogos[project.id];
+  const [wideLogo, setWideLogo] = useState(false);
+  const code = SECTOR_CODES[project.sector] || 'PROJECT ARCHIVE';
+
+  const open = () => navigate(`#project/${project.id}`);
+
+  const toggle = (ev) => {
+    // 星标在整卡内：点击必须停在这里，否则会顺带打开详情
+    ev.stopPropagation();
+    const next = toggleProjectFavorite(project.id);
+    setSaved(next);
+    setToast?.(next ? t('已加入关注') : t('已取消关注'));
+    // 关注页需要据此重算列表（取消后那张卡要当场消失）
+    onToggle?.(next);
+  };
+
+  return (
+    <article
+      className={`hb-wallcard${wide ? ' hb-wallcard--wide' : ''}${mySub ? ' hb-wallcard--consulted' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-label={name}
+      onClick={open}
+      onKeyDown={(ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          open();
+        }
+      }}
+    >
+      <div className="hb-wallcard-media">
+        <HbCover
+          small
+          image={project.coverImage || undefined}
+          // 左上角恒定「已結束」：72 条路演状态全一样，它只是档案的时态；
+          // 咨询状态是「我跟这条的关系」，进封面下那行，不抢状态位（2026-12-02 反馈）。
+          eyebrow={t('已结束')}
+          topRight={project.coverIsSector ? <small className="hb-cover-note">{t('赛道示意')}</small> : null}
+          name={name}
+          foot={<span>{code}</span>}
+        />
+        {logo ? (
+          <span className={`hb-brandchip${wideLogo ? ' hb-brandchip--word' : ''}`} aria-hidden="true">
+            <img
+              src={logo}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onLoad={(ev) => {
+                const { naturalWidth: w, naturalHeight: h } = ev.currentTarget;
+                // 横幅字标（宽高比 > 1.9）换宽章；方章只装得下 mark
+                if (w && h && w / h > 1.9) setWideLogo(true);
+              }}
+            />
+          </span>
+        ) : null}
+      </div>
+
+      <div className="hb-wallcard-label">
+        <span className="hb-wallcard-text">
+          <span className="hb-wallcard-name">{name}</span>
+          <span className={`hb-wallcard-meta${mySub ? ' is-consulted' : ''}`}>
+            <span className="hb-wallcard-sector">{t(project.sector)}</span>
+            {' · '}
+            {/* 状态自成一格：窄卡（320）上放不下时在「·」后折行，
+                而不是把「已提交諮詢」拆成「已提交諮 / 詢」 */}
+            <span className="hb-wallcard-state">{mySub ? t('已提交咨询') : t('已结束')}</span>
+          </span>
+        </span>
+        <button
+          type="button"
+          className={`hb-save${saved ? ' is-on' : ''}`}
+          aria-pressed={saved}
+          aria-label={saved ? t('取消关注') : t('关注项目')}
+          disabled={!isLoggedIn}
+          onClick={toggle}
+          onKeyDown={(ev) => {
+            // 只挡住冒泡（否则整卡的 Enter 会打开详情）；激活仍交给原生 click，
+            // 在 keydown 里手动 toggle 会和原生 click 叠成两次切换。
+            if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation();
+          }}
+        >
+          <Star size={16} strokeWidth={1.9} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+        </button>
+      </div>
+    </article>
+  );
+}

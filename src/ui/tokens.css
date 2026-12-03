@@ -1,0 +1,118 @@
+/* ============================================================================
+   APP 重做 · 设计基座（2026-12-01）
+   ---------------------------------------------------------------------------
+   来源：石瑞君「项目申购咨询版」方案（静态稿），配色与官网 web/flagship 同源
+   （深蓝 #122D5E + 金 #C4A465），2026-11-30 的 [data-theme='hk'] 演示皮肤
+   来自同一套静态站语言，本文件是它的「浅色主调」正式实现。
+
+   作用域：全部挂在 .hb-app 下，不触碰现有 :root 与 60 个已上线页面。
+   迁移节奏：一个页面加 .hb-app 就换成新皮肤，未迁移页面像素不变（可回滚）。
+
+   命名：类名一律 hb- 前缀。现有 styles.css 有 .card/.action/.empty/.intro
+   这些通用名，稿件原样照搬会撞车，故整体加前缀。
+   ========================================================================== */
+
+/* 作用域：页面根节点套 .hb-app；底部导航以 .hb-nav 单挂（它在页面之外，
+   但需要同一套 token）。两者共享下列变量，未套用的页面像素不变。 */
+.hb-app,
+.hb-nav,
+.hb-gate,
+.hb-toast {
+  /* ---- 表面层 ---- */
+  --hb-bg: #ffffff;
+  --hb-outer: #e7ebf1;
+  --hb-text: #122d5e;
+  --hb-muted: #687a99;
+  --hb-line: #d6dee8;
+  --hb-panel: #eef1f5;
+
+  /* ---- 动作 / 点缀 ----
+     金只做点缀（页签下划线、导航图标、徽标点、focus 环、封面细框），
+     不铺大面积；主按钮用深蓝。这是静态站与稿件共同的纪律。 */
+  --hb-action: #122d5e;
+  --hb-action-text: #ffffff;
+  --hb-gold: #c4a465;
+  --hb-gold-soft: rgba(196, 164, 101, 0.14);
+  --hb-gold-line: rgba(196, 164, 101, 0.45);
+
+  /* ---- 语义色：不属于「皮」，与现有系统共用一套值 ---- */
+  --hb-success: #16a34a;
+  --hb-warning: #ea580c;
+  --hb-danger: #dc2626;
+  --hb-info: #2563eb;
+
+  /* ---- 字号：9 档正文 + 3 档 display ----
+     稿件实测值（37/33/29/19/17/16/15/14/13/12/11/10）收敛到 9+3 档，
+     唯一舍弃的是 10px（并入 11px 极小辅助档）。 */
+  --hb-text-2xs: 10px;
+  --hb-text-xs: 11px;
+  --hb-text-sm: 12px;
+  --hb-text-base: 13px;
+  --hb-text-md: 14px;
+  --hb-text-lg: 15px;
+  --hb-text-xl: 16px;
+  --hb-text-2xl: 17px;
+  --hb-text-3xl: 19px;
+  --hb-display-sm: 29px;
+  --hb-display-md: 33px;
+  --hb-display-lg: 37px;
+
+  /* 稿件 display 字距 -.07em：CJK 下会挤字，收敛到 -.04em（Latin 与数字不受影响） */
+  --hb-tracking-display: -0.04em;
+  --hb-tracking-eyebrow: 0.18em;
+  --hb-tracking-code: 0.12em;
+
+  /* ---- 间距：沿用现有 4-8-14-18-20-24-28-32-40 递进 ----
+     稿件页边距 24px、卡片内距 15~19px，落在 s6 / s3-s4 上。 */
+  --hb-s1: 4px;
+  --hb-s2: 8px;
+  --hb-s3: 14px;
+  --hb-s4: 18px;
+  --hb-s5: 20px;
+  --hb-s6: 24px;
+  --hb-s7: 28px;
+  --hb-s8: 32px;
+  --hb-s10: 40px;
+
+  /* ---- 圆角：稿件是锐角语言（3/4px），容器 12px ---- */
+  --hb-r1: 3px;
+  --hb-r2: 4px;
+  --hb-r3: 8px;
+  --hb-r4: 12px;
+
+  /* ---- 阴影：稿件几乎不用阴影，靠发丝线分层；只保留弹层一档 ---- */
+  --hb-shadow-sheet: 0 -8px 32px rgba(18, 45, 94, 0.16);
+  --hb-shadow-sticky: 0 1px 0 var(--hb-line);
+  /* 遮罩：旧系统是纯黑 40%，新语言用深蓝压暗，和主色同源 */
+  --hb-mask: rgba(18, 45, 94, 0.55);
+
+  /* ---- PI 资格门（2026-12-02）----
+     内容被资格锁住时的提示色。不直接用 --hb-gold：金 #c4a465 在白底只有 2.4:1，
+     做不了小字。取它的深档 #8a6d3b，白底 4.6:1 达标；浅底与描边复用金系的 alpha 档，
+     保证与 hb 金色语言同源，不是另立一套颜色。 */
+  --hb-lock: #8a6d3b;
+  --hb-lock-soft: rgba(196, 164, 101, 0.13);
+  --hb-lock-line: rgba(196, 164, 101, 0.42);
+
+  --hb-font: 'PingFang HK', 'PingFang SC', -apple-system, BlinkMacSystemFont,
+    'Microsoft YaHei', '微软雅黑', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+
+  /* ---- 通用名别名 ----
+     迁移后的页面若引用了共用组件（BottomNav 等），在这里自动跟着换皮；
+     未迁移页面不在 .hb-app 里，读到的仍是 :root 的旧值。 */
+  --primary: var(--hb-action);
+  --accent: var(--hb-gold);
+  --bg: var(--hb-bg);
+  --text: var(--hb-text);
+  --border: var(--hb-line);
+  /* 深蓝系的浅档：旧件大量用 --primary-light / --primary-border 做选中态与浅底，
+     只换主色不换它们，桥接后的页面会残留一块 iOS 蓝（2026-12-03 实测：充值页资产选中框）。
+     新值由 --hb-action 派生，同一套语义、换一个色相。 */
+  --primary-light: rgba(18, 45, 94, 0.07);
+  --primary-bg: rgba(18, 45, 94, 0.04);
+  --primary-border: rgba(18, 45, 94, 0.22);
+  --primary-strong: #0b1f42;
+  --radius-sm: var(--hb-r1);
+  --radius-md: var(--hb-r2);
+  --radius-lg: var(--hb-r4);
+}

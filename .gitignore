@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+
+# Build output（仅根级 Vite 产物；嵌套项目如 web/highblock-site/dist 是手工源码，需入库）
+/dist/
+
+# macOS
+.DS_Store
+
+# Local tooling
+.impeccable/
+.playwright-cli/
+.openchamber/
+.dev-server.log
+output/
+
+# 内部文档/演示页：不进公开仓库（GitHub Pages 公开托管，最小化公开面）
+docs/*
+style-demo/docs/
+demo.html
+DESIGN.md
+PRODUCT.md
+*.tar.gz
+AGENTS.md
+AGENTS-state.md
+AGENTS-history.md
+
+# Flagship 官网公开资产（页面直接引用，需随站点发布；未引用素材继续忽略）
+!web/flagship/assets/
+web/flagship/assets/*
+!web/flagship/assets/device-market.webp
+!web/flagship/assets/device-detail.webp
+!web/flagship/assets/fb-1.jpg
+!web/flagship/assets/fb-2.jpg
+!web/flagship/assets/fb-3.jpg
+!web/flagship/assets/app-projects.jpg
+!web/flagship/assets/app-events.jpg
+!web/flagship/assets/app-projects.en.jpg
+!web/flagship/assets/app-events.en.jpg
+
+# 非原型内容：不入库（本地保留）
+web/
+scripts/extract-copy.mjs
+scripts/test-publish-domain.mjs
+scripts/import-projects.mjs
+scripts/audit-i18n.mjs
+public/images/sectors/energy-2.jpg
+public/images/sectors/enterprise-2.jpg
+public/images/sectors/finance-2.jpg
+public/sector-biotech.svg
+public/sector-energy.svg
+public/sector-fintech.svg
+public/sector-health.svg
+public/sector-quantum.svg
+public/sector-robot.svg
+public/images/invest-preview/

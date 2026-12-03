@@ -1,0 +1,299 @@
+import { useState } from 'react';
+import { ArrowLeft, Bitcoin, ClipboardList, ChevronRight, CreditCard, Download, Eye, EyeOff, FileText, History, Landmark, Upload } from 'lucide-react';
+import { keyed } from '../lib';
+import {
+  getFundPortfolio, myFundOrders, formatExactAmount, formatShares, CURRENCY_META, cryptoModuleEnabled,
+  getMandateSummaryForUser, getMandateWithdrawFrozen,
+} from '../mock/data';
+import { useLang } from '../i18n';
+import { openServiceSwitch } from '../shell/serviceSwitch';
+
+// 资产总览（2026-10-28 结构重做 + 标注反馈）
+// 定位：只读聚合层——只回答「我有多少钱 / 钱在哪 / 赚了多少 / 要做什么」，自己不发起交易。
+//
+// 本轮修的结构病：
+//   ① 持仓市值与累计收益曾在 hero、持仓行、卡尾三处各出现一次 → 卡尾整块删除，收益的「含已实现」并入 hero；
+//   ② 同一页并存 20,590,317 / 1948万 / HK$ 12,500,000 三套数字格式 → 全页统一「两位小数」；
+//   ③ 份额 2 位档与赎回页 4 位口径对不上 → 统一 formatShares；
+//   ④ 「我的交易」两个入口 → 只留动作瓦片，并挂待确认计数。
+//
+// 标注反馈（同日第二轮）：
+//   ⑤ 币种在 hero 标签里声明过一次就够，金额不再重复带 HK$；
+//   ⑥ 赎回不在资产页直接发起——整行进基金详情，操作在详情的固定底栏里；
+//   ⑦ 首期不做多币种：现金卡删除，演示钱包的 USD/CNH 余额一并清零。
+//
+// 标注反馈（2026-11-02 第三轮，减密度）：
+//   ⑧ hero 收益行只留「累计收益」一个字段，「含已实现」细分挪去基金结单；
+//   ⑨ 分解行删「占总资产」标题与百分比——标签自解释，占比无决策价值；
+//   ⑩ 持仓行 meta 一行只给一个状态线索，总份额/在途明细归基金详情。
+//
+// 富途对照（2026-11-02 第四轮）：
+//   ⑪ hero 右上加 12 个月迷你走势，点击进 #asset-trend——该页此前全站无入口；
+//   ⑫ 总资产标签旁加隐藏金额开关（演示 / 投屏场景遮全卡金额）。
+//
+// 用户定版（2026-11-02 第六轮）：
+//   ⑬ 持仓卡 = 表头在顶（名称/份额 · 金额/收益），行内只放数值，
+//      标签不再逐行重复；状态线索（可赎回/锁定期/在途）在基金详情；
+//   ⑭ 收益率替代「较上周/昨日」：私募净值周频或月频、更新时间不稳定，
+//      百分比（累计收益/成本）任意时点都成立；
+//   ⑮ hero 累计收益合并一行 + 括号收益率；移除迷你走势（盈亏分析前期不做，不提供跳转）。
+//
+// 明细 Tab 化（2026-11-16）：
+//   ⑯ hero 是跨账户聚合层（回答「我有多少钱」），恒定不进页签；操作瓦片（资金域动作，
+//      回答「要做什么」）上移到 hero 直下，高频可达；
+//   ⑰ 明细区改互斥页签「基金持仓｜委托账户」——**当轮推翻（同日 v3）**：
+//      委托与基金持仓是两本账，不该共用列表容器；页签容器是全员结构成本，
+//      违反「特例不入侵多数人」原则，整块撤除；
+//   ⑱ 委托入口卡连同「已签约未授权」提示一并移除（拍板：签约进度改纯线下告知，
+//      后台 AdminConfig 的入口卡文案配置保留，待未来其他触点使用）；
+//   ⑲ 委托面板「单据」链接删除——与动作区「结单」重复指向 #fund-statements；
+//   ⑳ 页签状态不持久化：回页重置到「基金持仓」默认。
+//
+// 委托账户降级金刚区入口（2026-11-16 v3 定版）：
+//   ㉑ 委托在资产页的唯一存在形式 = 金刚区一个条件格子（mandateActive 才渲染，
+//      结单之后、数字资产之前），想查看跳专属页 #mandate-detail/{id}；
+//   ㉒ hero「委托资产」分解行保留（条件渲染）——否则总资产恒等式破洞（差一块对不上账）；
+//      顺序定版：可用现金 → 持仓市值 → 委托资产 → 冻结中（两个条件项靠尾，前两位全员恒定）；
+//   ㉓ 金刚区口径放宽为「资金动作 + 账户入口」，4 列布局，上限 8 格，超出先讨论准入；
+//      同日文案/排序定版：域分行（行1 现金域，行2 域入口+凭证压轴）、
+//      「我的交易」→「基金交易」（v3 后委托域独立，旧名语义漂移）、
+//      「资金明细」→「资金流水」（与「结单」分工：逐笔进出 vs 定期汇总）；
+//   ㉔ 明细卡恢复全员简单态：card-header「基金持仓」无条件常驻，委托面板及配套样式删除。
+
+const money = (currency, value) => {
+  const symbol = CURRENCY_META[String(currency || '').toUpperCase()]?.symbol || '';
+  return `${symbol} ${formatExactAmount(value)}`;
+};
+
+export default function AssetOverview({ navigate, goBack, embed = false }) {
+  const { t, lang } = useLang();
+  const [hidden, setHidden] = useState(false);
+  const p = getFundPortfolio();
+  // 委托账户（2026-11-16 v3 定版）：仅「已授权」客户可见，存在形式 = 金刚区一个格子
+  // （㉑）+ hero 分解行（㉒，恒等式必要项）；未授权（含已签约未授权）资产页无委托痕迹。
+  const mandate = getMandateSummaryForUser();
+  const mandateActive = mandate.state === 'active' && !!mandate.portfolio;
+  const totalHKD = p.totalHKD + (mandateActive ? mandate.portfolio.totalHKD : 0);
+  // 收益合计口径：基金盈亏 + 委托盈亏（仅投资部分，不含委托现金）——与 hero 金额同一口径
+  const pnlHKD = p.pnlHKD + (mandateActive ? mandate.portfolio.pnlHKD : 0);
+  const costHKD = p.costHKD + (mandateActive ? mandate.portfolio.costHKD : 0);
+  const pendingCount = myFundOrders().filter(o => o.status === 'pending_confirm').length;
+  const holdingCount = p.rows.length;
+  // 现金构成（2026-11-03 多币种）：只列「可用 > 0」的币种，且至少两种才显示。
+  // 不显示的话，美元余额会变成总资产里一块「看不到的折合金额」（10-28 踩过）。
+  const cashSplit = p.cash.filter(c => c.available > 0);
+  const mask = '••••';
+  // 累计收益率 = 累计收益（含已实现）/ 成本；与显示金额同一口径，
+  // 不能沿用 p.pnlPct（那只是未实现/成本，会出现金额与括号百分比对不上）。
+  const heroPct = costHKD > 0 ? (pnlHKD / costHKD) * 100 : 0;
+
+  // 分解行 = 总资产的恒等式（㉒ 顺序定版：可用现金 → 持仓市值 → 委托资产 → 冻结中，
+  // 两个条件项靠尾，前两位全员恒定）。委托资产只在「已授权可见」时占一行：
+  // 未授权客户看到的分解行与今天完全一致（两行），不出现「有入口没金额」的空行。
+  const parts = [
+    { key: '可用现金', value: p.availableHKD },
+    { key: '持仓市值', value: p.marketValueHKD },
+    // 委托提取标注（2026-11-16）：在途提取仍计入委托资产（恒等式①），只标注不减值
+    ...(mandateActive ? [{
+      key: '委托资产',
+      value: mandate.portfolio.totalHKD,
+      sub: mandate.account && mandate.portfolio.cash.some(c => getMandateWithdrawFrozen(mandate.account.id, c.currency) > 0)
+        ? t('含提取处理中')
+        : '',
+    }] : []),
+    { key: '冻结中', value: p.frozenHKD },
+  ].filter(part => part.key !== '冻结中' || part.value > 0);
+
+  return (
+    <div className="page asset-overview-page">
+      {embed ? (
+        <div className="market-sticky">
+          <div className="market-header">
+            <div className="market-header-title">
+              <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#wealth')}>
+                <ArrowLeft size={20} />
+              </button>
+              <h1>{t('资产')}</h1>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="subpage-sticky">
+          <div className="page-header">
+            <h1>{t('资产')}</h1>
+          </div>
+        </div>
+      )}
+
+      <div className="asset-hero-card">
+        <span className="asset-hero-label">
+          {t('总资产（折合 HKD）')}
+          {/* 隐藏金额开关（2026-11-02，对照富途）：演示 / 投屏场景一键遮住整卡金额，
+              遮一半不如遮全套——大数字、累计收益、分解行一起遮。 */}
+          <button
+            type="button"
+            className="asset-hero-eye"
+            aria-label={hidden ? t('显示金额') : t('隐藏金额')}
+            aria-pressed={hidden}
+            onClick={() => setHidden(v => !v)}
+          >
+            {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+          </button>
+        </span>
+        <div className="asset-hero-value">{hidden ? `${mask}${mask}` : formatExactAmount(totalHKD)}</div>
+        {/* 累计收益合并一行 + 括号收益率（2026-11-02 用户定版）：这一项只有一个事实，
+            拆两行是机械执行「统一上下」；收益率给金额一个量级参照。 */}
+        <div className="asset-hero-change">
+          <span className="asset-hero-change-k">{t('累计收益')}</span>
+          {hidden ? (
+            <strong className="is-masked">{mask}</strong>
+          ) : (
+            <span className={`asset-hero-change-v ${pnlHKD >= 0 ? 'up' : 'down'}`}>
+              <b>
+                {pnlHKD >= 0 ? '+' : '-'}{formatExactAmount(Math.abs(pnlHKD))}
+              </b>
+              <em className="asset-hero-change-pct">
+                {lang === 'en' ? '(' : '（'}{heroPct >= 0 ? '+' : ''}{heroPct.toFixed(2)}%{lang === 'en' ? ')' : '）'}
+              </em>
+            </span>
+          )}
+        </div>
+        {/* 分解行 = 总资产的恒等式（可用现金 + 持仓市值 + 冻结），同样标签在上、数值在下 */}
+        <div className="asset-hero-parts">
+          {parts.map(part => (
+            <div key={part.key} className="asset-hero-part">
+              <span className="asset-hero-part-k">{t(part.key)}</span>
+              <strong className="asset-hero-part-v">{hidden ? mask : formatExactAmount(part.value)}</strong>
+              {part.sub && !hidden && <span className="asset-hero-part-sub">{part.sub}</span>}
+            </div>
+          ))}
+        </div>
+        {cashSplit.length > 1 && (
+          <p className="asset-cash-split">
+            <span className="asset-cash-split-k">{t('现金构成')}</span>
+            {cashSplit.map(c => (
+              <span key={c.currency}>{c.symbol} {hidden ? mask : formatExactAmount(c.available)}</span>
+            ))}
+          </p>
+        )}
+      </div>
+
+      {/* 操作（金刚区，2026-11-16 v3 + 同日文案/排序定版）：4 列、上限 8 格，超出先讨论准入。
+          域分行体系：行1 = 现金域（入金/出金/资金流水/银行卡），行2 = 域入口 + 全账户凭证压轴
+          （基金交易/委托账户/数字资产/结单）。命名构词归一：现金动作、域名词、记录凭证。
+          资金申请页已并入「资金流水」（同一笔钱只出一次），空出的格子给银行卡管理。
+          2026-11-16 上移到 hero 直下：动作区不随明细切换，高频入口紧贴总资产。 */}
+      <div className="asset-actions">
+        <button className="asset-action" onClick={() => navigate('#fund-operation/deposit')}>
+          <span className="asset-action-icon"><Download size={18} /></span>
+          <span>{t('入金')}</span>
+        </button>
+        <button className="asset-action" onClick={() => navigate('#fund-operation/withdraw')}>
+          <span className="asset-action-icon"><Upload size={18} /></span>
+          <span>{t('出金')}</span>
+        </button>
+        <button className="asset-action" onClick={() => navigate('#transactions')}>
+          <span className="asset-action-icon"><History size={18} /></span>
+          <span>{t('资金流水')}</span>
+        </button>
+        <button className="asset-action" onClick={() => navigate('#bank-cards')}>
+          <span className="asset-action-icon"><CreditCard size={18} /></span>
+          <span>{t('银行卡')}</span>
+        </button>
+        <button className="asset-action" onClick={() => navigate('#fund-orders')}>
+          <span className="asset-action-icon">
+            <ClipboardList size={18} />
+            {pendingCount > 0 && <i className="asset-action-dot" aria-hidden="true">{pendingCount}</i>}
+          </span>
+          <span>{t('基金交易')}</span>
+        </button>
+        {/* 委托账户格（2026-11-16 v3 ㉑）：委托在资产页的唯一入口，仅授权客户渲染；
+            内容归专属页，格子只承载「你有两本账」这一个事实 */}
+        {mandateActive && (
+          <button className="asset-action" onClick={() => navigate(`#mandate-detail/${mandate.account.id}`)}>
+            <span className="asset-action-icon"><Landmark size={18} /></span>
+            <span>{t('委托账户')}</span>
+          </button>
+        )}
+        {/* 数字资产格（2026-11-05 标注）：集团钱包入口；未开放时该格不渲染。
+            2026-12-03：不再直跳 #crypto——改为打开探索页同一份服务目录，
+            全站只有一个入口、一份同意记录（服务确认见 components/ServiceGate）。 */}
+        {cryptoModuleEnabled && (
+          <button className="asset-action" onClick={openServiceSwitch}>
+            <span className="asset-action-icon"><Bitcoin size={18} /></span>
+            <span>{t('数字资产')}</span>
+          </button>
+        )}
+        {/* 结单压轴（2026-11-16 文案/排序定版）：金刚区按域分行——行1 现金域（进/出/流水/工具），
+            行2 域入口 + 凭证；结单是全账户凭证（法币+数字资产+基金+资金往来），
+            置于所有域入口之后 = 「点完具体域，核对总账时来这里」。挂基金域（#fund-statements
+            由它承载）属历史落点，2026-11-13 已裁定入口归资产页 */}
+        <button className="asset-action" onClick={() => navigate('#fund-statements')}>
+          <span className="asset-action-icon"><FileText size={18} /></span>
+          <span>{t('结单')}</span>
+        </button>
+      </div>
+
+      {/* 明细卡（2026-11-16 v3 ㉔）：恢复全员简单态——card-header 常驻，
+          单一「基金持仓」列表；委托内容归 #mandate-detail 专属页。 */}
+      <div className="card">
+        <div className="card-header">
+          <h2 className="card-title no-margin">{t('基金持仓')}</h2>
+        </div>
+        {holdingCount === 0 && (
+          <div className="empty-state">
+            <p className="text-muted">{t('暂无持仓')}</p>
+            <p className="text-muted text-sm">{t('完成一笔申购并经财务确认后，份额会显示在这里')}</p>
+          </div>
+        )}
+        {holdingCount > 0 && (
+          <>
+            {/* 表头提到卡片顶部（2026-11-02 用户定版）：标签只出现一次，行内只放数值，
+                每只基金不再重复「持仓金额 / 累计收益」；左列名称+份额，右列金额+收益（收益率）。 */}
+            <div className="asset-hold-colhead">
+              <span>{t('名称 / 份额')}</span>
+              <span>{t('金额 / 收益')}</span>
+            </div>
+            <div className="asset-hold-list">
+              {p.rows.map(h => {
+                // 行内收益与金额、百分比同币种（2026-11-03）：此前折 HKD 后不带符号，
+                // 美元持仓会出现「$1,000 金额 + 假设是港币的收益」——同一行两种币种。
+                const totalPnl = h.pnl;
+                // 括号里的百分比与金额同口径：累计收益（含已实现）/ 成本
+                const pct = h.costAmount > 0 ? (h.pnl / h.costAmount) * 100 : 0;
+                return (
+                  /* 整行进基金详情：资产页不再放「赎回」按钮（标注反馈 2026-10-28），
+                     处置操作只在详情的固定底栏里，一处口径。 */
+                  <div
+                    key={h.id}
+                    className="asset-hold-row"
+                    {...keyed(() => navigate(`#fund/${h.fundId}`))}
+                    onClick={() => navigate(`#fund/${h.fundId}`)}
+                    aria-label={`${t(h.fundName)} · ${t('查看详情')}`}
+                  >
+                    <span className="asset-hold-left">
+                      <span className="asset-hold-name">{t(h.fundName)}</span>
+                      <span className="asset-hold-shares">{formatShares(h.shares)} {t('份')}</span>
+                    </span>
+                    <span className="asset-hold-right">
+                      <strong className="asset-hold-amount">{money(h.currency, h.marketValue)}</strong>
+                      <span className={`asset-hold-pnl ${totalPnl >= 0 ? 'up' : 'down'}`}>
+                        <b>
+                          {totalPnl >= 0 ? '+' : '-'}{formatExactAmount(Math.abs(totalPnl))}
+                        </b>
+                        <em className="asset-hold-pct">
+                          {lang === 'en' ? '(' : '（'}{pct >= 0 ? '+' : ''}{pct.toFixed(2)}%{lang === 'en' ? ')' : '）'}
+                        </em>
+                      </span>
+                    </span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

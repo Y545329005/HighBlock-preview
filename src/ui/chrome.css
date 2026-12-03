@@ -1,0 +1,108 @@
+/* 全局壳层：跨页面出现、但不属于任何一页的元素（提示条、加载占位）。
+   2026-12-01 从旧的 iOS 绿换成品牌深蓝——它出现在每一页，是最容易被注意到的旧皮肤。
+   token 来自 tokens.css：App 里同时引入了 tokens.css 与本文���。 */
+
+/* 提示条：深蓝底白字，成功与失败靠底色区分（失败仍用危险红）。
+   选择器必须写 `.toast.hb-toast`：旧的 `.toast-success/.toast` 同为 0,1,0 且后加载，
+   只写 `.hb-toast` 会被它们反压成 iOS 绿。 */
+.toast.hb-toast {
+  padding: 11px 18px;
+  border-radius: var(--hb-r1);
+  background: var(--hb-text);
+  color: #ffffff;
+  font-size: var(--hb-text-md);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 30px rgba(18, 45, 94, 0.28);
+}
+
+.toast.hb-toast.toast-error {
+  background: var(--hb-danger);
+}
+
+/* 懒加载占位：只闪一帧，做成一行安静的字，不做骨架屏（骨架会二次跳变） */
+.hb-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  color: var(--hb-muted);
+  font-size: var(--hb-text-sm);
+  letter-spacing: var(--hb-tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.hb-loading::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  margin-left: 10px;
+  background: var(--hb-gold);
+  animation: hb-loading-run 1.1s ease-in-out infinite;
+}
+
+@keyframes hb-loading-run {
+  0%, 100% { transform: scaleX(0.3); opacity: 0.4; }
+  50% { transform: scaleX(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-loading::after {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* 懒加载骨架（2026-12-02 P0-1）：替换 60vh 品牌占位。
+   旧 fallback 是 min-height: 60vh，页面高度会「0 → 60vh → 实际」抖两次；
+   骨架按内容量级给高度（封面 120 + 三行 56），Suspense 切换时高度基本不动。
+   预取（App 里 requestIdleCallback）到位后，正常网络下看不到它。
+
+   注意：Suspense fallback 渲染在 .app-content 里，**不在 .hb-app 作用域内**，
+   读不到 --hb-* 变量，所以这里只能用 :root 上的旧 token（--space-* / --border /
+   --radius-*）。用 hb token 会静默失效：高度还在（写死 px），底色与圆角全透明。 */
+.hb-skel {
+  padding: var(--space-5) var(--space-5) 0;
+}
+
+.hb-skel-hero,
+.hb-skel-row {
+  background: var(--border);
+  border-radius: var(--radius-md);
+  animation: hb-skel-pulse 1.2s ease-in-out infinite;
+}
+
+.hb-skel-hero {
+  height: 120px;
+  margin-bottom: var(--space-5);
+}
+
+.hb-skel-row {
+  height: 56px;
+  margin-bottom: var(--space-3);
+}
+
+@keyframes hb-skel-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-skel-hero,
+  .hb-skel-row {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* 按压反馈（2026-12-02 P0-2）：iOS Safari 对非交互元素默认不应用 :active，
+   只靠组件内的 :active 规则会在真机上大面积落空。App 挂载时补一个空的
+   touchstart 监听（见 App.jsx）让 Safari 把页面视为可交互，再由这条统一规则反馈。
+   只改 opacity：transform 会在长列表里触发重绘，底色又会与卡片自身的渐变打架。 */
+.hb-app [role="button"]:active,
+.hb-app .hb-itemcard:active,
+.hb-app .clickable:active,
+.hb-gate .clickable:active {
+  opacity: 0.68;
+}
