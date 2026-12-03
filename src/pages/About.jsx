@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, FileText, ClipboardList } from 'lucide-react';
 import { companyPolicies, platformBrand } from '../mock/data';
 import { useLang } from '../i18n';
+import { providerName } from '../mock/services';
 import AgreementModal from '../components/AgreementModal';
 import { HbList, HbRow } from '../ui/components';
 import '../ui/tokens.css';
@@ -30,7 +31,7 @@ const LEGAL_DOC_IDS = ['cp4', 'cp5', 'cp3'];
 const COMPANY_DOC_IDS = ['cp1', 'cp2'];
 
 export default function About({ navigate, goBack, setToast }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [viewingDoc, setViewingDoc] = useState(null);
 
   const docRow = (id) => {
@@ -75,6 +76,11 @@ export default function About({ navigate, goBack, setToast }) {
               {t(platformBrand.licenseType)} · <span className="hb-nowrap">SFC NO. {platformBrand.licenseNo}</span>
             </p>
             <p className="hb-brand-desc">{t(platformBrand.licenseDesc)}</p>
+            {/* 托管主体（2026-12-04）：证券服务与数字资产托管是两个主体，必须分开写。
+                托管方牌照信息待法务确认，此处只写提供方，不写「持牌托管」。 */}
+            <p className="hb-brand-custody">
+              {t('数字资产托管：{entity}').replace('{entity}', providerName(lang))}
+            </p>
           </div>
 
           <h2 className="hb-group-title">{t('法律文件')}</h2>

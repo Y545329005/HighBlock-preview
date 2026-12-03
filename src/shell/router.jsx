@@ -132,10 +132,11 @@ export const PAGE_PREFETCH = [
 
 export function renderAppPage(path, param, ctx) {
   const page = renderAppPageInner(path, param, ctx);
-  // 数字资产服务（2026-12-03）：进入前必须先完成服务确认。
+  // 数字资产账户（2026-12-04）：进入前必须先完成开通确认。
   // 闸门放在路由层而不是页面里——深链、历史返回、演示重置后直入 #crypto* 都绕不过去。
+  // 取消回资产页：数字资产入口在资产域，不是探索页。
   const body = DIGITAL_ASSET_PATHS.has(path)
-    ? <DigitalAssetBoundary onClose={() => ctx.goBack('#projects')}>{page}</DigitalAssetBoundary>
+    ? <DigitalAssetBoundary onClose={() => ctx.goBack('#asset')}>{page}</DigitalAssetBoundary>
     : page;
   if (!SCREEN_GUARD_PATHS.has(path)) return body;
   return (

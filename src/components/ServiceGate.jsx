@@ -1,4 +1,8 @@
-// 服务确认（2026-12-02 · 2026-12-03 收敛）：进入数字资产服务前的交接闸门。
+// 数字资产账户开通（2026-12-04 由「服务确认」改名）：进入数字资产账户前的闸门。
+// 数字资产是资产域里的托管账户，不是与「探索」平级的服务——所以动作是「开通账户」，
+// 不是「切换服务」。提供方、保管关系与文件仍在同一页确认。
+// 待法务确认的三件事：用户对手方（直签 / 平台代理）、托管方牌照与可用词、
+// 子账户对账单由谁出具。定稿前 intro 沿用 2026-12-03 的独立主体表述。
 // 只留对客做决定必需的三类事实：谁保管、什么不可逆、不受哪些保障。
 // 风险条目按托管口径写——客户不持有私钥、控制方式是授权批准（自托管文案不能照搬）。
 // 复用 terms-gate 的合规语义：遮罩点击不关闭、无 Esc 关闭、勾选前 CTA 禁用。
@@ -38,10 +42,10 @@ export default function ServiceGate({ onClose, onAgreed }) {
 
   return (
     <>
-      <div className="hb-svcgate-mask hb-gate" role="dialog" aria-modal="true" aria-label={t('服务确认')}>
+      <div className="hb-svcgate-mask hb-gate" role="dialog" aria-modal="true" aria-label={t('开通数字资产账户')}>
         <div className="hb-svcgate">
           <div className="hb-svcgate-head">
-            <h2>{t('服务确认')}</h2>
+            <h2>{t('开通数字资产账户')}</h2>
             <button type="button" className="hb-svcgate-close" onClick={onClose} aria-label={t('关闭')}>×</button>
           </div>
 

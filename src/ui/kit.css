@@ -1109,13 +1109,14 @@
   opacity: 0.6;
 }
 
-/* 探索页头：当前服务 + 大标题 + 段切换，整体吸顶 */
-/* 页头一行：当前服务 chip + 右上角动作。
-   行高锁死 32px——两段的右上角内容不同，行高不一致会让整页内容跟着跳一下。 */
+/* 探索页头：大标题 + 段切换 */
+/* 页头动作行（2026-12-04）：登录态不渲染；游客态放咨询胶囊，embed 放返回键。
+   行高锁死 32px——两段的右上角内容不同，行高不一致会让整页内容跟着跳一下；
+   单子元素时 space-between 会把动作甩到左边，必须右对齐。 */
 .hb-disc-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--hb-s3);
   min-height: 32px;
 }
@@ -1226,113 +1227,8 @@
   background: var(--hb-gold);
 }
 
-/* ------------------------------ 服务切换 ------------------------------ */
-
-/* 当前服务 chip（2026-12-03）：占原「HIGHBLOCK / DISCOVER」品牌行的位置。
-   这一格以后承载服务切换，因此写「我在哪个服务」而不是品牌；32px 与右侧动作同高。 */
-.hb-svcchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  max-width: 62%;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--hb-text-base);
-  font-weight: 600;
-  color: var(--hb-text);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.hb-svcchip span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.hb-svcchip svg {
-  flex: none;
-  color: var(--hb-muted);
-}
-
-.hb-svcchip:active {
-  opacity: 0.6;
-}
-
-.hb-svcchip:focus-visible {
-  outline: 2px solid var(--hb-gold);
-  outline-offset: 2px;
-  border-radius: var(--hb-r1);
-}
-
-/* 目录：当前项整行浅底 + 「当前」标签；另一项是按钮，行尾一个箭头 */
-.hb-svclist {
-  display: grid;
-  gap: var(--hb-s2);
-  margin: 0 0 var(--hb-s3);
-  padding: 0;
-  list-style: none;
-}
-
-.hb-svcrow {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-s3);
-  width: 100%;
-  padding: 14px;
-  border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r3);
-  background: var(--hb-bg);
-  font: inherit;
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.hb-svcrow.is-current {
-  border-color: transparent;
-  background: var(--hb-panel);
-}
-
-.hb-svcrow--action:active {
-  background: var(--hb-panel);
-}
-
-.hb-svcrow-main {
-  display: block;
-  flex: 1;
-  min-width: 0;
-}
-
-.hb-svcrow-title {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-s2);
-}
-
-.hb-svcrow-title strong {
-  font-size: var(--hb-text-lg);
-  font-weight: 700;
-  color: var(--hb-text);
-}
-
-.hb-svcrow-scope {
-  display: block;
-  margin-top: 4px;
-  font-size: var(--hb-text-sm);
-  line-height: 1.6;
-  color: var(--hb-muted);
-  /* 中文词内不拆行（2026-12-02）：换行只落在空格 / 「·」边界，不出现「服/务」这种断词 */
-  word-break: keep-all;
-}
-
-.hb-svcrow > svg {
-  flex: none;
-  color: var(--hb-muted);
-}
-
-/* 服务确认页（2026-12-03）：全屏交接闸门，遮罩点击不关闭。
+/* ------------------------------ 数字资产账户 ------------------------------ */
+/* 开通确认页（2026-12-04 由「服务确认」改名）：全屏闸门，遮罩点击不关闭。
    与 terms-gate 的合规语义一致，但改成底部整页版式——四条风险 + 文件 + 勾选
    挤在 360px 的居中卡里读不完。 */
 .hb-svcgate-mask {
@@ -1810,6 +1706,14 @@
   align-items: center;
   gap: var(--hb-s3);
   padding: var(--hb-s5) 0 var(--hb-s3);
+}
+
+/* 消息铃铛（2026-12-04）：从探索页头移到「我的」右上角。
+   -7px 右补偿与探索页头一致：32px 按钮内 18px 图标居中，不抵消会比内容边界缩进 7px。 */
+.hb-profile-bell {
+  flex: none;
+  align-self: flex-start;
+  margin: -4px -7px 0 0;
 }
 
 .hb-avatar {
@@ -2552,6 +2456,16 @@
   margin: 2px 0 0;
   font-size: var(--hb-text-sm);
   color: var(--hb-muted);
+}
+
+/* 托管主体行（2026-12-04）：与证券服务的牌照分开陈述，不合并成一句 */
+.hb-brand-custody {
+  margin: 6px 0 0;
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+  color: var(--hb-muted);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* 页尾的应用信息（版本 / 版权）：只靠间距分组，不画分隔线——
@@ -5081,6 +4995,20 @@
   line-height: 1.1;
   letter-spacing: var(--hb-tracking-display);
   font-variant-numeric: tabular-nums;
+}
+/* 账户身份行（2026-12-04）：托管账户的保管人。11px 灰、允许在空格处折行——
+   主体名是拉丁长词，320 宽会换行，不能把 HighBlock / Custody 拆开。 */
+.hb-cw-account {
+  margin: 6px 0 0;
+  font-size: var(--hb-text-xs);
+  line-height: 1.6;
+  color: var(--hb-muted);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 子页面页脚的同一条披露（充值 / 记录）：与内容拉开一档，不挤在操作上 */
+.hb-cw-account--foot {
+  margin-top: var(--hb-s5);
 }
 
 /* 未通过身份认证：四档置灰保留，记录仍可读——不给「整块消失」的断头路 */

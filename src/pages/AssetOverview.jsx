@@ -3,10 +3,10 @@ import { ArrowLeft, Bitcoin, ClipboardList, ChevronRight, CreditCard, Download, 
 import { keyed } from '../lib';
 import {
   getFundPortfolio, myFundOrders, formatExactAmount, formatShares, CURRENCY_META, cryptoModuleEnabled,
-  getMandateSummaryForUser, getMandateWithdrawFrozen,
+  getMandateSummaryForUser, getMandateWithdrawFrozen, cryptoPortfolioOf, hasAgreedDigitalAssets,
 } from '../mock/data';
 import { useLang } from '../i18n';
-import { openServiceSwitch } from '../shell/serviceSwitch';
+import { providerName } from '../mock/services';
 
 // 资产总览（2026-10-28 结构重做 + 标注反馈）
 // 定位：只读聚合层——只回答「我有多少钱 / 钱在哪 / 赚了多少 / 要做什么」，自己不发起交易。
@@ -73,7 +73,11 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   // （㉑）+ hero 分解行（㉒，恒等式必要项）；未授权（含已签约未授权）资产页无委托痕迹。
   const mandate = getMandateSummaryForUser();
   const mandateActive = mandate.state === 'active' && !!mandate.portfolio;
-  const totalHKD = p.totalHKD + (mandateActive ? mandate.portfolio.totalHKD : 0);
+  // 数字资产（2026-12-04）：托管账户，属于用户的资产，但不是基金主体保管的资产。
+  // 只有「模块开启 + 已签署数字资产服务」才计入——未开通的用户没有这个账户，
+  // 先显示金额再要求开通会造成「看得见、动不了」的假象。
+  const crypto = cryptoModuleEnabled && hasAgreedDigitalAssets() ? cryptoPortfolioOf() : null;
+  const totalHKD = p.totalHKD + (mandateActive ? mandate.portfolio.totalHKD : 0) + (crypto ? crypto.totalHKD : 0);
   // 收益合计口径：基金盈亏 + 委托盈亏（仅投资部分，不含委托现金）——与 hero 金额同一口径
   const pnlHKD = p.pnlHKD + (mandateActive ? mandate.portfolio.pnlHKD : 0);
   const costHKD = p.costHKD + (mandateActive ? mandate.portfolio.costHKD : 0);
@@ -101,6 +105,9 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         ? t('含提取处理中')
         : '',
     }] : []),
+    // 数字资产（2026-12-04）：并入总资产，但不进四项分解的等分格——
+    // 保管人是拉丁长名，塞进 2 列网格会在 320 窄屏折三行。
+    // 单独一条全宽行，金额 + 保管人各占一行。
     { key: '冻结中', value: p.frozenHKD },
   ].filter(part => part.key !== '冻结中' || part.value > 0);
 
@@ -128,6 +135,7 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
       <div className="asset-hero-card">
         <span className="asset-hero-label">
           {t('总资产（折合 HKD）')}
+          {crypto ? <span className="asset-hero-tag">{t('含托管账户')}</span> : null}
           {/* 隐藏金额开关（2026-11-02，对照富途）：演示 / 投屏场景一键遮住整卡金额，
               遮一半不如遮全套——大数字、累计收益、分解行一起遮。 */}
           <button
@@ -168,6 +176,19 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
             </div>
           ))}
         </div>
+        {/* 托管资产单列一行（2026-12-04）：数字资产在总资产里，但由独立主体保管。
+            金额与保管人分两行，避免长主体名挤进四等分格。 */}
+        {crypto ? (
+          <div className="asset-custody">
+            <div className="asset-custody-main">
+              <span className="asset-custody-k">{t('数字资产')}</span>
+              <strong className="asset-custody-v">{hidden ? mask : formatExactAmount(crypto.totalHKD)}</strong>
+            </div>
+            <span className="asset-custody-by">
+              {t('由 {entity} 保管').replace('{entity}', providerName(lang))}
+            </span>
+          </div>
+        ) : null}
         {cashSplit.length > 1 && (
           <p className="asset-cash-split">
             <span className="asset-cash-split-k">{t('现金构成')}</span>
@@ -216,10 +237,10 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
           </button>
         )}
         {/* 数字资产格（2026-11-05 标注）：集团钱包入口；未开放时该格不渲染。
-            2026-12-03：不再直跳 #crypto——改为打开探索页同一份服务目录，
-            全站只有一个入口、一份同意记录（服务确认见 components/ServiceGate）。 */}
+            2026-12-04：不再经服务目录——直接进 #crypto，未签署数字资产服务时
+            由路由层 DigitalAssetBoundary 弹出开通确认页（全站仍只有一道门）。 */}
         {cryptoModuleEnabled && (
-          <button className="asset-action" onClick={openServiceSwitch}>
+          <button className="asset-action" onClick={() => navigate('#crypto')}>
             <span className="asset-action-icon"><Bitcoin size={18} /></span>
             <span>{t('数字资产')}</span>
           </button>

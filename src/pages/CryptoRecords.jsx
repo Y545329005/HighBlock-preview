@@ -7,6 +7,7 @@ import {
   cryptoWithdrawalsOf, cryptoTimeLeft, logCryptoCall,
 } from '../mock/data';
 import { useLang } from '../i18n';
+import { providerName } from '../mock/services';
 import {
   CryptoChip, CryptoCopyRow, cryptoDepositMeta, cryptoWithdrawMeta, fmtCrypto, fmtTimeLeft, useCopy,
 } from '../components/CryptoBits';
@@ -23,7 +24,7 @@ const shortTime = (stamp) => {
 // 出入金同一条时间线：左列方向、右列金额与状态，扫一眼就能对齐。
 // 详情用底部弹层，不为一个只读单据再加一条路由。
 export default function CryptoRecords({ navigate, goBack }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [tab, setTab] = useState('all');
   const [detail, setDetail] = useState(null);
   const [tick, setTick] = useState(0);
@@ -101,6 +102,9 @@ export default function CryptoRecords({ navigate, goBack }) {
           })}
         </div>
       )}
+      <p className="hb-cw-account hb-cw-account--foot">
+        {t('由 {entity} 保管').replace('{entity}', providerName(lang))}
+      </p>
 
       {detail && (
         <>

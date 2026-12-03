@@ -8,6 +8,7 @@ import {
   submitCryptoWithdrawal, currentUser, logCryptoCall,
 } from '../mock/data';
 import { useLang } from '../i18n';
+import { providerName } from '../mock/services';
 import { CryptoAssetIcon, CryptoChip, fmtCrypto, fmtTimeLeft } from '../components/CryptoBits';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -19,7 +20,7 @@ const shortAddr = (a) => (a ? `${a.slice(0, 8)}…${a.slice(-6)}` : '');
 // 一张卡从上往下就是一次提现的顺序：可提余额 → 到哪 → 多少 → 手续费 → 提交。
 // 地址用选择器而不是把所有地址铺在页面上——地址多的时候，页面不该被地址簿撑满。
 export default function CryptoWithdraw({ navigate, goBack, setToast }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [assetCode, setAssetCode] = useState('USDT');
   const [addressId, setAddressId] = useState('');
   const [amount, setAmount] = useState('');
@@ -268,6 +269,8 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
               <div className="crypto-meta-row"><span>{t('收款地址')}</span><strong>{selected.label} · {shortAddr(selected.address)}</strong></div>
               <div className="crypto-meta-row"><span>{t('网络')}</span><strong>{cryptoChainOf(selected.chain)?.label} · {cryptoChainOf(selected.chain)?.standard}</strong></div>
               <div className="crypto-meta-row"><span>{t('网络费')}</span><strong>{fee} {assetCode}</strong></div>
+              {/* 保管人（2026-12-04）：提现是不可逆动作，确认时要说清这笔钱由谁保管 */}
+              <div className="crypto-meta-row"><span>{t('保管人')}</span><strong>{providerName(lang)}</strong></div>
             </div>
 
             <div className="form-group">

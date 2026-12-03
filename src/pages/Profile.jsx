@@ -132,10 +132,10 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
     navigate('#projects');
   };
 
-  // 账户菜单：消息 / 关注在前（「我留下的痕迹」），两行认证状态居中（缺什么一眼看见），
-  // 设置 / 关于收尾（账号与可信）。2026-12-02 标注：菜单行只留标签，不留解释性副行。
+  // 账户菜单：两行认证状态居中（缺什么一眼看见），设定 / 关于收尾（账号与可信）。
+  // 2026-12-02 标注：菜单行只留标签，不留解释性副行。
+  // 2026-12-04：消息通知行删除——同一入口已上移到身份区右上角（铃铛），不设第二遍。
   const menuItems = [
-    { icon: Bell, label: '消息通知', hash: '#notifications', badge: unreadCount },
     { icon: Shield, label: '身份认证', state: kyc, hash: kyc.target },
     { icon: BadgeCheck, label: '专业投资者认证', state: pi, hash: pi.target },
     { icon: Settings, label: '设定', hash: '#settings' },
@@ -166,6 +166,17 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
               </button>
             </div>
           </div>
+          {/* 消息铃铛（2026-12-04）：从探索页头移到「我的」右上角。
+              菜单里的「消息通知」行同批删除——同一屏不设第二个入口。 */}
+          <button
+            type="button"
+            className="hb-headbtn hb-profile-bell"
+            onClick={() => navigate('#notifications')}
+            aria-label={t('消息通知')}
+          >
+            <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
+            {unreadCount > 0 ? <i className="hb-headbtn-dot" aria-hidden="true" /> : null}
+          </button>
         </header>
 
         {/* 金刚区（2026-12-02）：四格 = 有多少 + 去哪里看。

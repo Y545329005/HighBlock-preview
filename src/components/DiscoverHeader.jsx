@@ -1,9 +1,9 @@
-// 探索页头（2026-12-01 壳层）：当前服务 + 大标题 + 段切换，整体吸顶。
+// 探索页头（2026-12-01 壳层）：大标题 + 段切换，整体吸顶。
 // 两个段（项目 / 路演）共用同一块头和同一组右上角动作，切换时页头高度不变——
 // 高度不一致会让整页内容上下跳一下（项目段原来少了 40px 高的搜索按钮）。
 //
-// 右上角只放两件事：语言切换、消息。搜索入口撤掉（2026-12-01 反馈）。
-// 页头不随滚动改样式：页签那条基线就是头的下沿。
+// 右上角动作：游客「立即咨询」胶囊；登录态不放动作（消息铃铛在「我的」）；embed 由调用方传右侧动作。
+// 搜索入口撤掉（2026-12-01 反馈）。页头不随滚动改样式：页签那条基线就是头的下沿。
 //
 // 2026-12-02 两处改：
 // 1. 项目数从 eyebrow 搬到标题右侧——同一事实在页内已出现两次（精选 / 更多）。
@@ -12,55 +12,30 @@
 //    路演只有个位数且大半已结束。
 // 3. 把自身高度写进 --hb-sticky-h，供吸顶的筛选条定位（top = 页头下沿）。
 //
-// 2026-12-03：品牌行「HIGHBLOCK / DISCOVER」整行删除。这一格以后承载服务切换
-// （Web3 钱包 / 数字资产入口从这里进），所以它显示的是「当前服务」，不再自我指涉品牌。
+// 2026-12-04：服务切换整层撤除——数字资产是资产域里的托管账户，不是与「探索」平级的环境。
+// 页头左格不再放任何切换；登录态连动作行一起撤除，游客态保留咨询胶囊。
 
 import { useEffect, useRef } from 'react';
-import { Bell, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { HbTabs } from '../ui/components';
 import { useLang } from '../i18n';
 import { setDiscoverSegment } from '../shell/discover';
-import { currentUser, notifications } from '../mock/data';
-import { ServiceChip } from './ServiceSwitch';
-
-// 2026-12-02 标注：语言切换有专门入口（设定页），探索页头不再放第二个；
-// 消息通知属于账户功能，游客态整枚隐藏。
-function DiscoverActions({ navigate, isLoggedIn = true }) {
+// 右上角动作（2026-12-04 再调整）：登录态的消息铃铛移到「我的」页右上角，
+// 探索页不再保留动作行——标题与内容整体上移 32px。
+// 游客态的「立即咨询」胶囊留在原位：它是游客唯一的转化入口，挪到「我的」等于把线索藏起来。
+// embed 的返回键仍由调用方通过 right 传入，占同一行的右侧。
+function GuestConsult() {
   const { t } = useLang();
-  // 未读口径与「我的」页一致：只算当前用户可见的通知
-  const unread = isLoggedIn
-    ? notifications
-      .filter((n) => !n.toUserId || n.toUserId === currentUser.id)
-      .filter((n) => !n.read).length
-    : 0;
-  if (!isLoggedIn) {
-    // 游客态（2026-12-02 标注）：右上换成「立即諮詢」胶囊。
-    // 2026-12-02 改：直达留资页 #consult，不再绕登录——游客就是这页的目标人群，
-    // 先要身份再给表单等于把线索挡在门外（登录态该位置仍是消息铃铛，两者互斥）。
-    return (
-      <div className="hb-disc-actions">
-        <a className="hb-consult-pill" href="#consult">
-          <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
-          {t('立即咨询')}
-        </a>
-      </div>
-    );
-  }
+  // 游客（2026-12-02）：直达留资页 #consult，不再绕登录。
   return (
     <div className="hb-disc-actions">
-      <button
-        type="button"
-        className="hb-headbtn"
-        onClick={() => navigate('#notifications')}
-        aria-label={t('消息通知')}
-      >
-        <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
-        {unread > 0 ? <i className="hb-headbtn-dot" aria-hidden="true" /> : null}
-      </button>
+      <a className="hb-consult-pill" href="#consult">
+        <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
+        {t('立即咨询')}
+      </a>
     </div>
   );
 }
-
 export default function DiscoverHeader({ navigate, current, count, right, isLoggedIn = true }) {
   const { t } = useLang();
   const headRef = useRef(null);
@@ -90,10 +65,13 @@ export default function DiscoverHeader({ navigate, current, count, right, isLogg
           浏览列表时「探索 + 72 個過往項目」不再提供任何信息，却长期占掉 100px。
           页签吸顶后，筛选条再吸在它下沿（-s 见 --hb-sticky-h）。 */}
       <div className="hb-disc-top">
-        <div className="hb-disc-head">
-          <ServiceChip />
-          {right || <DiscoverActions navigate={navigate} isLoggedIn={isLoggedIn} />}
-        </div>
+        {/* 登录态不渲染动作行：铃铛已在「我的」页右上角，页头因此整体上移 32px。
+            游客态保留咨询胶囊；embed 保留调用方传入的返回键。 */}
+        {right || !isLoggedIn ? (
+          <div className="hb-disc-head">
+            {right || <GuestConsult />}
+          </div>
+        ) : null}
 
         <div className="hb-disc-title">
           <h1 className="hb-display" style={{ margin: '8px 0 12px' }}>{t('探索')}</h1>

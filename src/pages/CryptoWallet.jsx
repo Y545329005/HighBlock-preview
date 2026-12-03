@@ -6,6 +6,7 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { CryptoAssetIcon, fmtCryptoExact, fmtTimeLeft } from '../components/CryptoBits';
+import { providerName } from '../mock/services';
 import { HbButton, HbEmpty } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -34,7 +35,7 @@ function networkLabelOf(row) {
 }
 
 export default function CryptoWallet({ navigate, goBack }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [showAll, setShowAll] = useState(false);
   const [, setTick] = useState(0);
   const kycOk = currentUser.kyc_status === KYC_STATUS.APPROVED;
@@ -79,6 +80,11 @@ export default function CryptoWallet({ navigate, goBack }) {
             <span className="hb-cw-hero-time">{shortStamp(p.updatedAt)}</span>
           </div>
           <div className="hb-cw-total">{formatExactAmount(p.totalHKD)}</div>
+          {/* 账户身份（2026-12-04）：数字资产是托管账户，用户要知道钱由谁保管。
+              不是服务边界套话——它回答「这是谁的账户、谁在保管」。 */}
+          <p className="hb-cw-account">
+            {t('子账户')} · {t('由 {entity} 保管').replace('{entity}', providerName(lang))}
+          </p>
         </div>
 
         {!kycOk && (

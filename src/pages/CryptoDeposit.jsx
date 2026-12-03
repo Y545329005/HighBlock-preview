@@ -8,6 +8,7 @@ import {
   cryptoTimeLeft, currentUser, logCryptoCall,
 } from '../mock/data';
 import { useLang } from '../i18n';
+import { providerName } from '../mock/services';
 import { CryptoAssetIcon, cryptoDepositMeta, fmtCrypto, fmtTimeLeft, useCopy } from '../components/CryptoBits';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -17,7 +18,7 @@ import '../ui/bridge.css';
 // 一屏内必须看全：收款地址、二维码、网络、到账条件。地址是路由键，没有「提交」。
 // 状态区只放最近一笔，空着就不出现——没有正在发生的入金时，进度条只是噪音。
 export default function CryptoDeposit({ navigate, goBack, param }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const initialChain = cryptoChains[param] ? param : 'tron';
   const [assetCode, setAssetCode] = useState(() => {
     const first = cryptoAssets.find(a => a.chainIds.includes(initialChain));
@@ -203,6 +204,9 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
         </>
       )}
 
+      <p className="hb-cw-account hb-cw-account--foot">
+        {t('由 {entity} 保管').replace('{entity}', providerName(lang))}
+      </p>
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { TrendingUp, UserRound } from 'lucide-react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import TermsUpdateGate from '../components/TermsUpdateGate';
-import { ServiceSwitchHost } from '../components/ServiceSwitch';
 // 共享内核：门控决策与 APP 端路由表与独立原型壳（App.jsx）同源（2026-10-09 嵌入方案·方案A）
 import { parseHash, resolveGate } from '../shell/guard';
 import { renderAppPage } from '../shell/router';
@@ -201,8 +200,6 @@ export default function EmbedApp() {
         })}
       </nav>
       {toast && <div className="toast toast-success">{toast}</div>}
-      {/* 服务切换（2026-12-03）：与独立原型同源 */}
-      {isLoggedIn && <ServiceSwitchHost navigate={navigate} />}
       {/* 条款更新重同意闸门：合规能力，嵌入形态保留（与 App.jsx 同款） */}
       {isLoggedIn && termsState.agreedVersion !== termsState.currentVersion && (
         <TermsUpdateGate onAgreed={() => setTermsTick(t => t + 1)} />

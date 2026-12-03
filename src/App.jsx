@@ -10,7 +10,6 @@ import AdminSidebar from './components/AdminSidebar';
 
 import TermsUpdateGate from './components/TermsUpdateGate';
 import OnboardingGate from './components/OnboardingGate';
-import { ServiceSwitchHost } from './components/ServiceSwitch';
 import AdminLogin from './admin/AdminLogin';
 // 共享内核（2026-10-09 嵌入方案·方案A）：路由解析/合规门控决策/APP 端路由表提取至 shell/，
 // 与嵌入壳（embed/EmbedApp.jsx）共用单一事实源；本文件仅保留独立原型壳职责（登录四页/admin/测试钩子）。
@@ -499,9 +498,6 @@ export default function App() {
         </ErrorBoundary>
       </div>
       {showBottomNav && <BottomNav current={hash.path} onNavigate={navigate} />}
-      {/* 服务切换（2026-12-03）：探索 chip 与资产页「数字资产」格共用的目录 + 确认页 */}
-      {/* 游客也能打开服务目录（看有哪些服务），切到数字资产时再要求登录（2026-12-02 标注） */}
-      <ServiceSwitchHost navigate={navigate} isLoggedIn={isLoggedIn} />
       {toast && <div className="toast toast-success hb-toast">{toast}</div>}
       {/* 条款更新重同意闸门（2026-09-15 · 对齐公司实践：版本升级后登录弹窗，重新勾选后方可继续） */}
       {isLoggedIn && termsState.agreedVersion !== termsState.currentVersion && (
