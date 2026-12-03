@@ -1115,6 +1115,14 @@ input, select, textarea {
   color: var(--primary);
 }
 
+/* 功能未开闸的入口提示（2026-12-03）：入口保留，先告知状态 */
+.asset-action-lock {
+  margin-top: -3px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
 /* 待确认角标：让「为什么可用现金比余额少」在入口处就有答案 */
 .asset-action-icon { position: relative; }
 
@@ -9729,6 +9737,34 @@ input, select, textarea {
 /* 每段自己不断行（否则英文会把「HKD」和金额拆到两行）。
    不用「·」分隔：折行时分隔点会孤零零留在行尾，比不加更难看。 */
 .p-fund-trade-ident-meta span { white-space: nowrap; }
+
+/* 适当性结论（2026-12-03）：未测评 / 不匹配在填金额之前说清 */
+.p-fund-trade-suit {
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+  background: var(--bg-card);
+  border-left: 3px solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+}
+.p-fund-trade-suit strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--text-md);
+  color: var(--text);
+}
+.p-fund-trade-suit p {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.p-fund-trade-suit.is-missing { border-left-color: var(--warning-text); }
+.p-fund-trade-suit.is-mismatch { border-left-color: var(--danger-text); }
+.p-fund-trade-suit p.p-fund-trade-suit-ok {
+  margin: 0;
+  color: var(--success-text);
+  font-weight: 500;
+}
 
 .p-fund-trade-card {
   padding: var(--space-4);

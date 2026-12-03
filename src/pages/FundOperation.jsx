@@ -52,6 +52,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
   const [cardPickerOpen, setCardPickerOpen] = useState(false); // 选卡底部弹层（2026-10-29：原生 select 是 Web 交互，手机端应为 APP 风格选项列表）
   // 资金去向（2026-11-13 RO 补充会议）：A 现金账户（默认）/ B 委托账户。
   // 只有「已授权可见」的委托账户才作为选项——未授权账户连入金去向都不该出现。
+  const [depositMethod, setDepositMethod] = useState('bank'); // bank | fps（2026-12-03）
   const [depositTarget, setDepositTarget] = useState('cash');
   const mandate = getMandateSummaryForUser();
   const mandateTarget = depositTarget === 'mandate' ? mandate.account : null;
@@ -75,6 +76,9 @@ export default function FundOperation({ mode, navigate, goBack }) {
   const freeze = getFreezeState();
   const acc = platformDepositAccount(activeCurrency) || platformAccounts.deposit;
   const refCode = depositRefCode();
+  // FPS 只支持 HKD；切到 USD 时自动回到银行转账（不让用户选一个没有识别码的通道）
+  const fpsAvailable = isDeposit && activeCurrency === 'HKD';
+  const effectiveMethod = fpsAvailable ? depositMethod : 'bank';
   // 2026-11-04：充值付款卡放开到「本人全部有效卡」——未验证卡正是首充验证的对象
   // （此前只列已验证卡，导致「先验证才能充值」的顺序与会议纪要/集团口径相反）。
   // 2026-11-09 链路重排：卡审核取消，全部非拒绝卡都可充；出金仍只允许已验证卡（白名单硬约束），
@@ -159,7 +163,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
     const opts = {
       currency: activeCurrency,
       amount: amountNum,
-      method: '银行转账',
+      method: isDeposit && effectiveMethod === 'fps' ? 'FPS 转数快' : '银行转账',
       cardId: bc.id,
       bank: bc.bank,
       cardNo: bc.cardNo,
@@ -314,6 +318,28 @@ export default function FundOperation({ mode, navigate, goBack }) {
         <h2 className="fund-step-title">{t('转账至客户资金账户')}</h2>
       </div>
 
+      {/* 到账通道（2026-12-03）：FPS 只开 HKD；USD 不显示该选项 */}
+      {fpsAvailable ? (
+        <div className="fund-method-chips" style={{ marginBottom: 'var(--space-3)' }}>
+          <button
+            type="button"
+            className={`chip ${effectiveMethod === 'bank' ? 'active' : ''}`}
+            aria-pressed={effectiveMethod === 'bank'}
+            onClick={() => setDepositMethod('bank')}
+          >
+            {t('银行转账')}
+          </button>
+          <button
+            type="button"
+            className={`chip ${effectiveMethod === 'fps' ? 'active' : ''}`}
+            aria-pressed={effectiveMethod === 'fps'}
+            onClick={() => setDepositMethod('fps')}
+          >
+            {t('FPS 转数快')}
+          </button>
+        </div>
+      ) : null}
+
       {/* 参考代码：整页唯一必填的「备注」动作，也是财务把入账对上账户的唯一强键 */}
       <div className="card fund-ref-card">
         <div className="fund-ref-head">
@@ -332,6 +358,21 @@ export default function FundOperation({ mode, navigate, goBack }) {
         </p>
       </div>
 
+      {effectiveMethod === 'fps' ? (
+        <div className="card fund-acct-card">
+          <div className="fund-acct-head">
+            <Landmark size={16} />
+            <strong>{t('FPS 转数快')}</strong>
+          </div>
+          <AccountRow rowKey="fpsId" label="FPS ID" value={acc.fpsId || '16888888'} mono copiedKey={copiedKey} onCopy={copy} />
+          <AccountRow rowKey="fpsName" label={t('户名')} value={acc.accountName} long copiedKey={copiedKey} onCopy={copy} />
+          <p className="fund-acct-trust">
+            <ShieldCheck size={13} />
+            <span>{t('该账户为 HighBlock 客户资金账户，与公司自有资金分开存放。')}</span>
+          </p>
+          <p className="fund-field-hint">{t('在银行 App 选择转数快，输入识别码并填写参考代码；转账后上传截图登记。')}</p>
+        </div>
+      ) : (
       <div className="card fund-acct-card">
         <div className="fund-acct-head">
           <Landmark size={16} />
@@ -367,6 +408,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
         </p>
         <p className="fund-field-hint">{t('请向对应币种的收款账户汇款；其他币种请联系客户经理。')}</p>
       </div>
+      )}
 
       <div className="fund-step">
         <span className="fund-step-num">2</span>

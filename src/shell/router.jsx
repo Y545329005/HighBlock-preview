@@ -4,7 +4,9 @@
 
 import { lazy } from 'react';
 import ScreenGuard from '../components/ScreenGuard';
+import ComingSoon from '../components/ComingSoon';
 import { DigitalAssetBoundary } from '../components/ServiceGate';
+import { isFeatureLocked } from '../mock/features';
 
 // APP 端页面按需加载（2026-09-24 主包瘦身 Phase 1 模式延续：36 页全部 lazy）
 // 2026-10-16 首期裁剪：资产树 13 页路由摘除（钱包/出入金/换汇/银行卡/持仓/报告等线上账本页，
@@ -20,6 +22,8 @@ const loadEventDetail = () => import('../pages/EventDetail');
 const loadProfile = () => import('../pages/Profile');
 const ProjectMarket = lazy(loadProjectMarket);
 const Wealth = lazy(() => import('../pages/Wealth'));
+const RiskAssessment = lazy(() => import('../pages/RiskAssessment'));
+const HelpCenter = lazy(() => import('../pages/HelpCenter'));
 const ProjectDetail = lazy(loadProjectDetail);
 const SearchPage = lazy(() => import('../pages/Search'));
 const Events = lazy(loadEvents);
@@ -131,6 +135,11 @@ export const PAGE_PREFETCH = [
 ];
 
 export function renderAppPage(path, param, ctx) {
+  // 功能锁态（2026-12-03 · 先建后锁）：数字资产服务未开闸前统一落「敬请期待」。
+  // 放在 DigitalAssetBoundary 之前——锁住的服务不该再让用户签一份开通确认。
+  if (isFeatureLocked('crypto') && DIGITAL_ASSET_PATHS.has(path)) {
+    return <ComingSoon feature="crypto" onBack={() => ctx.goBack('#asset')} />;
+  }
   const page = renderAppPageInner(path, param, ctx);
   // 数字资产账户（2026-12-04）：进入前必须先完成开通确认。
   // 闸门放在路由层而不是页面里——深链、历史返回、演示重置后直入 #crypto* 都绕不过去。
@@ -301,6 +310,15 @@ function renderAppPageInner(path, param, ctx) {
     // 投资（2026-12-01 壳层）：一级导航第二格——认购目录 + 我的认购
     case 'invest':
       return <Invest navigate={navigate} isLoggedIn={isLoggedIn} />;
+    // 风险测评 / 适当性（2026-12-03）：申购前的用户侧风险等级，结果存 data.js riskAssessments
+    case 'risk-assessment':
+      return <RiskAssessment goBack={goBack} />;
+    // 帮助中心（2026-12-03）：高频自助答案；答不了再去在线客服
+    case 'help':
+      return <HelpCenter goBack={goBack} navigate={navigate} />;
+    // 通用「敬请期待」落点（2026-12-03）：未开通功能从入口进来有统一解释
+    case 'coming-soon':
+      return <ComingSoon feature={param || 'invite'} onBack={() => goBack('#profile')} />;
     // 2026-11-24：个人信息收集清单（法务定稿披露页；COMPLIANCE_PATHS 白名单放行，见 guard.js）
     case 'privacy-list':
       return <PrivacyList goBack={goBack} />;

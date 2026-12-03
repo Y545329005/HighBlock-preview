@@ -74,6 +74,11 @@ export default function MyEvents({ navigate, goBack }) {
                       <span className="hb-record-title">{t(r.event.title)}</span>
                       <span className="hb-record-sub">
                         {dateLine(r.event)} · {r.event.type === 'online' ? t('线上会议') : t('线下活动')}
+                        {r.reviewStatus === 'pending'
+                          ? ` · ${t('待客户经理审核')}`
+                          : r.reviewStatus === 'rejected'
+                            ? ` · ${t('报名未通过')}`
+                            : ''}
                       </span>
                     </span>
                     <span className="hb-listrow-state" data-tone={st.tone || undefined}>

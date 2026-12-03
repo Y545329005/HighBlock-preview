@@ -4,7 +4,7 @@ import {
   getInvestorUsers, assignAccountManager, toggleUserDisabled,
   accountManagers, kycSubmissions, testAccounts, subscriptions, eventRegistrationsList,
   exitEvents, depositRequests, withdrawRequests, holdings, notifications, currentUser,
-  bankCards, KYC_STATUS, PI_STATUS, maskName, formatCurrency,
+  bankCards, KYC_STATUS, PI_STATUS, maskName, formatCurrency, riskAssessments,
 } from '../mock/data';
 import { useDrawerFocus } from './useDrawerFocus';
 import AdminBankCards from './AdminBankCards';
@@ -176,6 +176,8 @@ export default function AdminUsers({ navigate, detailId, admin }) {
 
   // P-3 持仓明细（2026-12-03：holdings 已带 userId，按选中的投资人过滤）
   const selHeld = sel ? holdings.filter(h => h.userId === sel.userId) : [];
+  // 风险测评（2026-12-03）：后台只读展示；正式档位以 P0-2 为准
+  const selRisk = sel ? riskAssessments.find((r) => r.userId === sel.userId) : null;
   // P-4 通知触达历史（mock：全员 + 发给当前用户的定向通知；接后端按 userId 过滤收件箱）
   const selNotif = sel && sel.userId === currentUser.id ? notifications.filter(n => !n.toUserId || n.toUserId === currentUser.id) : [];
   // 2026-08-15 银行卡（mock：bankCards 加 userId，按 sel.userId 过滤；u1 有 2 张卡）
@@ -331,6 +333,7 @@ export default function AdminUsers({ navigate, detailId, admin }) {
                 <div className="admin-user-info-item"><span>邮箱</span>{sel.email ? <strong><a className="admin-user-link admin-user-info-ellipsis" href={`mailto:${sel.email}`} title="发送邮件">{sel.email}</a></strong> : <strong>—</strong>}</div>
                 <div className="admin-user-info-item"><span>注册时间</span><strong>{sel.registeredAt || '—'}</strong></div>
                 <div className="admin-user-info-item"><span>账户状态</span><strong className={sel.disabled ? 'text-danger' : ''}>{sel.disabled ? '已禁用（风控冻结）' : '正常'}</strong></div>
+                <div className="admin-user-info-item"><span>风险测评</span><strong>{selRisk ? `${selRisk.label}（${selRisk.score} 分）` : '未测评'}</strong></div>
               </div>
             </div>
 

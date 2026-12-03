@@ -3,7 +3,7 @@ import { Plus, Edit3, Trash2, Save, Archive, X, PlusCircle, Trash, ImageIcon, Li
 import {
   events, projects, eventRegistrationsList,
   Storage, isEventLive, isEventOverdue, syncEventRegistered, logAudit,
-  checkInRegistration, undoCheckInRegistration, formatISODateTime,
+  checkInRegistration, undoCheckInRegistration, formatISODateTime, reviewEventRegistration,
   getProjectHeroGradient, getProjectHeroEmoji,
   upsertContent, canEditContent, getPublishRecord, getActiveApproval, contentBizBadge, unpublishContent, withdrawSubmission, submitForReview,
 } from '../mock/data';
@@ -115,7 +115,7 @@ export default function AdminEvents({ admin = null }) {
 
   const drawerTitle = showForm
     ? (editingId ? '编辑路演' : '新建路演')
-    : (signInEvent ? `签到核销 · ${signInEvent.title}` : (detailEvent?.title || ''));
+    : (signInEvent ? `报名审核 · ${signInEvent.title}` : (detailEvent?.title || ''));
 
   /* ---- 新建 / 编辑 ---- */
   const openNew = () => {
@@ -152,7 +152,13 @@ export default function AdminEvents({ admin = null }) {
   const signInRegs = signInEvent
     ? eventRegistrationsList.filter(r => r.eventId === signInEvent.id)
     : [];
-  const signInPending = signInRegs.filter(r => r.status === 'registered').length;
+  const signInPending = signInRegs.filter(r => (r.reviewStatus || 'approved') === 'approved' && r.status === 'registered').length;
+  const reviewPending = signInRegs.filter(r => r.reviewStatus === 'pending').length;
+  const isOfflineEvent = signInEvent?.type === 'offline';
+  const doReview = (regId, approved) => {
+    reviewEventRegistration(regId, approved, operator);
+    setRegRefresh(x => x + 1);
+  };
   const doCheckIn = (regId) => {
     checkInRegistration(regId, operator);
     setRegRefresh(x => x + 1);
@@ -347,7 +353,7 @@ export default function AdminEvents({ admin = null }) {
               <div className="admin-form-fields">
                 <div className="card admin-form">
                   <div className="admin-detail-header">
-                    <h3>报名名单 · 待签到 {signInPending}</h3>
+                    <h3>报名名单 · 待审核 {reviewPending}{isOfflineEvent ? ` · 待签到 ${signInPending}` : ''}</h3>
                   </div>
                   {signInRegs.length === 0 ? (
                     <p className="admin-form-hint">该活动暂无报名记录。</p>
@@ -359,14 +365,23 @@ export default function AdminEvents({ admin = null }) {
                             <strong>{r.name}</strong>
                             <span className="text-muted text-sm">{r.investorNo} · {1 + (r.accompanying || 0)} 人 · {r.phone || '未填电话'}{r.followUp ? ' · 需客户经理跟进同行' : ''}</span>
                             {r.checkInCode && <span className="admin-signin-code date-iso">凭证码 {r.checkInCode}</span>}
+                            {r.reviewStatus === 'pending' && <span className="admin-signin-review">待审核</span>}
+                            {r.reviewStatus === 'rejected' && <span className="admin-signin-rejected">审核未通过</span>}
                             {r.status === 'checked-in' && r.checkedInAt && (
                               <span className="admin-signin-stamp">于 {formatISODateTime(r.checkedInAt)} 由 {r.checkedInBy} 签到</span>
                             )}
                           </div>
-                          {r.status === 'checked-in' ? (
+                          {r.reviewStatus === 'pending' ? (
+                            <div className="admin-signin-actions">
+                              <button className="btn btn-md btn-primary" onClick={() => doReview(r.id, true)}><CheckCircle size={14} /> 通过</button>
+                              <button className="btn btn-md btn-outline" onClick={() => doReview(r.id, false)}>不通过</button>
+                            </div>
+                          ) : r.reviewStatus === 'rejected' ? null : r.status === 'checked-in' ? (
                             <button className="btn btn-md btn-outline" onClick={() => doUndoCheckIn(r.id)}><RotateCcw size={14} /> 撤销</button>
-                          ) : (
+                          ) : r.checkInCode ? (
                             <button className="btn btn-md btn-primary" onClick={() => doCheckIn(r.id)}><CheckCircle size={14} /> 签到</button>
+                          ) : (
+                            <span className="text-muted text-sm">已通过</span>
                           )}
                         </div>
                       ))}
@@ -570,10 +585,10 @@ export default function AdminEvents({ admin = null }) {
               /* 查看 = APP 移动端卡片流预览（用户侧只有 APP，运营所见即用户所得）；状态流转走编辑表单 status select */
               <div className="admin-app-preview">
                 {/* 低频维护动作区（2026-11-24：下架从发布审批抽屉移入内容原属页；签到/归档/删除仍在此） */}
-                {((detailEvent.type === 'offline' && detailEvent.status === 'upcoming') || isEventOverdue(detailEvent) || (admin?.role === 'super' && detailPubRec?.live) || canDelete(detailEvent.id)) && (
+                {((detailEvent.status === 'upcoming') || isEventOverdue(detailEvent) || (admin?.role === 'super' && detailPubRec?.live) || canDelete(detailEvent.id)) && (
                   <div className="admin-app-preview-actions">
-                    {detailEvent.type === 'offline' && detailEvent.status === 'upcoming' && (
-                      <button className="btn btn-md btn-outline" onClick={() => setSignInEvent(detailEvent)}><UserCheck size={14} /> 现场签到核销</button>
+                    {detailEvent.status === 'upcoming' && (
+                      <button className="btn btn-md btn-outline" onClick={() => setSignInEvent(detailEvent)}><UserCheck size={14} /> 报名名单</button>
                     )}
                     {isEventOverdue(detailEvent) && (
                       <button className="btn btn-md btn-outline admin-preview-archive" onClick={() => handleArchive(detailEvent.id)}><Archive size={14} /> 归档为已结束</button>

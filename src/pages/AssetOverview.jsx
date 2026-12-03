@@ -7,6 +7,7 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
+import { isFeatureLocked } from '../mock/features';
 
 // 资产总览（2026-10-28 结构重做 + 标注反馈）
 // 定位：只读聚合层——只回答「我有多少钱 / 钱在哪 / 赚了多少 / 要做什么」，自己不发起交易。
@@ -74,9 +75,10 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   const mandate = getMandateSummaryForUser();
   const mandateActive = mandate.state === 'active' && !!mandate.portfolio;
   // 数字资产（2026-12-04）：托管账户，属于用户的资产，但不是基金主体保管的资产。
-  // 只有「模块开启 + 已签署数字资产服务」才计入——未开通的用户没有这个账户，
+  // 只有「模块开启 + 服务未锁 + 已签署数字资产服务」才计入——未开通的用户没有这个账户，
   // 先显示金额再要求开通会造成「看得见、动不了」的假象。
-  const crypto = cryptoModuleEnabled && hasAgreedDigitalAssets() ? cryptoPortfolioOf() : null;
+  const cryptoLocked = isFeatureLocked('crypto');
+  const crypto = !cryptoLocked && cryptoModuleEnabled && hasAgreedDigitalAssets() ? cryptoPortfolioOf() : null;
   const totalHKD = p.totalHKD + (mandateActive ? mandate.portfolio.totalHKD : 0) + (crypto ? crypto.totalHKD : 0);
   // 收益合计口径：基金盈亏 + 委托盈亏（仅投资部分，不含委托现金）——与 hero 金额同一口径
   const pnlHKD = p.pnlHKD + (mandateActive ? mandate.portfolio.pnlHKD : 0);
@@ -238,11 +240,13 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         )}
         {/* 数字资产格（2026-11-05 标注）：集团钱包入口；未开放时该格不渲染。
             2026-12-04：不再经服务目录——直接进 #crypto，未签署数字资产服务时
-            由路由层 DigitalAssetBoundary 弹出开通确认页（全站仍只有一道门）。 */}
+            由路由层 DigitalAssetBoundary 弹出开通确认页（全站仍只有一道门）。
+            2026-12-03 锁态：服务未开闸时入口仍可见，点进去落「敬请期待」。 */}
         {cryptoModuleEnabled && (
           <button className="asset-action" onClick={() => navigate('#crypto')}>
             <span className="asset-action-icon"><Bitcoin size={18} /></span>
             <span>{t('数字资产')}</span>
+            {cryptoLocked ? <span className="asset-action-lock">{t('即将上线')}</span> : null}
           </button>
         )}
         {/* 结单压轴（2026-11-16 文案/排序定版）：金刚区按域分行——行1 现金域（进/出/流水/工具），

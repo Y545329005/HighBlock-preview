@@ -772,7 +772,7 @@ export const materialRequests = [
   { userId: 'u1', projectId: 'p10', type: 'finance', note: '', at: '2026-08-16 10:30' },
 ];
 export const projectQuestions = [
-  { id: 'q1', userId: 'u1', projectId: 'p10', text: '想了解目前的收入结构与主要客户分布。', at: '2026-08-16 11:02' },
+  { id: 'q1', userId: 'u1', projectId: 'p10', text: '想了解目前的收入结构与主要客户分布。', at: '2026-08-16 11:02', status: 'open', reply: '' },
 ];
 
 const myUid = () => currentUser.id;
@@ -883,8 +883,23 @@ export function addProjectQuestion(projectId, text, userId = myUid()) {
   const used = new Set(projectQuestions.map((r) => r.id));
   let seq = projectQuestions.length + 1;
   while (used.has(`q${seq}`)) seq += 1;
-  const rec = { id: `q${seq}`, userId, projectId, text: body, at: formatNow() };
+  const rec = { id: `q${seq}`, userId, projectId, text: body, at: formatNow(), status: 'open', reply: '' };
   projectQuestions.unshift(rec);
+  Storage.save();
+  return rec;
+}
+
+/** 后台回复客户提问（2026-12-03）：客户侧在项目咨询页读同一条记录，
+    不再出现「提交即黑洞」。status 只两档：open 待回复 / replied 已回复。 */
+export function replyProjectQuestion(id, text, operator = '') {
+  const body = String(text || '').trim();
+  const rec = projectQuestions.find((r) => r.id === id);
+  if (!rec || !body) return null;
+  rec.status = 'replied';
+  rec.reply = body;
+  rec.repliedAt = formatNow();
+  rec.repliedBy = operator || '客户经理';
+  logAudit({ operator: rec.repliedBy, category: 'project', action: 'reply', target: rec.projectId, targetId: rec.id, note: '回复客户提问' });
   Storage.save();
   return rec;
 }
@@ -3204,6 +3219,10 @@ export function submitFundOrder({ fundId, currency, amount }) {
   // 闸门只认 status（2026-10-29 收敛）：此前 status 与 openForSubscription 是两套值，
   // 于是「status=closed 但 openForSubscription=true」的产品仍能下单——两套值必然有一天不一致。
   if (fund.status !== 'open') return { ok: false, error: '该基金暂不开放申购' };
+  // 适当性（2026-12-03）：未测评 / 产品风险高于用户等级时，线上申购不放开
+  const suitability = getSuitability(fund);
+  if (suitability.state === 'missing') return { ok: false, error: '请先完成风险测评后再申购' };
+  if (suitability.state === 'mismatch') return { ok: false, error: '产品风险等级高于您的风险承受等级，请联系客户经理' };
   const cur = String(currency || '').toUpperCase();
   if (!(fund.currency || []).includes(cur)) return { ok: false, error: '该基金不支持此币种' };
   const amt = Number(amount);
@@ -4583,6 +4602,104 @@ export function getProjectPortfolio(userId = currentUser.id) {
   return { rows, cost, value, dividend, pnl, pnlPct: cost > 0 ? (pnl / cost) * 100 : 0 };
 }
 
+// ========== 投后分红记录（2026-12-03） ==========
+// holdings.dividendReceived 是累计数，页面只能显示一行合计；这里补「哪一笔、哪天、每股多少」。
+// 只读回显：发放动作在后台「投后分红」（data.js 已有 applyDividend），客户端不发起。
+export const dividendRecords = [
+  {
+    id: 'dv1',
+    userId: 'u1',
+    projectId: 'p18',
+    projectName: '國星宇航',
+    shares: 2500,
+    perShare: 48,
+    amount: 120000,
+    payDate: '2026-09-15',
+    status: 'paid',
+  },
+  {
+    id: 'dv2',
+    userId: 'u1',
+    projectId: 'p4',
+    projectName: 'DeepSeek',
+    shares: 375,
+    perShare: 80,
+    amount: 30000,
+    payDate: '2026-12-20',
+    status: 'pending',
+  },
+];
+
+export function getProjectDividends(userId = currentUser.id) {
+  return dividendRecords
+    .filter((r) => r.userId === userId)
+    .slice()
+    .sort((a, b) => String(b.payDate).localeCompare(String(a.payDate)));
+}
+
+// ========== 风险测评 / 适当性（2026-12-03） ==========
+// 产品侧已有 riskLevel（低/中低/中/中高/高），此前没有用户侧的风险承受等级，
+// 申购前缺少「卖方尽责」的匹配结论。这里存最近一次测评结果（每人一条，重测覆盖）。
+// 档位与评分口径是原型约定，正式档位以 P0-2（Jackson 审批）为准。
+export const RISK_LEVELS = [
+  { level: 1, label: '保守型', min: 6, max: 9, tone: 'plain' },
+  { level: 2, label: '稳健型', min: 10, max: 13, tone: 'info' },
+  { level: 3, label: '平衡型', min: 14, max: 17, tone: 'gold' },
+  { level: 4, label: '进取型', min: 18, max: 21, tone: 'warn' },
+  { level: 5, label: '激进型', min: 22, max: 24, tone: 'warn' },
+];
+
+const RISK_RANK = {
+  低风险: 1,
+  中低风险: 2,
+  中风险: 3,
+  中高风险: 4,
+  高风险: 5,
+};
+
+export function riskRankOf(label) {
+  return RISK_RANK[label] || 0;
+}
+
+// 种子里给当前用户一条「进取型」：f1（中高风险）仍可申购，高风险产品仍会被匹配结论拦住，
+// 两个分支在演示里都能走到。
+export const riskAssessments = [
+  {
+    userId: 'u1',
+    level: 4,
+    label: '进取型',
+    score: 20,
+    answers: [4, 3, 3, 3, 4, 3],
+    at: '2026-09-12 10:00',
+  },
+];
+
+export function getRiskAssessment(userId = currentUser.id) {
+  return riskAssessments.find((r) => r.userId === userId) || null;
+}
+
+export function saveRiskAssessment({ score, level, label, answers }, userId = currentUser.id) {
+  const rec = { userId, score, level, label, answers, at: formatNow() };
+  const i = riskAssessments.findIndex((r) => r.userId === userId);
+  if (i >= 0) riskAssessments[i] = rec;
+  else riskAssessments.unshift(rec);
+  logAudit({ operator: currentUser.name || '投资人', category: 'risk', action: 'assess', target: label, targetId: userId, note: `风险测评 ${score} 分` });
+  Storage.save();
+  return rec;
+}
+
+/** 申购前的适当性结论。返回：
+    - missing：未测评
+    - mismatch：用户等级低于产品风险等级
+    - match：匹配 */
+export function getSuitability(fund, userId = currentUser.id) {
+  const assessment = getRiskAssessment(userId);
+  const fundRank = riskRankOf(fund?.riskLevel);
+  if (!assessment) return { state: 'missing', assessment: null, fundRank };
+  if (fundRank > 0 && assessment.level < fundRank) return { state: 'mismatch', assessment, fundRank };
+  return { state: 'match', assessment, fundRank };
+}
+
 export const transactions = [
   {
     id: 't21',
@@ -5495,13 +5612,16 @@ export function getLeadClients() {
 // 用户在用户侧报名/取消后，registerEvent/unregisterEvent 均调用本函数重算，杜绝"名单与总人数对不上账"
 export function syncEventRegistered() {
   events.forEach(ev => {
-    ev.registered = eventRegistrationsList.filter(r => r.eventId === ev.id).length;
+    ev.registered = eventRegistrationsList.filter(r => r.eventId === ev.id && (r.reviewStatus || 'approved') !== 'rejected').length;
   });
 }
 syncEventRegistered();
 // 报名人联系方式：mock email 按 investorNo 派生（避免手写 21 条；接后端由真实邮箱替换）
 eventRegistrationsList.forEach(r => {
   if (!r.email) r.email = `investor${String(r.investorNo).replace('INV-', '')}@example.com`;
+  // 审核态回填（2026-12-03）：旧种子/旧快照没有 reviewStatus 的，一律视为已通过；
+  // 只有新提交的报名才是 pending。
+  if (!r.reviewStatus) r.reviewStatus = 'approved';
 });
 
 // 用户报名：写入报名名单（后台报名管理可查）
@@ -5544,6 +5664,10 @@ export function registerEvent(id, { phone = '', followUp = false } = {}) {
     checkInCode: isOffline ? getCheckInCode(id, currentUser.id) : null,
     registeredAt,
     status: 'registered',
+    // 报名审核（2026-12-03）：新报名先待客户经理审核，后台通过后才可签到/进入会议
+    reviewStatus: 'pending',
+    reviewedAt: null,
+    reviewedBy: '',
     leadStatus: inheritStatus,
     // 专属客户经理不冗余存储：通过 userId → KYC 用户 → accountManager 派生（getManagerForUser）
   });
@@ -5615,6 +5739,30 @@ export function getMyRegistrations(userId = currentUser.id) {
 
 export function getEventRegistration(id) {
   return eventRegistrations[id] || null;
+}
+
+/** 当前用户在某场活动的报名记录（含审核态）。
+    与 getEventRegistration 分开：后者是旧 map（只有 accompanying/followUp），没有审核字段。 */
+export function getMyEventRegistration(eventId, userId = currentUser.id) {
+  return eventRegistrationsList.find((r) => r.eventId === eventId && r.userId === userId) || null;
+}
+
+/** 后台审核报名（2026-12-03）：approved 才可签到/进会议；rejected 保留记录，客户可自行取消后重报。 */
+export function reviewEventRegistration(regId, approved, operator = '') {
+  const r = eventRegistrationsList.find((x) => x.id === regId);
+  if (!r) return false;
+  r.reviewStatus = approved ? 'approved' : 'rejected';
+  r.reviewedAt = formatNow();
+  r.reviewedBy = operator || '系统';
+  if (!approved) {
+    // 拒绝的报名不占名额
+    r.status = 'registered';
+    delete r.checkInCode;
+  }
+  syncEventRegistered();
+  logAudit({ operator: r.reviewedBy, category: 'registration', action: approved ? 'approve' : 'reject', target: r.name, targetId: regId, note: approved ? '报名审核通过' : '报名审核未通过' });
+  Storage.save();
+  return true;
 }
 
 // 报名表预填：取当前用户最近一条「非空」报名手机号（线上空值不覆盖）
@@ -6387,6 +6535,8 @@ export const platformAccounts = {
     bankCode: '016',
     swift: 'DHBKHKHH',
     bankAddress: "11/F, 248 Queen's Road East, Wan Chai, Hong Kong",
+    // 转数快（FPS）识别码（2026-12-03）：仅 HKD；演示值，接后端由收款行确认
+    fpsId: '16888888',
   },
   // 美元收款账户（2026-11-03 多币种闭环）：币种封闭，USD 资金只进美元基金，不做换汇。
   // 账号为 mock 演示值；接后端由银行开户文件提供。
@@ -12515,6 +12665,9 @@ export const Storage = {
         // 又不能为了删除把合并规则改成「集合以快照为准」（那会抹掉代码新增的条目）
         deletedFundIds_arr: Array.from(deletedFundIds),
         holdings: holdings,
+        // 投后分红记录 / 风险测评（2026-12-03）：追加型；旧快照缺 key 时保留种子，不升 STATE_VERSION
+        dividendRecords: dividendRecords,
+        riskAssessments: riskAssessments,
         transactions: transactions,
         notifications: notifications,
         registeredEventIds_arr: Array.from(registeredEventIds),
@@ -12679,6 +12832,15 @@ export const Storage = {
       if (Array.isArray(data.holdings)) {
         holdings.length = 0;
         data.holdings.forEach(h => holdings.push(h.userId ? h : { ...h, userId: 'u1' }));
+      }
+      // 投后分红记录 / 风险测评（2026-12-03）：旧快照缺 key → 保留代码种子
+      if (Array.isArray(data.dividendRecords)) {
+        dividendRecords.length = 0;
+        data.dividendRecords.forEach(r => dividendRecords.push(r));
+      }
+      if (Array.isArray(data.riskAssessments)) {
+        riskAssessments.length = 0;
+        data.riskAssessments.forEach(r => riskAssessments.push(r));
       }
       // 基金实体（2026-10-28 一期 + P2）：旧快照无这些 key → 保持 mock 种子值。
       // P2 的迁移判据是 holding.redeemedShares 缺失：那时持仓是「26 周前确认」的口径，
@@ -12849,6 +13011,8 @@ export const Storage = {
       if (Array.isArray(data.eventRegistrationsList)) {
         eventRegistrationsList.length = 0;
         data.eventRegistrationsList.forEach(r => eventRegistrationsList.push(r));
+        // 旧快照没有 reviewStatus：回填 approved，避免老报名全部变成「待审核」
+        eventRegistrationsList.forEach((r) => { if (!r.reviewStatus) r.reviewStatus = 'approved'; });
       }
       syncEventRegistered(); // 名单恢复后重算 event.registered（口径单一真源）
       // 客户跟进日志（缺省 = mock 预置，向后兼容旧快照）

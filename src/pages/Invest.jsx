@@ -6,11 +6,12 @@ import {
   formatShares,
   getLiveProjectById,
   getProjectPortfolio,
+  getProjectDividends,
   projectTitle,
   subscriptionStatusLabels,
   subscriptions,
 } from '../mock/data';
-import { HbButton, HbEmpty, HbPill } from '../ui/components';
+import { HbButton, HbEmpty, HbList, HbPill, HbRow } from '../ui/components';
 import InvestGuest from './InvestGuest';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -42,6 +43,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
   }
 
   const pf = getProjectPortfolio();
+  const dividends = getProjectDividends();
   const heldIds = new Set(pf.rows.map((h) => h.projectId).filter(Boolean));
   // 咨询记录：当前用户的问卷记录，且未形成持仓（形成持仓的只在上方显示）
   const records = subscriptions
@@ -172,6 +174,31 @@ export default function Invest({ navigate, isLoggedIn = true }) {
               </p>
             </>
           )}
+          {dividends.length > 0 ? (
+            <>
+              <h2 className="hb-h2 hb-sec-h">
+                {t('分红记录')}
+                <em>{dividends.length}</em>
+              </h2>
+              <HbList>
+                {dividends.map((r) => (
+                  <HbRow
+                    key={r.id}
+                    label={r.projectName}
+                    sub={`${r.payDate} · ${formatShares(r.shares)} ${t('份')} × ${formatExactAmount(r.perShare)}`}
+                    value={(
+                      <span className="hb-dividend-value">
+                        <strong>{formatExactAmount(r.amount)}</strong>
+                        <HbPill tone={r.status === 'paid' ? 'ok' : 'gold'}>
+                          {t(r.status === 'paid' ? '已发放' : '待发放')}
+                        </HbPill>
+                      </span>
+                    )}
+                  />
+                ))}
+              </HbList>
+            </>
+          ) : null}
         </div>
       </div>
     </div>

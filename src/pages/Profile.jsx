@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Shield, Bell, Settings, BadgeCheck, Info, Copy, User, LogOut } from 'lucide-react';
+import { Shield, Bell, Settings, BadgeCheck, Info, Copy, User, LogOut, Gauge, HelpCircle, UserPlus } from 'lucide-react';
 import {
   currentUser, notifications, KYC_STATUS, PI_STATUS, getPiStatusForUser,
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getCompareProjects, getInvestorNo,
+  getRiskAssessment,
 } from '../mock/data';
 import AccountManager from '../components/AccountManager';
 import { maskEmail, copyText } from '../lib';
@@ -125,6 +126,12 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
   };
   const pi = piMeta[piState] || piMeta.none;
 
+  // 风险测评（2026-12-03）：行尾只写等级，未测评即入口提示
+  const risk = getRiskAssessment(currentUser.id);
+  const riskItem = risk
+    ? { label: risk.label, tone: 'gold' }
+    : { label: '未测评', tone: 'muted' };
+
   const handleLogout = () => {
     // 2026-12-02 标注：退出 = 回到游客态，落项目列表并保留底栏；
     // 不跳登录页——用户只是离开账户，不是要立刻重新登录。
@@ -138,6 +145,9 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
   const menuItems = [
     { icon: Shield, label: '身份认证', state: kyc, hash: kyc.target },
     { icon: BadgeCheck, label: '专业投资者认证', state: pi, hash: pi.target },
+    { icon: Gauge, label: '风险测评', state: riskItem, hash: '#risk-assessment' },
+    { icon: HelpCircle, label: '帮助中心', hash: '#help' },
+    { icon: UserPlus, label: '邀请好友', state: { label: '即将上线', tone: 'muted' }, hash: '#coming-soon/invite' },
     { icon: Settings, label: '设定', hash: '#settings' },
     { icon: Info, label: '关于', hash: '#about' },
   ];

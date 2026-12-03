@@ -7,7 +7,7 @@ import {
   registerEvent,
   unregisterEvent,
   isEventRegistered,
-  getEventRegistration,
+  getMyEventRegistration,
   getCheckInCode,
   getLastContactPhone,
   formatDateCN,
@@ -58,7 +58,10 @@ export default function EventDetail({ id, navigate, goBack, setToast, isLoggedIn
   const isOnline = event.type === 'online';
   const isOffline = event.type === 'offline';
   const hasCapacity = event.capacity != null;
-  const myReg = isRegistered ? getEventRegistration(event.id) : null;
+  const myReg = isRegistered ? getMyEventRegistration(event.id) : null;
+  const review = myReg?.reviewStatus || 'approved';
+  const reviewPending = isRegistered && review === 'pending';
+  const reviewRejected = isRegistered && review === 'rejected';
   const shownRegistered = event.registered;
   const full = hasCapacity && shownRegistered >= event.capacity;
   const capPct = hasCapacity ? Math.min(100, Math.round((shownRegistered / event.capacity) * 100)) : 0;
@@ -83,16 +86,19 @@ export default function EventDetail({ id, navigate, goBack, setToast, isLoggedIn
     }
     setIsRegistered(true);
     setShowForm(false);
-    setToast(
-      isOffline && regForm.followUp
-        ? t('报名成功，专属客户经理将与您联络安排同行事宜')
-        : t('报名成功，届时请准时出席'),
-    );
+    setToast(t('报名已提交，待客户经理审核'));
   };
 
   const handleCancel = () => {
     unregisterEvent(event.id);
     setIsRegistered(false);
+  };
+
+  // 审核未通过：先把旧报名撤掉，再重新走报名表单（否则 isEventRegistered 仍为 true）
+  const handleReRegister = () => {
+    unregisterEvent(event.id);
+    setIsRegistered(false);
+    openForm();
   };
 
   const copyAddress = async () => {
@@ -141,7 +147,13 @@ export default function EventDetail({ id, navigate, goBack, setToast, isLoggedIn
             {isLive ? <i className="hb-live-dot" aria-hidden="true" /> : null}
             {isLive ? t('进行中') : isPast ? t('已结束') : t('即将开始')}
           </HbPill>
-          {isRegistered && !isPast ? <HbPill tone="ok">{t('已报名')}</HbPill> : null}
+          {isRegistered && !isPast ? (
+            reviewPending
+              ? <HbPill tone="gold">{t('待审核')}</HbPill>
+              : reviewRejected
+                ? <HbPill tone="warn">{t('未通过')}</HbPill>
+                : <HbPill tone="ok">{t('已报名')}</HbPill>
+          ) : null}
         </div>
       </div>
 
@@ -269,11 +281,19 @@ export default function EventDetail({ id, navigate, goBack, setToast, isLoggedIn
           <p className="hb-meta-line">{t('报名后在本页显示会议链接')}</p>
         ) : null}
 
+        {reviewPending ? (
+          <p className="hb-meta-line">{t('报名已提交，待客户经理审核；通过后显示会议链接与入场凭证。')}</p>
+        ) : null}
+
+        {reviewRejected ? (
+          <p className="hb-meta-line">{t('本次报名未通过审核，可取消后重新报名或联系客户经理。')}</p>
+        ) : null}
+
         {isOnline && isRegistered && !isLive && !isPast ? (
           <p className="hb-meta-line">{t('会议开始后于本页显示链接')}</p>
         ) : null}
 
-        {isRegistered && event.joinUrl && isLive ? (
+        {isRegistered && review === 'approved' && event.joinUrl && isLive ? (
           <div className="hb-linkline">
             <Link2 size={16} aria-hidden="true" />
             <span className="hb-linkline-text">{event.joinUrl}</span>
@@ -283,7 +303,7 @@ export default function EventDetail({ id, navigate, goBack, setToast, isLoggedIn
           </div>
         ) : null}
 
-        {isRegistered && event.streamUrl && isLive ? (
+        {isRegistered && review === 'approved' && event.streamUrl && isLive ? (
           <>
             <div className="hb-linkline">
               <Link2 size={16} aria-hidden="true" />
@@ -303,7 +323,20 @@ export default function EventDetail({ id, navigate, goBack, setToast, isLoggedIn
             /* 游客态（2026-12-02）：报名需要身份，按钮直接说明并给出登录出口 */
             <HbButton block onClick={() => navigate(`#login?from=${encodeURIComponent(`#event/${id}`)}`)}>{t('登录后报名')}</HbButton>
           ) : isPast ? (
-            <HbButton block disabled>{t('活动已结束')}</HbButton>
+            <>
+              <HbButton block disabled>{t('活动已结束')}</HbButton>
+              <HbButton block variant="outline" onClick={() => navigate('#coming-soon/replay')}>{t('观看回放')}</HbButton>
+            </>
+          ) : isRegistered && reviewPending ? (
+            <>
+              <HbButton block disabled>{t('待客户经理审核')}</HbButton>
+              <HbButton block variant="outline" onClick={handleCancel}>{t('取消报名')}</HbButton>
+            </>
+          ) : isRegistered && reviewRejected ? (
+            <>
+              <HbButton block onClick={handleReRegister}>{t('重新报名')}</HbButton>
+              <HbButton block variant="outline" onClick={handleCancel}>{t('取消报名')}</HbButton>
+            </>
           ) : isRegistered ? (
             <>
               {!isOnline ? (

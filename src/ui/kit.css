@@ -586,6 +586,302 @@
   color: var(--hb-text);
 }
 
+/* ---------------------------- 功能锁态（先建后锁） ---------------------------- */
+/* 可见、可读、不可用：入口保留，点进来必须知道这是什么、为什么现在不能用。 */
+.hb-lockpage {
+  display: flex;
+  min-height: 52vh;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--hb-s3);
+}
+
+.hb-lockpage-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--hb-s2);
+  border: 1px solid var(--hb-lock-line);
+  border-radius: var(--hb-r4);
+  background: var(--hb-lock-soft);
+  color: var(--hb-lock);
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.hb-lockpage h1 {
+  margin: 0;
+  font-size: var(--hb-display-sm);
+  line-height: 1.2;
+  letter-spacing: var(--hb-tracking-display);
+}
+
+.hb-lockpage p {
+  max-width: 30em;
+  margin: 0;
+  color: var(--hb-muted);
+  font-size: var(--hb-text-md);
+  line-height: 1.65;
+}
+
+.hb-lockpage .hb-btn {
+  margin-top: var(--hb-s2);
+}
+
+/* ------------------------- 风险测评（2026-12-03） ------------------------- */
+.risk-intro {
+  margin: var(--hb-s4) 0 var(--hb-s5);
+}
+
+.risk-intro h1 {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-display-sm);
+  line-height: 1.2;
+  letter-spacing: var(--hb-tracking-display);
+}
+
+.risk-intro p {
+  margin: 0;
+  color: var(--hb-muted);
+  font-size: var(--hb-text-md);
+  line-height: 1.65;
+}
+
+.risk-q {
+  margin-bottom: var(--hb-s5);
+}
+
+.risk-q h2 {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-text-lg);
+  line-height: 1.4;
+}
+
+.risk-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hb-s2);
+}
+
+.risk-opt {
+  min-height: 46px;
+  padding: 0 var(--hb-s2);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 600;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.risk-opt.is-on {
+  border-color: var(--hb-gold);
+  background: var(--hb-gold-soft);
+}
+
+.risk-disclaimer {
+  margin: var(--hb-s3) 0 0;
+}
+
+.risk-result {
+  padding: var(--hb-s6) 0 var(--hb-s4);
+}
+
+.risk-result-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--hb-s3);
+  border-radius: 50%;
+  background: var(--hb-gold-soft);
+  color: var(--hb-gold);
+}
+
+.risk-result-eyebrow {
+  margin: 0 0 var(--hb-s2);
+  color: var(--hb-muted);
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: var(--hb-tracking-eyebrow);
+}
+
+.risk-result h1 {
+  margin: 0 0 var(--hb-s3);
+  font-size: var(--hb-display-md);
+  letter-spacing: var(--hb-tracking-display);
+}
+
+.risk-result-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  margin-bottom: var(--hb-s3);
+  color: var(--hb-muted);
+  font-size: var(--hb-text-sm);
+}
+
+.risk-result-copy {
+  margin: 0 0 var(--hb-s5);
+  color: var(--hb-text);
+  font-size: var(--hb-text-md);
+  line-height: 1.7;
+}
+
+/* 分红记录（2026-12-03）：金额 + 状态上下排，列宽不挤日期 */
+.hb-dividend-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+/* 我的提问 / 客户经理回复（2026-12-03） */
+.hb-myquestions {
+  margin-top: var(--hb-s5);
+}
+
+.hb-myquestion {
+  padding: var(--hb-s3) 0;
+  border-top: 1px solid var(--hb-line);
+}
+
+.hb-myquestion-q {
+  margin: 0 0 4px;
+  font-size: var(--hb-text-md);
+  line-height: 1.6;
+}
+
+.hb-myquestion-meta {
+  color: var(--hb-muted);
+  font-size: var(--hb-text-xs);
+}
+
+.hb-myquestion-a {
+  margin-top: var(--hb-s2);
+  padding: var(--hb-s2) var(--hb-s3);
+  border-radius: var(--hb-r3);
+  background: var(--hb-panel);
+}
+
+.hb-myquestion-a strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+
+.hb-myquestion-a p {
+  margin: 0;
+  font-size: var(--hb-text-base);
+  line-height: 1.65;
+  color: var(--hb-text);
+}
+
+/* --------------------------- 帮助中心（2026-12-03） --------------------------- */
+.help-intro {
+  padding: var(--hb-s4) 0 var(--hb-s5);
+}
+
+.help-intro-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--hb-s2);
+  border-radius: 50%;
+  background: var(--hb-gold-soft);
+  color: var(--hb-gold);
+}
+
+.help-intro h1 {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-display-sm);
+  line-height: 1.2;
+  letter-spacing: var(--hb-tracking-display);
+}
+
+.help-intro p {
+  margin: 0;
+  color: var(--hb-muted);
+  font-size: var(--hb-text-md);
+  line-height: 1.65;
+}
+
+.help-section {
+  margin-bottom: var(--hb-s5);
+}
+
+.help-section h2 {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-text-lg);
+}
+
+.help-list {
+  border-top: 1px solid var(--hb-line);
+}
+
+.help-item {
+  border-bottom: 1px solid var(--hb-line);
+}
+
+.help-q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  width: 100%;
+  padding: var(--hb-s3) 0;
+  border: 0;
+  background: none;
+  color: var(--hb-text);
+  font: inherit;
+  font-size: var(--hb-text-md);
+  font-weight: 600;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.help-q svg {
+  flex: none;
+  color: var(--hb-muted);
+  transition: transform 160ms ease;
+}
+
+.help-item.is-open .help-q svg {
+  transform: rotate(180deg);
+}
+
+.help-a {
+  margin: 0;
+  padding: 0 0 var(--hb-s3);
+  color: var(--hb-muted);
+  font-size: var(--hb-text-base);
+  line-height: 1.75;
+}
+
+.help-contact {
+  display: block;
+  width: 100%;
+  margin: var(--hb-s5) 0 var(--hb-s3);
+  padding: var(--hb-s3);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  font: inherit;
+  font-size: var(--hb-text-md);
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* --------------------------------- 表单 ---------------------------------- */
 
 .hb-field {
@@ -1087,6 +1383,11 @@
   font-weight: 600;
   color: var(--hb-muted);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* 5 格形态（2026-12-03）：430 下每格 86px，2 字标签仍是一行；窄屏收一档字号。 */
+.hb-nav--full .hb-navitem {
+  font-size: var(--hb-text-2xs);
 }
 
 .hb-navitem svg {

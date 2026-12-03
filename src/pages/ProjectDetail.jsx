@@ -16,6 +16,7 @@ import {
   getMaterialRequest,
   addMaterialRequest,
   addProjectQuestion,
+  projectQuestions,
   recordProjectView,
   subscriptions,
   currentUser,
@@ -144,6 +145,13 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const mySub = isLoggedIn
     ? subscriptions.find((s) => s.projectId === id && s.investorNo === myInvestorNo)
     : null;
+  // 我的提问（2026-12-03）：后台回复后，客户在同一个咨询页看到答案，提交不再是黑洞。
+  const myQuestions = isLoggedIn
+    ? projectQuestions
+      .filter((q) => q.userId === currentUser.id && q.projectId === id)
+      .slice()
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)))
+    : [];
   // 同一份文件在每段后面都挂一遍 = 同一行字在页面上出现五次（2026-12-02 反馈）。
   // 来源仍然要能点回原文，所以按 url 去重后，在每段末尾统一列一次。
   const dedupeLinks = (lists) => {
@@ -640,6 +648,26 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   {t('咨询此项目')}
                 </HbButton>
               )}
+
+              {isLoggedIn && myQuestions.length > 0 ? (
+                <section className="hb-myquestions">
+                  <h2 className="hb-h2">{t('我的提问')}</h2>
+                  {myQuestions.map((q) => (
+                    <div className="hb-myquestion" key={q.id}>
+                      <p className="hb-myquestion-q">{q.text}</p>
+                      <span className="hb-myquestion-meta">
+                        {q.at} · {q.status === 'replied' ? t('已回复') : t('待回复')}
+                      </span>
+                      {q.reply ? (
+                        <div className="hb-myquestion-a">
+                          <strong>{t('客户经理回复')}</strong>
+                          <p>{q.reply}</p>
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </section>
+              ) : null}
 
               {mySub ? (
                 <div className="hb-ctastatus" style={{ marginTop: 'var(--hb-s4)' }}>

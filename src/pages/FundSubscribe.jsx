@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
-import { funds, submitFundOrder, getAvailableCash, latestNav, getHoldings, FUND_FEE_RATE, formatExactAmount, formatShares, fundMonthsLabel } from '../mock/data';
+import { funds, submitFundOrder, getAvailableCash, latestNav, getHoldings, FUND_FEE_RATE, formatExactAmount, formatShares, fundMonthsLabel, getSuitability } from '../mock/data';
 import { groupDigits, applyNumberInput } from '../lib';
 import { useLang } from '../i18n';
 
@@ -27,6 +27,9 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
 
   const available = fund ? getAvailableCash(currency) : 0;
   const nav = fund ? latestNav(fund) : 0;
+  // 适当性（2026-12-03）：产品风险 vs 用户风险测评等级。数据层同样有兜底拦截。
+  const suit = fund ? getSuitability(fund) : { state: 'missing', assessment: null, fundRank: 0 };
+  const riskOk = suit.state === 'match';
   const minInvestment = fund?.minInvestment || 0;
   // 动态起投门槛（2026-11-13 会议口径）：与数据层 submitFundOrder 同口径——首笔看产品条款
   // minInvestment，有本基金持仓后追加只须 stepInvestment 且为其整数倍。数据层是权威，这里只做就地提示。
@@ -42,7 +45,7 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
   const shortfall = amountNum > available ? amountNum - available : 0;
   const belowMin = amountNum > 0 && amountNum < minReq;
   const notStepMultiple = held && stepInvestment > 0 && amountNum > 0 && amountNum % stepInvestment !== 0;
-  const canSubmit = !closed && amountNum > 0 && shortfall === 0 && !belowMin && !notStepMultiple;
+  const canSubmit = !closed && riskOk && amountNum > 0 && shortfall === 0 && !belowMin && !notStepMultiple;
   // 可用余额本身不够门槛时，「全部」只会一键生成一个必然失败的状态——不给这个按钮，直接说差多少。
   // 有持仓时「全部」向下取整到追加门槛的整数倍，否则一键填出的金额必然被倍数校验拦下
   const fillTarget = held && stepInvestment > 0
@@ -102,6 +105,36 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
           {/* 身份条写产品条款（首笔）；追加门槛是持仓状态相关口径，动态提示在下方输入区 */}
           <span>{t('首笔')} {currency} {formatExactAmount(minInvestment)}</span>
         </div>
+      </div>
+
+      {/* 适当性结论（2026-12-03）：未测评 / 不匹配都在输入金额之前说清，
+          不让用户填完金额才在提交时被拦。 */}
+      <div className={`card p-fund-trade-suit is-${suit.state}`}>
+        {suit.state === 'missing' ? (
+          <>
+            <strong>{t('尚未完成风险测评')}</strong>
+            <p>{t('完成测评后，系统会核对产品风险与您的承受等级。')}</p>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('#risk-assessment')}>
+              {t('去测评')}
+            </button>
+          </>
+        ) : suit.state === 'mismatch' ? (
+          <>
+            <strong>{t('风险等级不匹配')}</strong>
+            <p>
+              {t('本产品为 {}，高于您的 {}。线上申购暂不可用，请联系客户经理。')
+                .replace('{}', t(fund.riskLevel))
+                .replace('{}', t(suit.assessment.label))}
+            </p>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate('#support')}>
+              {t('联系客户经理')}
+            </button>
+          </>
+        ) : (
+          <p className="p-fund-trade-suit-ok">
+            {t('风险匹配：{} · {}').replace('{}', t(suit.assessment.label)).replace('{}', t(fund.riskLevel))}
+          </p>
+        )}
       </div>
 
       <div className="card p-fund-trade-card">

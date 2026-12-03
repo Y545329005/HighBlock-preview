@@ -2104,6 +2104,21 @@
   font-weight: 600;
   letter-spacing: 0.5px;
 }
+.admin-signin-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex: none;
+}
+.admin-signin-review {
+  font-size: var(--text-sm);
+  color: var(--warning-text);
+  font-weight: 600;
+}
+.admin-signin-rejected {
+  font-size: var(--text-sm);
+  color: var(--danger-text);
+  font-weight: 600;
+}
 .admin-signin-stamp {
   font-size: var(--text-sm);
   color: var(--success);
@@ -4589,3 +4604,14 @@
 .pub-confirm-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
 .pub-error-text { color: var(--compliance); }
 .pub-submit-modal { width: min(560px, calc(100vw - 48px)); }
+
+/* 客户提问回复（2026-12-03） */
+.admin-question { padding: var(--space-3) 0; border-top: 1px solid var(--border-light); }
+.admin-question:first-of-type { border-top: 0; }
+.admin-question-text { margin: 0 0 4px; font-size: var(--text-md); line-height: 1.6; color: var(--text); }
+.admin-question-meta { font-size: var(--text-sm); color: var(--text-secondary); }
+.admin-question-reply { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg); border-radius: var(--radius-md); }
+.admin-question-reply p { margin: 0 0 2px; font-size: var(--text-base); line-height: 1.6; }
+.admin-question-form { display: flex; gap: var(--space-2); align-items: flex-end; margin-top: var(--space-2); }
+.admin-question-form .form-input { flex: 1; resize: vertical; }
+.admin-question-form .btn { flex: none; }

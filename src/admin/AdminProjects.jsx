@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Plus, Edit3, Trash2, Save, X, PlusCircle, Trash, ImageIcon, FileUp, Link2, TrendingUp, Calendar, FileText, Send, Undo2, EyeOff } from 'lucide-react';
-import { projects, events, subscriptions, getProjectById, projectStatusLabels, sectors, Storage, formatCurrency, getCurrencySymbol, getProjectHeroGradient, getProjectHeroEmoji, getProjectStageSlug, logAudit, upsertContent, canEditContent, getPublishRecord, getActiveApproval, contentBizBadge, unpublishContent, withdrawSubmission, submitForReview } from '../mock/data';
+import { projects, events, subscriptions, getProjectById, projectStatusLabels, sectors, Storage, formatCurrency, getCurrencySymbol, getProjectHeroGradient, getProjectHeroEmoji, getProjectStageSlug, logAudit, upsertContent, canEditContent, getPublishRecord, getActiveApproval, contentBizBadge, unpublishContent, withdrawSubmission, submitForReview, projectQuestions, replyProjectQuestion } from '../mock/data';
 
 const emptyProject = {
   id: '',
@@ -49,6 +49,9 @@ export default function AdminProjects({ admin = null }) {
   const [form, setForm] = useState({ ...emptyProject });
   const [highlightsText, setHighlightsText] = useState('');
   const [errors, setErrors] = useState({});
+  // 客户提问回复（2026-12-03）：草稿按 question id 暂存；提交后 bump 一次重渲染
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [, setQTick] = useState(0);
   const [showCoverUrl, setShowCoverUrl] = useState(false); // 封面图"高级：URL 输入"折叠
   const coverInputRef = useRef(null);
   const docInputRef = useRef(null);
@@ -238,6 +241,18 @@ export default function AdminProjects({ admin = null }) {
 
   const detailProject = detail ? getProjectById(detail) : null;
   const detailPubRec = detailProject ? getPublishRecord('project', detailProject.id) : null;
+  const detailQuestions = detailProject
+    ? projectQuestions.filter((q) => q.projectId === detailProject.id)
+    : [];
+
+  const handleReplyQuestion = (qid) => {
+    const text = String(replyDrafts[qid] || '').trim();
+    if (!text) { window.alert('请输入回复内容'); return; }
+    const rec = replyProjectQuestion(qid, text, admin?.name || '运营');
+    if (!rec) return;
+    setReplyDrafts((prev) => ({ ...prev, [qid]: '' }));
+    setQTick((n) => n + 1);
+  };
   const drawerTitle = showForm
     ? (editingId ? '编辑项目' : '新建项目')
     : (detailProject?.title || '');
@@ -522,7 +537,7 @@ export default function AdminProjects({ admin = null }) {
                     <div className="detail-stat"><span className="detail-stat-label">发展阶段</span><span className="detail-stat-value">{detailProject.stage}</span></div>
                   </div>
                   <div className="detail-stat-row">
-                    <div className="detail-stat"><span className="detail-stat-label">估值</span><span className="detail-stat-value text-sm">{getCurrencySymbol(detailProject.currency)} {formatCurrency(detailProject.valuation)}</span></div>
+                    <div className="detail-stat"><span className="detail-stat-label">估值</span><span className="detail-stat-value text-sm">{detailProject.valuation ? `${getCurrencySymbol(detailProject.currency)} ${formatCurrency(detailProject.valuation)}` : '—'}</span></div>
                     <div className="detail-stat"><span className="detail-stat-label">意向人数</span><span className="detail-stat-value">{detailProject.investorCount || 0} 人</span></div>
                   </div>
                   <div className="detail-stat-row">
@@ -558,6 +573,44 @@ export default function AdminProjects({ admin = null }) {
                     <p className="text-body">{detailProject.description}</p>
                   </div>
                 )}
+
+                {/* 客户提问（2026-12-03）：此前 APP 提交后全站无人读取，提交即黑洞。
+                    回复写回同一条 projectQuestions，客户在项目「咨询」页看到。 */}
+                <div className="card card-secondary">
+                  <div className="card-title">
+                    客户提问
+                    <span className="text-muted text-sm" style={{ marginLeft: 8 }}>
+                      待回复 {detailQuestions.filter((q) => q.status !== 'replied').length} / {detailQuestions.length}
+                    </span>
+                  </div>
+                  {detailQuestions.length === 0 ? (
+                    <p className="text-muted text-sm">暂无客户提问。</p>
+                  ) : detailQuestions.map((q) => (
+                    <div className="admin-question" key={q.id}>
+                      <p className="admin-question-text">{q.text}</p>
+                      <div className="admin-question-meta">
+                        {q.at} · {q.status === 'replied' ? `已回复${q.repliedBy ? `（${q.repliedBy}）` : ''}` : '待回复'}
+                      </div>
+                      {q.reply ? (
+                        <div className="admin-question-reply">
+                          <p>{q.reply}</p>
+                          {q.repliedAt ? <span className="text-muted text-sm">{q.repliedAt}</span> : null}
+                        </div>
+                      ) : (
+                        <div className="admin-question-form">
+                          <textarea
+                            className="form-input"
+                            rows={2}
+                            value={replyDrafts[q.id] || ''}
+                            onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                            placeholder="输入回复，客户会在项目咨询页看到"
+                          />
+                          <button className="btn btn-md btn-primary" onClick={() => handleReplyQuestion(q.id)}>回复</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
 
                 {(detailProject.financials?.revenue !== undefined || detailProject.financials?.burnRate !== undefined || detailProject.financials?.grossMargin) && (
                   <div className="card card-secondary">
