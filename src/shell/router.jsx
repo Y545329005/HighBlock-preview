@@ -37,6 +37,7 @@ const Profile = lazy(loadProfile);
 const Notifications = lazy(() => import('../pages/Notifications'));
 const Support = lazy(() => import('../pages/Support'));
 const Settings = lazy(() => import('../pages/Settings'));
+const PersonalInfo = lazy(() => import('../pages/PersonalInfo'));
 const SecurityCenter = lazy(() => import('../pages/SecurityCenter'));
 const About = lazy(() => import('../pages/About'));
 // 立即咨询（2026-12-02）：游客从探索页头胶囊进入的留资页
@@ -334,6 +335,8 @@ function renderAppPageInner(path, param, ctx) {
       return <ChangeEmail navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'profile':
       return <Profile navigate={navigate} goBack={goBack} setIsLoggedIn={setIsLoggedIn} setToast={setToast} isLoggedIn={isLoggedIn} />;
+    case 'personal-info':
+      return <PersonalInfo navigate={navigate} goBack={goBack} />;
     // KYC 流程页面（3 步：基本信息 → 证件上传 → 地址证明 + 提交后等待审核）
     case 'kyc-start':
       return <KYCStart navigate={navigate} goBack={goBack} setIsLoggedIn={setIsLoggedIn} />;

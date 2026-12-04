@@ -34,6 +34,9 @@ export const COMPLIANCE_PATHS = new Set([
   'kyc-pi', 'pi-submitted',
   'login', 'register', 'forgot-password', 'reset-password',
   'profile', 'security-center',
+  // personal-info（2026-12-04 晚）：姓名 / 电邮与三道资格闸门（KYC / PI / 风险测评）的明细页。
+  // 它是「我的」的子页，未认证用户也要能看自己的资料与状态，拦掉等于让人看不到自己在哪一步。
+  'personal-info',
   // settings（2026-11-18）：删除账户模块自安全中心上移至账户设置页，Apple 5.1.1(v)
   // 删除入口对未完成认证账号（KYC0）必须可达；Settings 页 PI 卡已有 kycApproved 分态
   // 处理（未过不展示去认证入口，无超前引导），放行无合规敞口

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Shield, Settings, BadgeCheck, Info, Copy, User, LogOut, Gauge, HelpCircle, UserPlus, ArrowLeft, Mail } from 'lucide-react';
+import { Settings, Info, Copy, User, LogOut, HelpCircle, UserPlus, ArrowLeft } from 'lucide-react';
 import {
-  currentUser, KYC_STATUS, PI_STATUS, getPiStatusForUser,
+  currentUser,
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getCompareProjects, getInvestorNo,
   getRiskAssessment,
 } from '../mock/data';
+import { kycMetaOf, piMetaOf, piStateOf } from '../lib/accountStatus';
 import AccountManager from '../components/AccountManager';
 import { maskEmail, copyText } from '../lib';
 import { useLang } from '../i18n';
@@ -26,9 +27,6 @@ import '../ui/kit.css';
 
 export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isLoggedIn = true }) {
   const { t, lang } = useLang();
-  // 个人信息弹层（2026-12-04 晚）：姓名 / 完整电邮原本在设定页，设定只留可改项后归到这里。
-  // 页面身份区仍是打码邮箱，完整值只在用户主动点开时出现（截图纪律不变）。
-  const [infoOpen, setInfoOpen] = useState(false);
   // 退出登录二次确认（2026-12-02）：这一行紧挨着页面底边，误触的代价是整段未读/未读状态
   // 与浏览位置都要重来。确认只回答「确定离开吗」，不做红色警告页——退出本身可逆。
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -36,27 +34,21 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
   // currentUser 是模块级单例（默认 u1），任何局部条件渲染都会漏出别人的邮箱与认证状态，
   // 因此整页 early return，游客分支不读 currentUser 的任何字段。
 
-  // 顶栏（2026-12-04 晚）：「我的」从底栏格降为探索页头头像的二级页，与设定 / 帮助同一套
-  // 「← 返回 + 页面标题」；底栏由 App 的 TOP_LEVEL_PAGES 统一隐藏。
-  const backBar = (
-    <div className="hb-sticky">
-      <div className="hb-detailbar" style={{ padding: '0 0 10px' }}>
-        <div className="hb-titlegroup">
-          <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#projects')}>
-            <ArrowLeft size={20} />
-          </button>
-          <h1 className="hb-display" style={{ fontSize: 'var(--hb-display-sm)', margin: 0 }}>{t('我的')}</h1>
-        </div>
-      </div>
-    </div>
+  // 顶栏不单开一行（2026-12-04 晚）：返回键直接坐在身份区左侧，页面从身份开始。
+  // 73px 的顶栏本来是 44px 返回键 + 留白撑起来的，删标题省不了它；并进来才是真省。
+  // 320 下邮箱会省略号收尾（.hb-profile-email 已是 nowrap + ellipsis），不折行。
+  const backButton = (
+    <button className="hb-back hb-profile-back" aria-label={t('返回')} onClick={() => goBack('#projects')}>
+      <ArrowLeft size={20} />
+    </button>
   );
 
   if (!isLoggedIn) {
     return (
       <div className="hb-app">
         <div className="hb-page">
-          {backBar}
           <header className="hb-profile">
+            {backButton}
             <div className="hb-avatar" aria-hidden="true">
               <User size={26} strokeWidth={1.6} />
             </div>
@@ -110,39 +102,11 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
     setToast(t('已复制'));
   };
 
-  // KYC / PI 状态映射与门控同源（getPiStatusForUser 含过期派生）。行尾状态词 tone：
-  // 未认证 muted（默认灰）/ 审核中 gold / 待补件·未通过·已过期 warn / 已认证 深色。
-  // target=null（已认证）→ 列表行降为静态行，无箭头不可点——可点性由真实动作决定。
-  const kycMeta = {
-    [KYC_STATUS.APPROVED]: { label: '已认证', tone: 'ok', target: null },
-    [KYC_STATUS.PENDING_REVIEW]: { label: '审核中', tone: 'gold', target: '#kyc-submitted' },
-    [KYC_STATUS.REQUIRES_ACTION]: { label: '待补件', tone: 'warn', target: '#kyc-submitted' },
-    [KYC_STATUS.REJECTED]: { label: '未通过', tone: 'warn', target: '#kyc-submitted' },
-    [KYC_STATUS.EXPIRED]: { label: '已过期', tone: 'warn', target: '#support' },
-    [KYC_STATUS.NOT_STARTED]: { label: '未认证', tone: 'muted', target: '#kyc-start' },
-    [KYC_STATUS.IN_PROGRESS]: { label: '未认证', tone: 'muted', target: '#kyc-start' },
-  };
-  const kyc = kycMeta[currentUser.kyc_status] || kycMeta[KYC_STATUS.NOT_STARTED];
-
-  // 2026-09-20：PI 全状态映射；2026-10-16 与门控同源
-  const piStateMap = {
-    [PI_STATUS.APPROVED]: 'verified',
-    [PI_STATUS.EXPIRED]: 'expired',
-    [PI_STATUS.PENDING_REVIEW]: 'pending',
-    [PI_STATUS.REJECTED]: 'rejected',
-  };
-  const piState = piStateMap[getPiStatusForUser(currentUser.id)] || 'none';
-  const piMeta = {
-    verified: { label: '已认证', tone: 'ok', target: null },
-    pending: { label: '审核中', tone: 'gold', target: '#pi-submitted' },
-    rejected: { label: '未通过', tone: 'warn', target: '#kyc-pi' },
-    expired: { label: '已过期', tone: 'warn', target: '#kyc-pi' },
-    none: { label: '未认证', tone: 'muted', target: '#kyc-pi' },
-  };
-  const pi = piMeta[piState] || piMeta.none;
-  // 有效期（2026-12-04 晚）：原在设定页单列一行，设定只留可改项后归到认证行副行。
-  // 只有 verified 才展示——过期 / 审核中时这行数字会与状态行矛盾。
-  const piExpiry = currentUser.pi?.expiresAt;
+  // KYC / PI 状态映射与门控同源：映射收在 lib/accountStatus，与「个人资料」页共用一份，
+  // 两边各写一份迟早会出现「我的说已认证、明细页说审核中」。
+  const kyc = kycMetaOf(currentUser);
+  const piState = piStateOf(currentUser);
+  const pi = piMetaOf(currentUser);
 
   // 风险测评（2026-12-03）：行尾只写等级，未测评即入口提示
   const risk = getRiskAssessment(currentUser.id);
@@ -157,20 +121,13 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
     navigate('#projects');
   };
 
-  // 账户菜单：两行认证状态居中（缺什么一眼看见），设定 / 关于收尾（账号与可信）。
-  // 2026-12-02 标注：菜单行只留标签，不留解释性副行。
-  // 2026-12-04 晚：消息通知那行早前已删（入口在探索页头铃铛）；资产账户 / 基金两行随四格底栏删除；
-  // 「我的」本身也从底栏格降为探索页头像的二级页，定义 / 有效期这类事实收在这里。
+  // 账户菜单（2026-12-04 晚）：身份事实与三道资格闸门收进「个人资料」页，
+  // 这里只留一行入口 + 状态摘要；异常状态（PI 未认证 / 未测评）才写副行，
+  // 全部正常时不重复「已认证」这类无信息量的词。
+  const credentialsSub = piState !== 'verified' || !risk
+    ? `${t('专业投资者')} ${t(pi.label)} · ${t(riskItem.label)}`
+    : undefined;
   const menuItems = [
-    { icon: Shield, label: '身份认证', state: kyc, hash: kyc.target },
-    {
-      icon: BadgeCheck,
-      label: '专业投资者认证',
-      state: pi,
-      hash: pi.target,
-      sub: piState === 'verified' && piExpiry ? `${t('有效期至')} ${piExpiry}` : undefined,
-    },
-    { icon: Gauge, label: '风险测评', state: riskItem, hash: '#risk-assessment' },
     { icon: HelpCircle, label: '帮助中心', hash: '#help' },
     { icon: UserPlus, label: '邀请好友', state: { label: '即将上线', tone: 'muted' }, hash: '#coming-soon/invite' },
     { icon: Settings, label: '设定', hash: '#settings' },
@@ -180,14 +137,14 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
   return (
     <div className="hb-app">
       <div className="hb-page">
-        {backBar}
         <header className="hb-profile">
+          {backButton}
           {/* 默认头像对所有用户一致（2026-12-02 标注）：不带姓名首字，截图里不出现身份线索 */}
           <div className="hb-avatar" aria-hidden="true">
             <User size={26} strokeWidth={1.6} />
           </div>
           <div className="hb-profile-id">
-            {/* 邮箱升为主字段（12px → 17px）：仍是打码值，完整地址在「个人信息」弹层核对 */}
+            {/* 邮箱升为主字段（12px → 17px）：仍是打码值，完整地址在「个人资料」页核对 */}
             <h1 className="hb-profile-email">{maskEmail(currentUser.email)}</h1>
             <div className="hb-investorno">
               <span className="hb-investorno-key">UID：</span>
@@ -224,13 +181,20 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
         </div>
 
         <HbList plain>
-          {/* 个人信息（2026-12-04 晚）：姓名 / 完整电邮从设定页归到这里，点开只读弹层。
-              页面上仍是打码邮箱——完整值只在用户主动查看时出现，截图不外泄。 */}
+          {/* 个人资料（2026-12-04 晚）：姓名 / 电邮与三道资格闸门（KYC / PI / 风险测评）
+              收进独立页；这里一行入口，行尾是 KYC 状态（最硬的那道闸门），
+              异常时副行点出 PI 与风险测评，全部正常则不写副行。 */}
           <HbRow
             icon={<User size={16} aria-hidden="true" />}
             label={t('个人信息')}
+            sub={credentialsSub}
+            value={
+              <span className="hb-listrow-state" data-tone={kyc.tone !== 'muted' ? kyc.tone : undefined}>
+                {t(kyc.label)}
+              </span>
+            }
             chevron
-            onClick={() => setInfoOpen(true)}
+            onClick={() => navigate('#personal-info')}
             ariaLabel={t('个人信息')}
           />
           {/* 客户经理（2026-12-02 二次反馈）：从独立区块降为普通一行——
@@ -274,13 +238,6 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
           </HbList>
         </div>
       </div>
-
-      <HbSheet open={infoOpen} title={t('个人信息')} onClose={() => setInfoOpen(false)}>
-        <HbList plain>
-          <HbRow icon={<User size={16} aria-hidden="true" />} label={t('姓名')} value={t(currentUser.name)} />
-          <HbRow icon={<Mail size={16} aria-hidden="true" />} label={t('邮箱')} value={currentUser.email} />
-        </HbList>
-      </HbSheet>
 
       <HbSheet open={confirmLogout} title={t('确定退出登录？')} onClose={() => setConfirmLogout(false)}>
         <p className="hb-sheet-note">{t('退出后需重新登录，才能继续查看项目与消息。')}</p>
