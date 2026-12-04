@@ -2,7 +2,7 @@
 // 两个段（项目 / 路演）共用同一块头和同一组右上角动作，切换时页头高度不变——
 // 高度不一致会让整页内容上下跳一下（项目段原来少了 40px 高的搜索按钮）。
 //
-// 右上角动作：游客「立即咨询」胶囊；登录态不放动作（消息铃铛在「我的」）；embed 由调用方传右侧动作。
+// 右上角动作：登录态是消息铃铛；游客是「立即咨询」胶囊；embed 由调用方传右侧动作。
 // 左上角：「我的」头像（2026-12-04 四格底栏）。搜索入口撤掉（2026-12-01 反馈）。页头不随滚动改样式：页签那条基线就是头的下沿。
 //
 // 2026-12-02 两处改：
@@ -14,12 +14,15 @@
 //
 // 2026-12-04：服务切换整层撤除——数字资产是资产域里的托管账户，不是与「探索」平级的环境。
 // 同日四格底栏：「我的」不再占底栏一格，左格改为头像入口（见下方说明）。
+// 同日再调：「我的」头像改浅色小号（深蓝实心读成按钮/徽标），消息铃铛从「我的」页挪回这一行右端——
+// 那行只有一枚图标时是「多出来的一行」，有两件事时才是真正的工具条。
 
 import { useEffect, useRef } from 'react';
-import { MessageCircle, UserRound } from 'lucide-react';
+import { Bell, MessageCircle, UserRound } from 'lucide-react';
 import { HbTabs } from '../ui/components';
 import { useLang } from '../i18n';
 import { setDiscoverSegment } from '../shell/discover';
+import { notifications, currentUser } from '../mock/data';
 // 右上角动作（2026-12-04 再调整）：登录态的消息铃铛移到「我的」页右上角，
 // 探索页不再保留动作行——标题与内容整体上移 32px。
 // 游客态的「立即咨询」胶囊留在原位：它是游客唯一的转化入口，挪到「我的」等于把线索藏起来。
@@ -43,6 +46,12 @@ function GuestConsult() {
 export default function DiscoverHeader({ navigate, current, count, right, isLoggedIn = true, showMe = true }) {
   const { t } = useLang();
   const headRef = useRef(null);
+
+  // 未读角标（2026-12-04 铃铛回到探索页头）：口径与「我的」页原实现一致——
+  // 全员通知 + 发给当前用户、且未读。只有登录态才读 currentUser。
+  const unread = isLoggedIn
+    ? notifications.filter((n) => (!n.toUserId || n.toUserId === currentUser.id) && !n.read).length
+    : 0;
 
   // 进入某一段即记为「上次停留」
   useEffect(() => {
@@ -84,6 +93,19 @@ export default function DiscoverHeader({ navigate, current, count, right, isLogg
             </button>
           ) : null}
           {right || (!isLoggedIn ? <GuestConsult /> : null)}
+          {/* 消息铃铛：与左侧头像同一行两端，这是这一行存在的理由。
+              游客态不渲染（通知属于账户功能）；embed 由宿主自带，showMe=false 时一并消失。 */}
+          {showMe && isLoggedIn && !right ? (
+            <button
+              type="button"
+              className="hb-headbtn hb-disc-bell"
+              onClick={() => navigate('#notifications')}
+              aria-label={t('消息通知')}
+            >
+              <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
+              {unread > 0 ? <i className="hb-headbtn-dot" aria-hidden="true" /> : null}
+            </button>
+          ) : null}
         </div>
 
         <div className="hb-disc-title">

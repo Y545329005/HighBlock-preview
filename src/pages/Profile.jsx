@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Shield, Bell, Settings, BadgeCheck, Info, Copy, User, LogOut, Gauge, HelpCircle, UserPlus } from 'lucide-react';
+import { Shield, Settings, BadgeCheck, Info, Copy, User, LogOut, Gauge, HelpCircle, UserPlus } from 'lucide-react';
 import {
-  currentUser, notifications, KYC_STATUS, PI_STATUS, getPiStatusForUser,
+  currentUser, KYC_STATUS, PI_STATUS, getPiStatusForUser,
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getCompareProjects, getInvestorNo,
   getRiskAssessment,
 } from '../mock/data';
@@ -71,11 +71,6 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
       </div>
     );
   }
-
-  // 2026-09-11 定向通知后：未读计数只统计当前用户可见通知（全员 + 发给当前用户）
-  const unreadCount = notifications
-    .filter((n) => !n.toUserId || n.toUserId === currentUser.id)
-    .filter((n) => !n.read).length;
 
   // 投资者编号 + 复制：编号与门控无关（getInvestorNo 按 userId 派生），是客服定位账户的对客编号。
   // 复制走 lib.copyText（execCommand 优先 + clipboard 兜底），反馈用全局 toast。
@@ -178,17 +173,8 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
               </button>
             </div>
           </div>
-          {/* 消息铃铛（2026-12-04）：从探索页头移到「我的」右上角。
-              菜单里的「消息通知」行同批删除——同一屏不设第二个入口。 */}
-          <button
-            type="button"
-            className="hb-headbtn hb-profile-bell"
-            onClick={() => navigate('#notifications')}
-            aria-label={t('消息通知')}
-          >
-            <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
-            {unreadCount > 0 ? <i className="hb-headbtn-dot" aria-hidden="true" /> : null}
-          </button>
+          {/* 消息铃铛已于 2026-12-04 挪回探索页头（与「我的」头像同一行两端）：
+              同一目的地只留一处入口，这里不再放第二枚。 */}
         </header>
 
         {/* 金刚区（2026-12-02）：四格 = 有多少 + 去哪里看。

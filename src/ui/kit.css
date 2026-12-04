@@ -1524,20 +1524,29 @@
   background: var(--hb-gold);
 }
 
-/* 「我的」入口（2026-12-04 四格底栏）：我的不再占底栏一格，改为探索页头左上角头像。
-   32px 圆形品牌深蓝 + 白色人形，与右侧 32px 动作按钮同高；.hb-disc-head 是 flex-end，
-   靠 margin-right:auto 把自己推到左端（右侧动作保持原右对齐）。 */
+/* 「我的」入口（2026-12-04 四格底栏；同日按竞品改浅色小头像）：
+   深蓝实心 32px 在白底页头里是整页最重的一块颜色，读起来像按钮或品牌徽标；
+   改成 panel 浅底 + 发丝边 + 深蓝线稿，语义仍是「账户」，分量降为次级工具。
+   触控区 44px 由 ::after 外扩 6px，页头行高不变（行锁 32px）。 */
 .hb-headbtn.hb-disc-me {
   margin-right: auto;
   border-radius: 999px;
-  background: var(--hb-action);
-  color: var(--hb-action-text);
+  background: var(--hb-panel);
+  border: 1px solid var(--hb-line);
+  color: var(--hb-text);
 }
 
 .hb-headbtn.hb-disc-me:active {
-  background: var(--hb-action);
-  opacity: 0.85;
-  color: var(--hb-action-text);
+  background: var(--hb-panel);
+  color: var(--hb-text);
+  opacity: 0.8;
+}
+
+.hb-headbtn.hb-disc-me::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
 }
 
 /* ------------------------------ 数字资产账户 ------------------------------ */
@@ -2021,13 +2030,7 @@
   padding: var(--hb-s5) 0 var(--hb-s3);
 }
 
-/* 消息铃铛（2026-12-04）：从探索页头移到「我的」右上角。
-   -7px 右补偿与探索页头一致：32px 按钮内 18px 图标居中，不抵消会比内容边界缩进 7px。 */
-.hb-profile-bell {
-  flex: none;
-  align-self: flex-start;
-  margin: -4px -7px 0 0;
-}
+/* 消息铃铛（2026-12-04）：2026-12-04 晚已挪回探索页头，本条规则随之删除。 */
 
 .hb-avatar {
   width: 56px;
