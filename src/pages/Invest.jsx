@@ -57,7 +57,12 @@ export default function Invest({ navigate, isLoggedIn = true }) {
     <div className="hb-app">
       <div className="hb-page">
         <div className="hb-sticky">
-          <h1 className="hb-display" style={{ margin: '8px 0 0' }}>{t('我的投资')}</h1>
+          <div className="hb-invest-head">
+            <h1 className="hb-display" style={{ margin: '8px 0 0' }}>{t('我的投资')}</h1>
+            <button type="button" className="hb-textact" onClick={() => navigate('#asset')}>
+              {t('资产账户')} ›
+            </button>
+          </div>
         </div>
 
         <div className="hb-body">

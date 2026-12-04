@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Shield, Bell, Settings, BadgeCheck, Info, Copy, User, LogOut, Gauge, HelpCircle, UserPlus } from 'lucide-react';
+import { Shield, Bell, Settings, BadgeCheck, Info, Copy, User, LogOut, Gauge, HelpCircle, UserPlus, Wallet, Landmark } from 'lucide-react';
 import {
   currentUser, notifications, KYC_STATUS, PI_STATUS, getPiStatusForUser,
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getCompareProjects, getInvestorNo,
@@ -146,6 +146,8 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
     { icon: Shield, label: '身份认证', state: kyc, hash: kyc.target },
     { icon: BadgeCheck, label: '专业投资者认证', state: pi, hash: pi.target },
     { icon: Gauge, label: '风险测评', state: riskItem, hash: '#risk-assessment' },
+    { icon: Wallet, label: '资产账户', hash: '#asset' },
+    { icon: Landmark, label: '基金', hash: '#funds' },
     { icon: HelpCircle, label: '帮助中心', hash: '#help' },
     { icon: UserPlus, label: '邀请好友', state: { label: '即将上线', tone: 'muted' }, hash: '#coming-soon/invite' },
     { icon: Settings, label: '设定', hash: '#settings' },

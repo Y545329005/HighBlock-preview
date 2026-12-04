@@ -2723,6 +2723,19 @@
   min-width: 0;
 }
 
+/* 投资页头（2026-12-04）：标题 + 资产账户入口。默认 3 Tab 下没有资产页，
+   入口必须留在主金钱页；右侧文字动作与列表「詳情 ›」同一语言。 */
+.hb-invest-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+}
+
+.hb-invest-head .hb-display {
+  min-width: 0;
+}
+
 /* 关于页 */
 /* 关于页品牌区（2026-12-02）：不套卡片、不放占位图标。
    这一页只需要回答「这是谁」——名字、持牌主体全称、牌照一行已经是全部信息，
