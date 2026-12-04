@@ -474,8 +474,10 @@ export default function App() {
     return renderAppPage(hash.path, hash.param, { navigate, goBack, setToast, isLoggedIn, setIsLoggedIn, param2: hash.param2, param3: hash.param3 });
   };
 
-  // 2026-12-01 壳层：一级导航改为 探索（路演/项目）/ 投资 / 我的
-  const TOP_LEVEL_PAGES = ['events', 'projects', 'invest', 'funds', 'asset', 'profile'];
+  // 2026-12-01 壳层：一级导航改为 探索（路演/项目）/ 投资 / 基金 / 资产
+  // 2026-12-04 晚：「我的」降为二级页（从探索页头头像推入）——底栏没有它的格子，
+  // 顶着底栏却不点亮任何一格会让人读成「我在哪都不在」；二级页统一藏底栏 + 左上返回。
+  const TOP_LEVEL_PAGES = ['events', 'projects', 'invest', 'funds', 'asset'];
   const isTopLevel = TOP_LEVEL_PAGES.includes(hash.path);
   // 联动决定 BottomNav 显示 + .app-content 72px 留白（避免游客态 TopLevel 出现死间距）
   // 游客也可在公开页（探索 / 投资 / 我的）看到 Tab，否则进了探索页切不动

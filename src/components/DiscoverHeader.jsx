@@ -89,7 +89,7 @@ export default function DiscoverHeader({ navigate, current, count, right, isLogg
               onClick={() => navigate('#profile')}
               aria-label={t('我的')}
             >
-              <UserRound size={17} strokeWidth={1.9} aria-hidden="true" />
+              <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
             </button>
           ) : null}
           {right || (!isLoggedIn ? <GuestConsult /> : null)}

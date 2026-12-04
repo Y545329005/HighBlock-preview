@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Shield, Settings, BadgeCheck, Info, Copy, User, LogOut, Gauge, HelpCircle, UserPlus } from 'lucide-react';
+import { Shield, Settings, BadgeCheck, Info, Copy, User, LogOut, Gauge, HelpCircle, UserPlus, ArrowLeft, Mail } from 'lucide-react';
 import {
   currentUser, KYC_STATUS, PI_STATUS, getPiStatusForUser,
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getCompareProjects, getInvestorNo,
@@ -24,18 +24,38 @@ import '../ui/kit.css';
 // 未迁移的部分：AccountManager 是共用组件（项目详情也在用），本轮只在其外层补
 // .hb-app 作用域下的样式覆盖，不动组件本身——项目详情迁完再统一收口。
 
-export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn = true }) {
+export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isLoggedIn = true }) {
   const { t, lang } = useLang();
+  // 个人信息弹层（2026-12-04 晚）：姓名 / 完整电邮原本在设定页，设定只留可改项后归到这里。
+  // 页面身份区仍是打码邮箱，完整值只在用户主动点开时出现（截图纪律不变）。
+  const [infoOpen, setInfoOpen] = useState(false);
   // 退出登录二次确认（2026-12-02）：这一行紧挨着页面底边，误触的代价是整段未读/未读状态
   // 与浏览位置都要重来。确认只回答「确定离开吗」，不做红色警告页——退出本身可逆。
   const [confirmLogout, setConfirmLogout] = useState(false);
   // 游客版「我的」（2026-12-02 拍板：未登录也能看到入口页，动作层再拦）。
   // currentUser 是模块级单例（默认 u1），任何局部条件渲染都会漏出别人的邮箱与认证状态，
   // 因此整页 early return，游客分支不读 currentUser 的任何字段。
+
+  // 顶栏（2026-12-04 晚）：「我的」从底栏格降为探索页头头像的二级页，与设定 / 帮助同一套
+  // 「← 返回 + 页面标题」；底栏由 App 的 TOP_LEVEL_PAGES 统一隐藏。
+  const backBar = (
+    <div className="hb-sticky">
+      <div className="hb-detailbar" style={{ padding: '0 0 10px' }}>
+        <div className="hb-titlegroup">
+          <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#projects')}>
+            <ArrowLeft size={20} />
+          </button>
+          <h1 className="hb-display" style={{ fontSize: 'var(--hb-display-sm)', margin: 0 }}>{t('我的')}</h1>
+        </div>
+      </div>
+    </div>
+  );
+
   if (!isLoggedIn) {
     return (
       <div className="hb-app">
         <div className="hb-page">
+          {backBar}
           <header className="hb-profile">
             <div className="hb-avatar" aria-hidden="true">
               <User size={26} strokeWidth={1.6} />
@@ -120,6 +140,9 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
     none: { label: '未认证', tone: 'muted', target: '#kyc-pi' },
   };
   const pi = piMeta[piState] || piMeta.none;
+  // 有效期（2026-12-04 晚）：原在设定页单列一行，设定只留可改项后归到认证行副行。
+  // 只有 verified 才展示——过期 / 审核中时这行数字会与状态行矛盾。
+  const piExpiry = currentUser.pi?.expiresAt;
 
   // 风险测评（2026-12-03）：行尾只写等级，未测评即入口提示
   const risk = getRiskAssessment(currentUser.id);
@@ -136,12 +159,17 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
 
   // 账户菜单：两行认证状态居中（缺什么一眼看见），设定 / 关于收尾（账号与可信）。
   // 2026-12-02 标注：菜单行只留标签，不留解释性副行。
-  // 2026-12-04：消息通知行删除——同一入口已上移到身份区右上角（铃铛），不设第二遍。
-  // 2026-12-04（四格底栏）：资产账户 / 基金两行删除——两者已是底栏一级 Tab，
-  // 同一目的地不再留第二个入口；「我的」本身也从底栏移到探索页头左上角头像。
+  // 2026-12-04 晚：消息通知那行早前已删（入口在探索页头铃铛）；资产账户 / 基金两行随四格底栏删除；
+  // 「我的」本身也从底栏格降为探索页头像的二级页，定义 / 有效期这类事实收在这里。
   const menuItems = [
     { icon: Shield, label: '身份认证', state: kyc, hash: kyc.target },
-    { icon: BadgeCheck, label: '专业投资者认证', state: pi, hash: pi.target },
+    {
+      icon: BadgeCheck,
+      label: '专业投资者认证',
+      state: pi,
+      hash: pi.target,
+      sub: piState === 'verified' && piExpiry ? `${t('有效期至')} ${piExpiry}` : undefined,
+    },
     { icon: Gauge, label: '风险测评', state: riskItem, hash: '#risk-assessment' },
     { icon: HelpCircle, label: '帮助中心', hash: '#help' },
     { icon: UserPlus, label: '邀请好友', state: { label: '即将上线', tone: 'muted' }, hash: '#coming-soon/invite' },
@@ -152,13 +180,14 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
   return (
     <div className="hb-app">
       <div className="hb-page">
+        {backBar}
         <header className="hb-profile">
           {/* 默认头像对所有用户一致（2026-12-02 标注）：不带姓名首字，截图里不出现身份线索 */}
           <div className="hb-avatar" aria-hidden="true">
             <User size={26} strokeWidth={1.6} />
           </div>
           <div className="hb-profile-id">
-            {/* 邮箱升为主字段（12px → 17px）：仍是打码值，完整地址在设置页「个人信息」核对 */}
+            {/* 邮箱升为主字段（12px → 17px）：仍是打码值，完整地址在「个人信息」弹层核对 */}
             <h1 className="hb-profile-email">{maskEmail(currentUser.email)}</h1>
             <div className="hb-investorno">
               <span className="hb-investorno-key">UID：</span>
@@ -195,6 +224,15 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
         </div>
 
         <HbList plain>
+          {/* 个人信息（2026-12-04 晚）：姓名 / 完整电邮从设定页归到这里，点开只读弹层。
+              页面上仍是打码邮箱——完整值只在用户主动查看时出现，截图不外泄。 */}
+          <HbRow
+            icon={<User size={16} aria-hidden="true" />}
+            label={t('个人信息')}
+            chevron
+            onClick={() => setInfoOpen(true)}
+            ariaLabel={t('个人信息')}
+          />
           {/* 客户经理（2026-12-02 二次反馈）：从独立区块降为普通一行——
               它是「找人」不是第二主功能；位置与文字保留，重量交给同构行式 */}
           <AccountManager onEscalate={() => navigate('#support')} compact />
@@ -205,6 +243,7 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
                 key={item.label}
                 icon={<Icon size={16} aria-hidden="true" />}
                 label={t(item.label)}
+                sub={item.sub}
                 value={
                   item.badge > 0 ? (
                     <span className="hb-count">{item.badge}</span>
@@ -235,6 +274,13 @@ export default function Profile({ navigate, setIsLoggedIn, setToast, isLoggedIn 
           </HbList>
         </div>
       </div>
+
+      <HbSheet open={infoOpen} title={t('个人信息')} onClose={() => setInfoOpen(false)}>
+        <HbList plain>
+          <HbRow icon={<User size={16} aria-hidden="true" />} label={t('姓名')} value={t(currentUser.name)} />
+          <HbRow icon={<Mail size={16} aria-hidden="true" />} label={t('邮箱')} value={currentUser.email} />
+        </HbList>
+      </HbSheet>
 
       <HbSheet open={confirmLogout} title={t('确定退出登录？')} onClose={() => setConfirmLogout(false)}>
         <p className="hb-sheet-note">{t('退出后需重新登录，才能继续查看项目与消息。')}</p>

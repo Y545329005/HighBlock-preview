@@ -333,7 +333,7 @@ function renderAppPageInner(path, param, ctx) {
     case 'change-email':
       return <ChangeEmail navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'profile':
-      return <Profile navigate={navigate} setIsLoggedIn={setIsLoggedIn} setToast={setToast} isLoggedIn={isLoggedIn} />;
+      return <Profile navigate={navigate} goBack={goBack} setIsLoggedIn={setIsLoggedIn} setToast={setToast} isLoggedIn={isLoggedIn} />;
     // KYC 流程页面（3 步：基本信息 → 证件上传 → 地址证明 + 提交后等待审核）
     case 'kyc-start':
       return <KYCStart navigate={navigate} goBack={goBack} setIsLoggedIn={setIsLoggedIn} />;
