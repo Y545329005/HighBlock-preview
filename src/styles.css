@@ -1123,6 +1123,30 @@ input, select, textarea {
   color: var(--text-tertiary);
 }
 
+/* 换汇锁态行（2026-12-04）：不占金刚区第 9 格，单独一行避免 4 列网格失衡 */
+.asset-service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--text);
+  text-align: left;
+}
+
+.asset-service-note {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
 /* 待确认角标：让「为什么可用现金比余额少」在入口处就有答案 */
 .asset-action-icon { position: relative; }
 

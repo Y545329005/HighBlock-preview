@@ -745,6 +745,10 @@ export default function AdminEvents({ admin = null }) {
                 <strong title={e.title}>{e.title}</strong>
                 {isEventOverdue(e) && <span className="admin-overdue-tag">已超时</span>}
               </span>
+              {(() => {
+                const n = eventRegistrationsList.filter((r) => r.eventId === e.id && r.reviewStatus === 'pending').length;
+                return n ? <span className="admin-q-badge">待审核报名 {n}</span> : null;
+              })()}
             </span>
             <span className="col-project">{e.projectName || '平台自办'}</span>
             <span className="col-date">

@@ -259,6 +259,12 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         </button>
       </div>
 
+      {/* 换汇（2026-12-04）：11-02 口径暂停，入口保留为锁态——功能消失比「即将上线」更难解释 */}
+      <button type="button" className="asset-service-row" onClick={() => navigate('#coming-soon/fx')}>
+        <span>{t('换汇')}</span>
+        <span className="asset-service-note">{t('即将上线')} ›</span>
+      </button>
+
       {/* 明细卡（2026-11-16 v3 ㉔）：恢复全员简单态——card-header 常驻，
           单一「基金持仓」列表；委托内容归 #mandate-detail 专属页。 */}
       <div className="card">

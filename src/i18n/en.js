@@ -3217,4 +3217,5 @@ export const en = {
   'FPS 转数快': 'FPS (Faster Payment System)',
   '在银行 App 选择转数快，输入识别码并填写参考代码；转账后上传截图登记。': 'Choose FPS in your banking app, enter the FPS ID and the reference code, then upload a screenshot to register.',
   '资产账户': 'Asset account',
+  '换汇服务即将开放，敬请期待。': 'Currency exchange is coming soon.',
 };

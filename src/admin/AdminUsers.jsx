@@ -5,6 +5,7 @@ import {
   accountManagers, kycSubmissions, testAccounts, subscriptions, eventRegistrationsList,
   exitEvents, depositRequests, withdrawRequests, holdings, notifications, currentUser,
   bankCards, KYC_STATUS, PI_STATUS, maskName, formatCurrency, riskAssessments,
+  projects, upsertProjectHolding,
 } from '../mock/data';
 import { useDrawerFocus } from './useDrawerFocus';
 import AdminBankCards from './AdminBankCards';
@@ -54,6 +55,8 @@ export default function AdminUsers({ navigate, detailId, admin }) {
   const [confirmDisable, setConfirmDisable] = useState(false);
   // 抽屉内 tabs（2026-08-14 用户管理：档案分 tab 免长滚动；操作区作为第 4 个 tab 与档案同级）
   const [tab, setTab] = useState('profile'); // profile 资料 | assets 资产 | records 记录 | actions 操作
+  const [holdForm, setHoldForm] = useState(null);
+  const [holdMsg, setHoldMsg] = useState('');
 
   const refresh = () => setUsers([...getInvestorUsers()]);
 
@@ -178,6 +181,36 @@ export default function AdminUsers({ navigate, detailId, admin }) {
   const selHeld = sel ? holdings.filter(h => h.userId === sel.userId) : [];
   // 风险测评（2026-12-03）：后台只读展示；正式档位以 P0-2 为准
   const selRisk = sel ? riskAssessments.find((r) => r.userId === sel.userId) : null;
+
+  const openHoldingForm = (h) => {
+    setHoldMsg('');
+    setHoldForm(h ? {
+      projectId: h.projectId,
+      shares: String(h.shares),
+      costBasis: String(h.costBasis),
+      currentValue: String(h.currentValue),
+      lastUpdated: h.lastUpdated || new Date().toISOString().slice(0, 10),
+      dividendReceived: String(h.dividendReceived || 0),
+    } : {
+      projectId: selHeld[0]?.projectId || '',
+      shares: '',
+      costBasis: '',
+      currentValue: '',
+      lastUpdated: new Date().toISOString().slice(0, 10),
+      dividendReceived: '0',
+    });
+  };
+
+  const setHoldField = (key, value) => setHoldForm((f) => ({ ...f, [key]: value }));
+
+  const saveHolding = () => {
+    if (!sel || !holdForm) return;
+    const res = upsertProjectHolding({ ...holdForm, userId: sel.userId }, admin?.name || '运营');
+    if (!res.ok) { setHoldMsg(res.error); return; }
+    setHoldMsg('已保存，客户端投资页会回显这条持仓');
+    setHoldForm(null);
+    refresh();
+  };
   // P-4 通知触达历史（mock：全员 + 发给当前用户的定向通知；接后端按 userId 过滤收件箱）
   const selNotif = sel && sel.userId === currentUser.id ? notifications.filter(n => !n.toUserId || n.toUserId === currentUser.id) : [];
   // 2026-08-15 银行卡（mock：bankCards 加 userId，按 sel.userId 过滤；u1 有 2 张卡）
@@ -392,12 +425,66 @@ export default function AdminUsers({ navigate, detailId, admin }) {
                         <strong>{h.projectName}</strong>
                         <span className="admin-user-hold-value">HK$ {formatCurrency(h.currentValue)}</span>
                       </div>
-                      <div className="admin-user-hold-meta">{h.shares} 份 · 成本 HK$ {formatCurrency(h.costBasis)} · 估值变动 +{h.return}%</div>
+                      <div className="admin-user-hold-meta">
+                        {h.shares} 份 · 成本 HK$ {formatCurrency(h.costBasis)} · 估值变动 +{h.return}%
+                        <button className="btn btn-sm btn-outline" style={{ marginLeft: 'var(--space-2)' }} onClick={() => openHoldingForm(h)}>编辑</button>
+                      </div>
                     </div>
                   ))}
                 </>
               ) : (
                 <div className="kyc-review-row"><span>持仓</span><strong>0 项</strong></div>
+              )}
+            </div>
+
+            {/* 项目持仓录入（2026-12-04）：此前只有只读回显，运营无法登记/更新。
+                同一用户 + 同一项目 = 一条持仓，保存即覆盖。 */}
+            <div className="card kyc-review-block">
+              <div className="card-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span>项目持仓录入</span>
+                <button className="btn btn-sm btn-outline" onClick={() => openHoldingForm(null)}>新增 / 更新</button>
+              </div>
+              {holdMsg ? <p className="admin-form-hint">{holdMsg}</p> : null}
+              {holdForm ? (
+                <div className="admin-hold-form">
+                  <div className="form-group">
+                    <label className="form-label">项目</label>
+                    <select className="form-input" value={holdForm.projectId} onChange={(e) => setHoldField('projectId', e.target.value)}>
+                      <option value="">选择项目</option>
+                      {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label className="form-label">份额</label>
+                      <input className="form-input" type="number" value={holdForm.shares} onChange={(e) => setHoldField('shares', e.target.value)} />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">成本（HKD）</label>
+                      <input className="form-input" type="number" value={holdForm.costBasis} onChange={(e) => setHoldField('costBasis', e.target.value)} />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label className="form-label">当前市值（HKD）</label>
+                      <input className="form-input" type="number" value={holdForm.currentValue} onChange={(e) => setHoldField('currentValue', e.target.value)} />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">估值日</label>
+                      <input className="form-input" type="date" value={holdForm.lastUpdated} onChange={(e) => setHoldField('lastUpdated', e.target.value)} />
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">累计分红（HKD）</label>
+                    <input className="form-input" type="number" value={holdForm.dividendReceived} onChange={(e) => setHoldField('dividendReceived', e.target.value)} />
+                  </div>
+                  <div className="form-row" style={{ justifyContent: 'flex-end' }}>
+                    <button className="btn btn-md btn-secondary" onClick={() => setHoldForm(null)}>取消</button>
+                    <button className="btn btn-md btn-primary" onClick={saveHolding}>保存</button>
+                  </div>
+                </div>
+              ) : (
+                <p className="admin-form-hint">持仓由线下认购后录入；选择项目并填写份额、成本与市值，保存后在客户端投资页回显。</p>
               )}
             </div>
             </>

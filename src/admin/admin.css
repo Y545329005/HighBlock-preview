@@ -4605,8 +4605,16 @@
 .pub-error-text { color: var(--compliance); }
 .pub-submit-modal { width: min(560px, calc(100vw - 48px)); }
 
-/* 客户提问回复（2026-12-03） */
-.admin-question { padding: var(--space-3) 0; border-top: 1px solid var(--border-light); }
+/* 列表行待办提示（2026-12-04）：待回复提问 / 待审核报名，入口在抽屉里，列表先给一个数 */
+.admin-q-badge {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--warning-text);
+}
+
+/* 客户提问回复（2026-12-03） */.admin-question { padding: var(--space-3) 0; border-top: 1px solid var(--border-light); }
 .admin-question:first-of-type { border-top: 0; }
 .admin-question-text { margin: 0 0 4px; font-size: var(--text-md); line-height: 1.6; color: var(--text); }
 .admin-question-meta { font-size: var(--text-sm); color: var(--text-secondary); }

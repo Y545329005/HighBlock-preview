@@ -713,6 +713,10 @@ export default function AdminProjects({ admin = null }) {
             <span className="col-name">
               <strong title={p.title}>{p.title}</strong>
               <span className="text-muted text-sm">{p.company}</span>
+              {(() => {
+                const n = projectQuestions.filter((q) => q.projectId === p.id && (q.status || 'open') !== 'replied').length;
+                return n ? <span className="admin-q-badge">待回复提问 {n}</span> : null;
+              })()}
             </span>
             <span className="col-stage"><span className="tag admin-stage-tag">{p.stage}</span></span>
             <span className="col-sector">{p.sector}</span>

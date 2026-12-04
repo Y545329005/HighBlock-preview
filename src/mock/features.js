@@ -21,9 +21,10 @@ export const FEATURES = {
     title: '数字资产',
     note: '数字资产托管服务即将开放，敬请期待。',
   },
-  // 换汇：当前基金只收 HKD，没有 USD/CNH 的申购与持仓路径；入口也已在 11-02 摘除。
+  // 换汇：当前基金只收 HKD，没有 USD/CNH 的申购路径；11-02 口径暂停。
+  // 入口保留为锁态，避免「功能消失」；后台三条断点补齐后可开闸。
   fx: {
-    state: FEATURE_STATE.HIDDEN,
+    state: FEATURE_STATE.LOCKED,
     title: '换汇',
     note: '换汇服务即将开放，敬请期待。',
   },

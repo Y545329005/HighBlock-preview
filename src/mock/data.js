@@ -4602,6 +4602,63 @@ export function getProjectPortfolio(userId = currentUser.id) {
   return { rows, cost, value, dividend, pnl, pnlPct: cost > 0 ? (pnl / cost) * 100 : 0 };
 }
 
+/** 后台登记 / 更新项目持仓（2026-12-04）：一期项目持仓由线下认购产生，
+    此前运营没有任何录入入口，客户端只能看种子。同一用户 + 同一项目 = 一条持仓（覆盖更新）。 */
+export function upsertProjectHolding(payload = {}, operator = '') {
+  const userId = String(payload.userId || '').trim();
+  const projectId = String(payload.projectId || '').trim();
+  const project = projects.find((p) => p.id === projectId);
+  if (!userId || !project) return { ok: false, error: '用户或项目不存在' };
+  const shares = Number(payload.shares);
+  const costBasis = Number(payload.costBasis);
+  const currentValue = Number(payload.currentValue);
+  const dividendReceived = Number(payload.dividendReceived) || 0;
+  if (!(shares > 0)) return { ok: false, error: '份额必须大于 0' };
+  if (!(costBasis >= 0) || !(currentValue >= 0)) return { ok: false, error: '成本与市值不能为负' };
+  if (dividendReceived < 0) return { ok: false, error: '累计分红不能为负' };
+  const idx = holdings.findIndex((h) => h.userId === userId && h.projectId === projectId);
+  const prevDividend = idx >= 0 ? Number(holdings[idx].dividendReceived) || 0 : 0;
+  const rec = {
+    id: idx >= 0 ? holdings[idx].id : `h${Date.now()}`,
+    userId,
+    projectId,
+    projectName: project.title,
+    shares,
+    costBasis,
+    currentValue,
+    lastUpdated: payload.lastUpdated || formatNow().slice(0, 10),
+    return: costBasis > 0 ? Math.round(((currentValue - costBasis) / costBasis) * 1000) / 10 : 0,
+    dividendReceived,
+  };
+  if (idx >= 0) holdings[idx] = rec;
+  else holdings.unshift(rec);
+  // 累计分红增加时补一条发放记录：只改累计数会让「分红记录」与持仓对不上。
+  const dividendDelta = dividendReceived - prevDividend;
+  if (dividendDelta > 0) {
+    dividendRecords.unshift({
+      id: `dv${Date.now()}`,
+      userId,
+      projectId,
+      projectName: project.title,
+      shares,
+      perShare: Math.round((dividendDelta / shares) * 100) / 100,
+      amount: dividendDelta,
+      payDate: rec.lastUpdated,
+      status: 'paid',
+    });
+  }
+  logAudit({
+    operator: operator || '运营',
+    category: 'holding',
+    action: idx >= 0 ? 'update' : 'create',
+    target: project.title,
+    targetId: rec.id,
+    note: `${shares} 份 · 成本 ${costBasis} · 市值 ${currentValue}`,
+  });
+  Storage.save();
+  return { ok: true, holding: rec };
+}
+
 // ========== 投后分红记录（2026-12-03） ==========
 // holdings.dividendReceived 是累计数，页面只能显示一行合计；这里补「哪一笔、哪天、每股多少」。
 // 只读回显：发放动作在后台「投后分红」（data.js 已有 applyDividend），客户端不发起。
