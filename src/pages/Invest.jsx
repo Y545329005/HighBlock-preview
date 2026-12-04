@@ -57,11 +57,10 @@ export default function Invest({ navigate, isLoggedIn = true }) {
     <div className="hb-app">
       <div className="hb-page">
         <div className="hb-sticky">
+          {/* 2026-12-04：页头右侧「资产账户 ›」删除——资产已是底栏一级 Tab，
+              同一目的地不再留第二个入口（12-04 当天曾为补入口加过一次，本轮随四格底栏撤回）。 */}
           <div className="hb-invest-head">
             <h1 className="hb-display" style={{ margin: '8px 0 0' }}>{t('我的投资')}</h1>
-            <button type="button" className="hb-textact" onClick={() => navigate('#asset')}>
-              {t('资产账户')} ›
-            </button>
           </div>
         </div>
 

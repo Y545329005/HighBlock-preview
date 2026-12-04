@@ -1386,10 +1386,6 @@
 }
 
 /* 5 格形态（2026-12-03）：430 下每格 86px，2 字标签仍是一行；窄屏收一档字号。 */
-.hb-nav--full .hb-navitem {
-  font-size: var(--hb-text-2xs);
-}
-
 .hb-navitem svg {
   width: 22px;
   height: 22px;
@@ -1526,6 +1522,22 @@
   height: 6px;
   border-radius: 50%;
   background: var(--hb-gold);
+}
+
+/* 「我的」入口（2026-12-04 四格底栏）：我的不再占底栏一格，改为探索页头左上角头像。
+   32px 圆形品牌深蓝 + 白色人形，与右侧 32px 动作按钮同高；.hb-disc-head 是 flex-end，
+   靠 margin-right:auto 把自己推到左端（右侧动作保持原右对齐）。 */
+.hb-headbtn.hb-disc-me {
+  margin-right: auto;
+  border-radius: 999px;
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+
+.hb-headbtn.hb-disc-me:active {
+  background: var(--hb-action);
+  opacity: 0.85;
+  color: var(--hb-action-text);
 }
 
 /* ------------------------------ 数字资产账户 ------------------------------ */

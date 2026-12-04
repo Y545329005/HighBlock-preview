@@ -76,10 +76,18 @@ export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }
     setIsLoggedIn(true);
     setUser({ id: currentUserData.id, email: currentUserData.email || account, name: currentUserData.name });
     setToast(t("登录成功"));
-    // 游客从详情页触发的登录带回原页（#login?from=%23project%2Fp1）；
-    // 没有 from 时落探索页（原行为）。
+    // 登录后落点三档（2026-12-04 四格底栏）：
+    // ① 带 from（详情页 / 咨询页的登录墙）→ 回原页；
+    // ② 登录页是被门控顶替出来的（hash 仍停在被拦的那个页面，如 #asset / #funds / #profile）
+    //    → 回那一页。底栏四格里有三格要登录，不回原页就得让用户重新点一次 Tab；
+    // ③ 直接打开 #login 等认证页 → 落探索（原行为）。
     const m = String(window.location.hash).match(/[?&]from=([^&]+)/);
-    navigate(m ? decodeURIComponent(m[1]).replace(/^#/, '') : "projects");
+    const here = String(window.location.hash).replace(/^#/, '').split('?')[0];
+    const AUTH_PAGES = ['login', 'register', 'forgot-password', 'reset-password'];
+    const target = m
+      ? decodeURIComponent(m[1]).replace(/^#/, '')
+      : (here && !AUTH_PAGES.includes(here) ? here : 'projects');
+    navigate(target);
   };
 
   const validateForm = () => {

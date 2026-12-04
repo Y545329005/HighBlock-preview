@@ -3,7 +3,7 @@
 // 高度不一致会让整页内容上下跳一下（项目段原来少了 40px 高的搜索按钮）。
 //
 // 右上角动作：游客「立即咨询」胶囊；登录态不放动作（消息铃铛在「我的」）；embed 由调用方传右侧动作。
-// 搜索入口撤掉（2026-12-01 反馈）。页头不随滚动改样式：页签那条基线就是头的下沿。
+// 左上角：「我的」头像（2026-12-04 四格底栏）。搜索入口撤掉（2026-12-01 反馈）。页头不随滚动改样式：页签那条基线就是头的下沿。
 //
 // 2026-12-02 两处改：
 // 1. 项目数从 eyebrow 搬到标题右侧——同一事实在页内已出现两次（精选 / 更多）。
@@ -13,10 +13,10 @@
 // 3. 把自身高度写进 --hb-sticky-h，供吸顶的筛选条定位（top = 页头下沿）。
 //
 // 2026-12-04：服务切换整层撤除——数字资产是资产域里的托管账户，不是与「探索」平级的环境。
-// 页头左格不再放任何切换；登录态连动作行一起撤除，游客态保留咨询胶囊。
+// 同日四格底栏：「我的」不再占底栏一格，左格改为头像入口（见下方说明）。
 
 import { useEffect, useRef } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, UserRound } from 'lucide-react';
 import { HbTabs } from '../ui/components';
 import { useLang } from '../i18n';
 import { setDiscoverSegment } from '../shell/discover';
@@ -24,6 +24,10 @@ import { setDiscoverSegment } from '../shell/discover';
 // 探索页不再保留动作行——标题与内容整体上移 32px。
 // 游客态的「立即咨询」胶囊留在原位：它是游客唯一的转化入口，挪到「我的」等于把线索藏起来。
 // embed 的返回键仍由调用方通过 right 传入，占同一行的右侧。
+//
+// 2026-12-04（四格底栏）：左格重新启用，但不再是服务切换——「我的」从底栏一格降为
+// 探索页头左上角的头像按钮（Explore 是唯一入口页，探进来先看见账户）。
+// embed 传 showMe={false}：嵌入壳自带「我的」Tab，页头只保留宿主返回键。
 function GuestConsult() {
   const { t } = useLang();
   // 游客（2026-12-02）：直达留资页 #consult，不再绕登录。
@@ -36,7 +40,7 @@ function GuestConsult() {
     </div>
   );
 }
-export default function DiscoverHeader({ navigate, current, count, right, isLoggedIn = true }) {
+export default function DiscoverHeader({ navigate, current, count, right, isLoggedIn = true, showMe = true }) {
   const { t } = useLang();
   const headRef = useRef(null);
 
@@ -65,13 +69,22 @@ export default function DiscoverHeader({ navigate, current, count, right, isLogg
           浏览列表时「探索 + 72 個過往項目」不再提供任何信息，却长期占掉 100px。
           页签吸顶后，筛选条再吸在它下沿（-s 见 --hb-sticky-h）。 */}
       <div className="hb-disc-top">
-        {/* 登录态不渲染动作行：铃铛已在「我的」页右上角，页头因此整体上移 32px。
-            游客态保留咨询胶囊；embed 保留调用方传入的返回键。 */}
-        {right || !isLoggedIn ? (
-          <div className="hb-disc-head">
-            {right || <GuestConsult />}
-          </div>
-        ) : null}
+        {/* 动作行恒定存在：左侧「我的」头像（2026-12-04 四格底栏后我的不再占格），
+            右侧游客咨询胶囊 / embed 返回键。
+            游客态同样渲染头像——游客版「我的」是登录/注册入口页，不是禁用态。 */}
+        <div className="hb-disc-head">
+          {showMe ? (
+            <button
+              type="button"
+              className="hb-headbtn hb-disc-me"
+              onClick={() => navigate('#profile')}
+              aria-label={t('我的')}
+            >
+              <UserRound size={17} strokeWidth={1.9} aria-hidden="true" />
+            </button>
+          ) : null}
+          {right || (!isLoggedIn ? <GuestConsult /> : null)}
+        </div>
 
         <div className="hb-disc-title">
           <h1 className="hb-display" style={{ margin: '8px 0 12px' }}>{t('探索')}</h1>

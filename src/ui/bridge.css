@@ -460,3 +460,160 @@
   border-color: var(--hb-danger);
   color: #ffffff;
 }
+
+/* ============================================================================
+   资产页（2026-12-04 · 四格底栏，资产升为一级页）
+   ---------------------------------------------------------------------------
+   本页从「我的」两行入口升为底栏一格，第一次成为落地页。只换表面、不改布局：
+   asset-* 定制块仍读旧的 --shadow-md / --radius-lg / --primary-light，
+   这里换到新语言（发丝线、锐角、无阴影）。恒等式与金刚区排序一律不动。
+   ========================================================================== */
+
+/* 页头标题：一级页用 display 档，17px（bridge 的默认 page-header h1）会读成子页。
+   注意：.hb-app 就挂在页面根节点上，`:is(.hb-app) .asset-overview-page` 这种后代写法
+   匹配不到自己（根节点是同一个元素），标题必须写成复合选择器。 */
+:is(.hb-app, .hb-gate).asset-overview-page .page-header h1 {
+  font-size: var(--hb-display-sm);
+  letter-spacing: var(--hb-tracking-display);
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+/* 吸顶页头的上留白：一级页没有返回键，标题是页面入口，8px（bridge 默认）贴顶太紧，
+   与新基座 .hb-page 的 18px 边距对齐 */
+:is(.hb-app, .hb-gate).asset-overview-page .subpage-sticky,
+:is(.hb-app, .hb-gate).funds-page .subpage-sticky {
+  padding-top: var(--hb-s4);
+}
+
+/* 总资产卡：浅蓝底保留（它是聚合层，不是普通卡片），圆角与内距落到新刻度 */
+:is(.hb-app, .hb-gate) .asset-hero-card {
+  border-radius: var(--hb-r2);
+  padding: var(--hb-s4);
+  margin-bottom: var(--hb-s3);
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-value {
+  letter-spacing: var(--hb-tracking-display);
+}
+
+/* 金刚区与换汇行：旧的阴影卡 → 白底 + 发丝线（新语言不用投影分层） */
+:is(.hb-app, .hb-gate) .asset-actions,
+:is(.hb-app, .hb-gate) .asset-service-row {
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r2);
+  background: var(--hb-bg);
+  box-shadow: none;
+}
+
+:is(.hb-app, .hb-gate) .asset-action {
+  color: var(--hb-muted);
+  font-size: var(--hb-text-base);
+}
+
+:is(.hb-app, .hb-gate) .asset-action-icon {
+  border-radius: var(--hb-r3);
+  background: var(--hb-panel);
+  color: var(--hb-text);
+}
+
+:is(.hb-app, .hb-gate) .asset-action:active .asset-action-icon {
+  background: var(--hb-line);
+}
+
+:is(.hb-app, .hb-gate) .asset-service-row {
+  color: var(--hb-text);
+}
+
+:is(.hb-app, .hb-gate) .asset-service-note {
+  color: var(--hb-muted);
+}
+
+/* 持仓表：列头与行线的旧 tertiary / border-light 换到 hb 灰阶 */
+:is(.hb-app, .hb-gate) .asset-hold-colhead {
+  color: var(--hb-muted);
+}
+
+:is(.hb-app, .hb-gate) .asset-hold-row {
+  border-bottom-color: var(--hb-line);
+}
+
+:is(.hb-app, .hb-gate) .asset-hold-name {
+  font-size: var(--hb-text-lg);
+  font-weight: 600;
+}
+
+:is(.hb-app, .hb-gate) .asset-hold-shares,
+:is(.hb-app, .hb-gate) .asset-hold-pct {
+  color: var(--hb-muted);
+}
+
+/* 折合说明类小字（现金构成 / 托管方） */
+:is(.hb-app, .hb-gate) .asset-cash-split,
+:is(.hb-app, .hb-gate) .asset-custody-by {
+  color: var(--hb-muted);
+}
+
+:is(.hb-app, .hb-gate) .asset-cash-split-k,
+:is(.hb-app, .hb-gate) .asset-custody-k {
+  color: var(--hb-muted);
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-label,
+:is(.hb-app, .hb-gate) .asset-hero-part-k {
+  color: var(--hb-muted);
+}
+
+/* ============================================================================
+   基金页（2026-12-04 · 四格底栏，基金升为一级页）
+   规则同上：桥接只换表面（白底 + 发丝线 + 锐角），卡片的三带结构不动。
+   ========================================================================== */
+
+:is(.hb-app, .hb-gate).funds-page .page-header h1 {
+  font-size: var(--hb-display-sm);
+  letter-spacing: var(--hb-tracking-display);
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+:is(.hb-app, .hb-gate) .p-funds-card {
+  background: var(--hb-bg);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r2);
+  box-shadow: none;
+  padding: var(--hb-s4);
+  margin-bottom: var(--hb-s2);
+}
+
+/* 按压态只留透明度，不再有投影与位移（新语言无浮层感） */
+:is(.hb-app, .hb-gate) .p-funds-card:active {
+  transform: none;
+  box-shadow: none;
+  background: var(--hb-panel);
+}
+
+:is(.hb-app, .hb-gate) .p-funds-card-name {
+  font-size: var(--hb-text-2xl);
+  font-weight: 700;
+}
+
+:is(.hb-app, .hb-gate) .p-funds-card-source.external,
+:is(.hb-app, .hb-gate) .p-funds-card-return-label,
+:is(.hb-app, .hb-gate) .p-funds-card-risk,
+:is(.hb-app, .hb-gate) .p-funds-card-fact-k {
+  color: var(--hb-muted);
+}
+
+:is(.hb-app, .hb-gate) .p-funds-card-facts,
+:is(.hb-app, .hb-gate) .p-funds-card-fact + .p-funds-card-fact {
+  border-color: var(--hb-line);
+}
+
+:is(.hb-app, .hb-gate) .p-funds-card-held {
+  background: var(--hb-panel);
+  color: var(--hb-text);
+}
+
+:is(.hb-app, .hb-gate) .p-funds-footnote {
+  color: var(--hb-muted);
+}

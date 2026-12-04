@@ -142,6 +142,7 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
             ) : undefined
           }
           isLoggedIn={isLoggedIn}
+          showMe={!embed}
         />
 
         <div className="hb-body">

@@ -1,6 +1,9 @@
 import { ChevronRight } from 'lucide-react';
 import { funds, getPiStatusForUser, PI_STATUS, currentUser, getHoldings, fundMonthsLabel } from '../mock/data';
 import { useLang } from '../i18n';
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
 
 // 基金列表（2026-10-28 决策卡改版 · 对抗性审查后定稿）
 // 1) 首期只有 4 只产品、4 种类型 —— 来源页签把列表切成 2/2，类型 chips 更是每种只剩 1 只，
@@ -37,7 +40,7 @@ export default function Funds({ navigate }) {
   const heldFundIds = new Set(getHoldings().map(h => h.fundId));
 
   return (
-    <div className="page funds-page">
+    <div className="page funds-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header p-funds-head">
           <h1>{t('基金')}</h1>

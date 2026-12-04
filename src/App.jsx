@@ -19,25 +19,6 @@ import './ui/chrome.css';
 import { renderAppPage, PAGE_PREFETCH } from './shell/router';
 import { useEdgeBackGesture } from './ui/edgeBack';
 
-// 底部导航形态（2026-12-03）：compact = 对外 3 Tab；full = 内部演示 5 Tab。
-// URL 优先（?variant=full / ?variant=compact），其次记住上次选择；非法值一律 compact。
-// 5 Tab 的存在意义：基金 / 资产在 3 Tab 壳里没有入口，只能深链——演示与走查必须从导航走得到。
-const NAV_VARIANT_KEY = 'hbtc-nav-variant';
-function readNavVariant() {
-  try {
-    const url = new URL(window.location.href);
-    const q = url.searchParams.get('variant');
-    if (q === 'full' || q === 'compact') {
-      if (q === 'full') localStorage.setItem(NAV_VARIANT_KEY, 'full');
-      else localStorage.removeItem(NAV_VARIANT_KEY);
-      return q;
-    }
-    return localStorage.getItem(NAV_VARIANT_KEY) === 'full' ? 'full' : 'compact';
-  } catch (e) {
-    return 'compact';
-  }
-}
-
 // 后台页面按需加载（2026-09-24 audit P2：后台 25 页拆出主包，首屏不下载后台代码）
 // AdminLogin 保持静态引入：它是登录门（未登录首帧即渲染，不能等 chunk）
 // 2026-10-16 首期裁剪：资金/交易/申购/投后 11 个后台页 lazy 与渲染分支摘除（文件保留）
@@ -114,8 +95,6 @@ export default function App() {
     return h;
   });
   const [toast, setToast] = useState(null);
-  // 导航形态只读一次，切换靠 URL 参数 + 刷新（不随 hash 导航变化）
-  const [navVariant] = useState(readNavVariant);
   const [currentUser, setCurrentUser] = useState(testAccounts.approved);
   // ?reset= 触发后需要强制刷新页面树，ProjectDetail 等组件直接读 data.js 数组，mutate 后不会自动 re-render
   const [dataRefresh, setDataRefresh] = useState(0);
@@ -518,7 +497,7 @@ export default function App() {
           </Suspense>
         </ErrorBoundary>
       </div>
-      {showBottomNav && <BottomNav current={hash.path} onNavigate={navigate} variant={navVariant} />}
+      {showBottomNav && <BottomNav current={hash.path} onNavigate={navigate} />}
       {toast && <div className="toast toast-success hb-toast">{toast}</div>}
       {/* 条款更新重同意闸门（2026-09-15 · 对齐公司实践：版本升级后登录弹窗，重新勾选后方可继续） */}
       {isLoggedIn && termsState.agreedVersion !== termsState.currentVersion && (

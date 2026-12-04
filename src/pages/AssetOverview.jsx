@@ -8,6 +8,9 @@ import {
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
 import { isFeatureLocked } from '../mock/features';
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
 
 // 资产总览（2026-10-28 结构重做 + 标注反馈）
 // 定位：只读聚合层——只回答「我有多少钱 / 钱在哪 / 赚了多少 / 要做什么」，自己不发起交易。
@@ -60,6 +63,11 @@ import { isFeatureLocked } from '../mock/features';
 //      「我的交易」→「基金交易」（v3 后委托域独立，旧名语义漂移）、
 //      「资金明细」→「资金流水」（与「结单」分工：逐笔进出 vs 定期汇总）；
 //   ㉔ 明细卡恢复全员简单态：card-header「基金持仓」无条件常驻，委托面板及配套样式删除。
+//
+// 2026-12-04（四格底栏）：资产从「我的」两行入口升为一级 Tab，本页第一次成为落地页。
+//   ㉕ 只换皮、不重排：根节点套 .hb-app + 引 tokens/kit/bridge，asset-* 定制块的表面
+//      （阴影/圆角/浅底）在 bridge.css 末尾补规则；恒等式、金刚区排序、持仓行结构一律不动。
+//   ㉖ 页头标题放大到 display 档——它是与探索 / 投资同级的一级页，17px 会读成子页。
 
 const money = (currency, value) => {
   const symbol = CURRENCY_META[String(currency || '').toUpperCase()]?.symbol || '';
@@ -114,7 +122,7 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   ].filter(part => part.key !== '冻结中' || part.value > 0);
 
   return (
-    <div className="page asset-overview-page">
+    <div className="page asset-overview-page hb-app">
       {embed ? (
         <div className="market-sticky">
           <div className="market-header">
@@ -127,7 +135,7 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
           </div>
         </div>
       ) : (
-        <div className="subpage-sticky">
+        <div className="subpage-sticky asset-head">
           <div className="page-header">
             <h1>{t('资产')}</h1>
           </div>

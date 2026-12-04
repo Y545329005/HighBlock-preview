@@ -100,6 +100,7 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
             ) : undefined
           }
           isLoggedIn={isLoggedIn}
+          showMe={!embed}
         />
 
         <div className="hb-body">
