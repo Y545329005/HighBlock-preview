@@ -3690,4 +3690,6 @@ export const en = {
   '数币总额（折合 HKD）': 'Crypto total (HKD)',
   '数字资产托管尚未开放': 'Digital asset custody is not yet available',
   '数字资产托管尚未开通': 'Digital asset custody not yet activated',
+  '估算': 'Estimate',
+  '估算到账': 'Estimated proceeds',
 };

@@ -1560,3 +1560,13 @@
 
 /* 持仓行次行：日期不拆行（英文 "Valued 2026-07-29" 曾在 320 断成 2026-07-/29） */
 .hb-phold-note > span:first-child { word-break: keep-all; }
+
+/* 换汇（2026-12-06 新基座换皮）：卖出金额是这一页的主角，输入框放大到金融场景的视觉重量；
+   hb-field 默认 15px 在「卖出金额」这里像普通文本框，读不出这是钱。 */
+.exchange-amount input {
+  min-height: 58px;
+  font-size: var(--hb-display-sm);
+  font-weight: 700;
+  letter-spacing: var(--hb-tracking-display);
+  font-variant-numeric: tabular-nums;
+}
