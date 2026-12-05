@@ -100,6 +100,25 @@ export function buildServiceFeed(t, lang) {
     });
   });
 
+  // 6) 投后简报：有项目持仓时按最新估值日出简报
+  const projectRows = getProjectPortfolio().rows;
+  if (projectRows.length) {
+    const latest = projectRows
+      .map((h) => String(h.lastUpdated || '').slice(0, 10))
+      .filter(Boolean)
+      .sort()
+      .pop();
+    done.push({
+      id: 'briefing',
+      kind: 'report',
+      date: latest || todayStr,
+      title: t('投后简报已更新'),
+      detail: t('持仓、收益来源与本期事件'),
+      tone: 'gold',
+      link: '#briefing',
+    });
+  }
+
   done.sort((a, b) => b.date.localeCompare(a.date));
 
   return {
