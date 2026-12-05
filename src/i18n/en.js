@@ -3643,6 +3643,8 @@ export const en = {
   '年可达成': 'years to reach',
   // ---- Payment plan (2026-12-05) ----
   '缴款计划': 'Payment plan',
+  '锁定期内': 'Locked',
+  '融资服务即将开放，敬请期待。': 'Financing services are coming soon.',
   '待缴款': 'Payment due',
   '已缴款': 'Paid',
   '待缴与已缴记录': 'Pending and paid',

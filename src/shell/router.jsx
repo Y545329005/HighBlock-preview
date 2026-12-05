@@ -382,8 +382,11 @@ function renderAppPageInner(path, param, ctx) {
       return <WealthOverview goBack={goBack} />;
     case 'cashflow':
       return <ManageCalendar view="cash" from="asset" goBack={goBack} />;
+    // 质押额度（2026-12-05）：形态属第 8 类证券保证金融资，1/4/9 不含 → 锁态。
     case 'pledge':
-      return <Pledge goBack={goBack} />;
+      return isFeatureLocked('pledge')
+        ? <ComingSoon feature="pledge" onBack={() => goBack('#asset')} />
+        : <Pledge goBack={goBack} />;
     case 'subscription-doc':
       return <SubscriptionDoc id={param} goBack={goBack} />;
     // 帮助中心（2026-12-03）：高频自助答案；答不了再去在线客服

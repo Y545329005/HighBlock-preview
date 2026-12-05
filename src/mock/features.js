@@ -54,6 +54,22 @@ export const FEATURES = {
     title: '路演回放',
     note: '路演回放即将开放，敬请期待。',
   },
+  // 全景财富（2026-12-05 下线）：外部自报资产要客户把房产、保险、外部存款告诉平台，
+  // 人性上无人愿意维护；没有外部数据源，「全景」就只剩平台资产——与资产页、组合诊断重复。
+  // 整页隐藏，流动性阶梯并入资产页；数据层 externalAssets 保留，接真实外部账户时再开。
+  wealth: {
+    state: FEATURE_STATE.HIDDEN,
+    title: '全景财富',
+    note: '',
+    appPaths: ['wealth-overview'],
+  },
+  // 质押额度（2026-12-05 锁态）：形态属 SFC 第 8 类「证券保证金融资」，
+  // 1/4/9 类不含。页面与数据保留，等牌照或持牌合作方确定后再开。
+  pledge: {
+    state: FEATURE_STATE.LOCKED,
+    title: '质押额度',
+    note: '融资服务即将开放，敬请期待。',
+  },
 };
 
 export function featureState(key) {

@@ -230,6 +230,21 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         )}
       </div>
 
+      {/* 流动性阶梯（2026-12-05）：从下线的「全景财富」搬来的一行。
+          客户关心的是「多久能拿到钱」，不需要一个页面。
+          口径：立即可用 = 可用现金；30 天内 = 冻结 + 基金市值；锁定期内 = 项目持仓。 */}
+      <div className="asset-ladder">
+        {[
+          { k: '立即可用', v: Math.max(0, p.availableHKD - inFlightHKD) },
+          { k: '30 天内', v: p.frozenHKD + p.marketValueHKD },
+          { k: '锁定期内', v: projectPf.value },
+        ].map((x) => (
+          <div className="asset-ladder-cell" key={x.k}>
+            <span className="asset-ladder-k">{t(x.k)}</span>
+            <b className="asset-ladder-v">{hidden ? mask + mask : formatExactAmount(x.v)}</b>
+          </div>
+        ))}
+      </div>
       {/* 操作（金刚区，2026-11-16 v3 + 同日文案/排序定版）：4 列、上限 8 格，超出先讨论准入。
           域分行体系：行1 = 现金域（入金/出金/资金流水/银行卡），行2 = 域入口 + 全账户凭证压轴
           （基金交易/委托账户/数字资产/结单）。命名构词归一：现金动作、域名词、记录凭证。
@@ -295,19 +310,21 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         <span className="asset-service-note">{formatExactAmount(projectPf.value)} ›</span>
       </button>
 
-      {/* 资产域三屏（2026-12-05）：全景财富 / 资金日历 / 质押额度。
-          挂在换汇行之上，与「即将上线」的服务分开——这三项是现在就能点开的。 */}
-      <button type="button" className="asset-service-row" onClick={() => navigate('#wealth-overview')}>
-        <span>{t('全景财富')}</span>
-        <span className="asset-service-note">{t('外部资产与流动性')} ›</span>
-      </button>
+      {/* 资产域（2026-12-05）：日历 / 质押。全景财富已下线（features.wealth），
+          外部自报资产与平台资产重复，流动性阶梯改在 hero 下一行。 */}
       <button type="button" className="asset-service-row" onClick={() => navigate('#calendar/cash/asset')}>
         <span>{t('日历')}</span>
         <span className="asset-service-note">{t('事项与现金流')} ›</span>
       </button>
-      <button type="button" className="asset-service-row" onClick={() => navigate('#pledge')}>
+      <button
+        type="button"
+        className="asset-service-row"
+        onClick={() => navigate(isFeatureLocked('pledge') ? '#coming-soon/pledge' : '#pledge')}
+      >
         <span>{t('质押额度')}</span>
-        <span className="asset-service-note">{t('持仓可借')} ›</span>
+        <span className="asset-service-note">
+          {isFeatureLocked('pledge') ? t('即将上线') : t('持仓可借')} ›
+        </span>
       </button>
 
       {/* 换汇（2026-12-04）：11-02 口径暂停，入口保留为锁态——功能消失比「即将上线」更难解释 */}

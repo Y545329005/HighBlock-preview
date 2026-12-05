@@ -617,3 +617,44 @@
 :is(.hb-app, .hb-gate) .p-funds-footnote {
   color: var(--hb-muted);
 }
+
+/* 资产页流动性阶梯（2026-12-05）：从下线的「全景财富」搬来的一行 */
+:is(.hb-app, .hb-gate) .asset-ladder {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin-top: var(--hb-s3);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: var(--hb-line);
+  overflow: hidden;
+}
+:is(.hb-app, .hb-gate) .asset-ladder-cell {
+  background: var(--hb-bg);
+  padding: var(--hb-s3) var(--hb-s2);
+  text-align: center;
+}
+:is(.hb-app, .hb-gate) .asset-ladder-k {
+  display: block;
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-muted);
+}
+:is(.hb-app, .hb-gate) .asset-ladder-v {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--hb-text);
+}
+@media (max-width: 360px) {
+  :is(.hb-app, .hb-gate) .asset-ladder { grid-template-columns: 1fr; }
+  :is(.hb-app, .hb-gate) .asset-ladder-cell {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    text-align: left;
+    padding: 10px 12px;
+  }
+  :is(.hb-app, .hb-gate) .asset-ladder-v { margin-top: 0; }
+}
