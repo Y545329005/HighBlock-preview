@@ -504,7 +504,7 @@ export default function AdminConfig({ admin }) {
             <div className="admin-config-account-title">收款账户（港币入金）</div>
             <div className="form-row">
               {accountField('deposit', '银行', 'bank', '如：星展银行（香港）')}
-              {accountField('deposit', '户名', 'accountName', '如：HKBTC Limited')}
+              {accountField('deposit', '户名', 'accountName', '如：HighBlock Securities Limited')}
             </div>
             <div className="form-row">
               {accountField('deposit', '账号', 'accountNo', '如：004-123456-789')}
@@ -557,7 +557,7 @@ export default function AdminConfig({ admin }) {
             <div className="admin-config-account-title">打款账户（港币出金）</div>
             <div className="form-row">
               {accountField('withdraw', '银行', 'bank', '如：星展银行（香港）')}
-              {accountField('withdraw', '户名', 'accountName', '如：HKBTC Limited')}
+              {accountField('withdraw', '户名', 'accountName', '如：HighBlock Securities Limited')}
             </div>
             <div className="form-row">
               {accountField('withdraw', '账号', 'accountNo', '如：004-123456-789')}
@@ -707,8 +707,8 @@ export default function AdminConfig({ admin }) {
           <>
             <div className="form-row">
               <div className="form-group">
-                <label className="form-label">平台简称</label>
-                <input className="form-input" value={brand.nameZh} placeholder="如：HighBlock" onChange={e => setBrand({ ...brand, nameZh: e.target.value })} />
+                <label className="form-label">应用名称（合规锁定）</label>
+                <input className="form-input" value={brand.nameZh} readOnly title="App 名称须与持牌主体一致；改名须走合规流程 + 数据迁移" />
               </div>
               <div className="form-group">
                 <label className="form-label">公司全称</label>
@@ -740,13 +740,9 @@ export default function AdminConfig({ admin }) {
                 <label className="form-label">应用版本号</label>
                 <input className="form-input" value={brand.appVersion} placeholder="如：2.0.0（与应用市场注册版本一致）" onChange={e => setBrand({ ...brand, appVersion: e.target.value })} />
               </div>
-              <div className="form-group">
-                <label className="form-label">协议主体简称</label>
-                <input className="form-input" value={brand.entityShort || ''} placeholder="如：HighBlock" onChange={e => setBrand({ ...brand, entityShort: e.target.value })} />
-              </div>
             </div>
             {brandErr && <p className="form-error">{brandErr}</p>}
-            <div className="admin-form-hint">{'品牌名展示于「关于」页与登录页；协议主体简称单独维护，供法务签署文本 {{BRAND}} 占位插值（品牌改名不改变签署主体）。牌照类型/编号同时注入法务协议文本与基金名，改这里即全端生效。版本号须与应用市场注册版本一致。'}</div>
+            <div className="admin-form-hint">{'应用名称属合规常量（须与持牌主体一致），此处只读；改名须走合规流程 + 数据迁移。名称用于登录页/关于页/单据抬头与法务签署文本 {{BRAND}} 插值。牌照类型/编号同时注入法务协议文本与基金名，改这里即全端生效。版本号须与应用市场注册版本一致。'}</div>
           </>
         );
       case 'terms':

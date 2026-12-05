@@ -23,7 +23,7 @@ const T = {
   minimum: '资料来源',
   cta: '登录后查看档案',
   ctaEnquire: '登录后咨询',
-  why: '为什么选择 HKBTC',
+  why: '为什么选择 HighBlock',
   why1: '持牌营运',
   why1d: '持有香港证监会第 1、4、9 类牌照',
   why2: '持续扩充的研究覆盖',
@@ -148,7 +148,7 @@ export default function InvestGuest({ navigate }) {
   return (
     <div className="ig hb-app">
       <div className="ig-top">
-        <span className="ig-brand">HKBTC</span>
+        <span className="ig-brand">HighBlock</span>
         <button type="button" onClick={() => navigate('#login')}>{t(T.signin)}</button>
       </div>
 

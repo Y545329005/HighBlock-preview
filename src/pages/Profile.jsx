@@ -53,7 +53,7 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
               <User size={26} strokeWidth={1.6} />
             </div>
             <div className="hb-profile-id">
-              <h1 className="hb-profile-email">{t('欢迎使用 HKBTC')}</h1>
+              <h1 className="hb-profile-email">{t('欢迎使用 HighBlock')}</h1>
               <p className="hb-guest-sub">{t('开启专属投研与咨询')}</p>
             </div>
           </header>
@@ -66,10 +66,10 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
           <HbList plain>
             <HbRow
               icon={<Info size={16} aria-hidden="true" />}
-              label={t('关于 HKBTC')}
+              label={t('关于 HighBlock')}
               chevron
               onClick={() => navigate('#about')}
-              ariaLabel={t('关于 HKBTC')}
+              ariaLabel={t('关于 HighBlock')}
             />
             <HbRow
               icon={<Settings size={16} aria-hidden="true" />}

@@ -2996,7 +2996,7 @@ export const en = {
   '我已阅读、理解并同意上述内容': 'I have read, understood and agreed to the above',
   '我已阅读、理解并同意上述内容及以下文件：': 'I have read, understood and agreed to the above and to the following documents: ',
   '确认并进入': 'Confirm and enter',
-  // Brand rename (2026-12-02): page brand HKBTC, securities services entity HighBlock Securities Limited
+  // Brand name (2026-12-05 revert): page brand HighBlock, securities services entity HighBlock Securities Limited
   '证券服务由 HighBlock Securities Limited 提供': 'Securities services provided by HighBlock Securities Limited',
   // Minimal auth pages (2026-12-02): brand row + functional title + referral attribution
   '建立您的账户': 'Create your account',
@@ -3020,9 +3020,9 @@ export const en = {
   'HIGHBLOCK 用户协议': 'HIGHBLOCK User Agreement',
   '请先阅读并同意 HIGHBLOCK 用户协议': 'Please read and agree to the HIGHBLOCK User Agreement',
   // Guest profile (2026-12-02)
-  '欢迎使用 HKBTC': 'Welcome to HKBTC',
+  '欢迎使用 HighBlock': 'Welcome to HighBlock',
   '登录后查看认证进度、账户与服务': 'Sign in to view your verification, accounts and services',
-  '关于 HKBTC': 'About HKBTC',
+  '关于 HighBlock': 'About HighBlock',
   '联系客户服务': 'Contact client services',
   '版本资讯': 'Version',
   // Guest invest page (2026-12-02)
@@ -3043,7 +3043,7 @@ export const en = {
   '投资全球头部企业': 'Invest in\nthe world’s\nleading companies',
   '档案、融资历程与交易结构只向已认证的专业投资者开放；平台不透过线上渠道募集或销售任何产品。': 'Dossiers, funding history and deal structures are open to verified professional investors only. We do not offer or distribute any product through online channels.',
   '登录后查看档案': 'Sign in to view dossiers',
-  '为什么选择 HKBTC': 'Why HKBTC',
+  '为什么选择 HighBlock': 'Why HighBlock',
   '持牌营运': 'Licensed operator',
   '持有香港证监会第 1、4、9 类牌照': 'Holds SFC Type 1, 4 and 9 licences',
   '持续扩充的研究覆盖': 'Growing research coverage',

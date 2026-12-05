@@ -6223,14 +6223,14 @@ export const agreements = [
   //   注册编号 / 注册地址 / 董事名单仍未提供，暂不写入。
   {
     id: 'company-profile',
-    version: 'v1.1',          // 2026-12-02：品牌声明句式（HKBTC 为母公司品牌）+ 虚拟资产服务限围句
-    effectiveAt: '2026-12-02',
+    version: 'v1.2',          // 2026-12-05：删「HKBTC 为母公司注册之品牌」句（APP 名称回退 HighBlock；合规裁定名称须与持牌主体一致）
+    effectiveAt: '2026-12-05',
     title: AG('公司简介', '公司簡介', 'Company Profile'),
     sections: [
       { h: AG('一、公司概况', '一、公司概況', '1. Overview'), p: AG(
-        'HKBTC 为母公司注册之品牌，证券服务供应主体为 HighBlock Securities Limited（「本公司」），为根据香港《公司条例》注册成立的有限公司，持有香港证券及期货事务监察委员会第 1、4、9 类牌照（中央编号 BWW124）。本平台现阶段面向专业投资者提供私募市场资讯、项目研究及路演活动等服务。平台所载资料仅供一般参考，不构成投资建议、要约或招揽。任何投资机会及相关安排（如有）均以适用的正式文件为准。本 APP 目前不提供虚拟资产买卖、托管或交易服务。本公司提供的受规管活动，以上述牌照范围为限。',
-        'HKBTC 為母公司註冊之品牌，證券服務供應主體為 HighBlock Securities Limited（「本公司」），為根據香港《公司條例》註冊成立的有限公司，持有香港證券及期貨事務監察委員會第 1、4、9 類牌照（中央編號 BWW124）。本平台現階段面向專業投資者提供私募市場資訊、項目研究及路演活動等服務。平台所載資料僅供一般參考，不構成投資建議、要約或招攬。任何投資機會及相關安排（如有）均以適用的正式文件為準。本 APP 目前不提供虛擬資產買賣、託管或交易服務。本公司提供的受規管活動，以上述牌照範圍為限。',
-        'HKBTC is a brand registered by the parent company. Securities services are provided by HighBlock Securities Limited (the "Company"), a limited company incorporated in Hong Kong under the Companies Ordinance, holding SFC Type 1, 4 and 9 licences (Central Entity No. BWW124). At this stage, the platform provides private market information, deal research and roadshow events to professional investors. Information contained on the platform is for general reference only and does not constitute investment advice, an offer or solicitation. Any investment opportunities and related arrangements (if any) are subject to the applicable formal documents. This App does not currently provide virtual asset dealing, custody or trading services. The regulated activities undertaken by the Company are limited to the licence scope stated above.'
+        '证券服务供应主体为 HighBlock Securities Limited（「本公司」），为根据香港《公司条例》注册成立的有限公司，持有香港证券及期货事务监察委员会第 1、4、9 类牌照（中央编号 BWW124）。本平台现阶段面向专业投资者提供私募市场资讯、项目研究及路演活动等服务。平台所载资料仅供一般参考，不构成投资建议、要约或招揽。任何投资机会及相关安排（如有）均以适用的正式文件为准。本 APP 目前不提供虚拟资产买卖、托管或交易服务。本公司提供的受规管活动，以上述牌照范围为限。',
+        '證券服務供應主體為 HighBlock Securities Limited（「本公司」），為根據香港《公司條例》註冊成立的有限公司，持有香港證券及期貨事務監察委員會第 1、4、9 類牌照（中央編號 BWW124）。本平台現階段面向專業投資者提供私募市場資訊、項目研究及路演活動等服務。平台所載資料僅供一般參考，不構成投資建議、要約或招攬。任何投資機會及相關安排（如有）均以適用的正式文件為準。本 APP 目前不提供虛擬資產買賣、託管或交易服務。本公司提供的受規管活動，以上述牌照範圍為限。',
+        'Securities services are provided by HighBlock Securities Limited (the "Company"), a limited company incorporated in Hong Kong under the Companies Ordinance, holding SFC Type 1, 4 and 9 licences (Central Entity No. BWW124). At this stage, the platform provides private market information, deal research and roadshow events to professional investors. Information contained on the platform is for general reference only and does not constitute investment advice, an offer or solicitation. Any investment opportunities and related arrangements (if any) are subject to the applicable formal documents. This App does not currently provide virtual asset dealing, custody or trading services. The regulated activities undertaken by the Company are limited to the licence scope stated above.'
       ) },
       { h: AG('二、监管资料', '二、監管資料', '2. Regulatory Status'), p: AG(
         '本公司获发牌照日期为 2026 年 8 月 31 日（首次发牌日期为 2026 年 8 月 5 日）。按牌照条件，第 4 类（就证券提供意见）及第 9 类（提供资产管理）受规管活动仅可向专业投资者提供服务。有关牌照资料、状态及条件，请以香港证券及期货事务监察委员会持牌人及注册机构公众纪录册为准。',
@@ -6246,14 +6246,14 @@ export const agreements = [
   },
   {
     id: 'license-info',
-    version: 'v1.1',          // 2026-12-02：品牌声明句式（HKBTC 为母公司品牌）+ 虚拟资产服务限围句
-    effectiveAt: '2026-12-02',
+    version: 'v1.2',          // 2026-12-05：删「HKBTC 为母公司注册之品牌」句（APP 名称回退 HighBlock；合规裁定名称须与持牌主体一致）
+    effectiveAt: '2026-12-05',
     title: AG('牌照及监管信息', '牌照及監管信息', 'Licence & Regulatory Information'),
     sections: [
       { h: AG('一、监管牌照', '一、監管牌照', '1. Licence'), p: AG(
-        'HKBTC 为母公司注册之品牌，证券服务供应主体为 HighBlock Securities Limited（「本公司」），为香港证券及期货事务监察委员会持牌法团，中央编号（CE No.）与平台展示的牌照编号（SFC NO）同为 BWW124。发牌日期为 2026 年 8 月 31 日，首次发牌日期为 2026 年 8 月 5 日。持牌信息可于香港证监会持牌人及注册机构登记册（apps.sfc.hk）公开核实。本 APP 目前不提供虚拟资产买卖、托管或交易服务。本公司提供的受规管活动，以上述牌照范围为限。',
-        'HKBTC 為母公司註冊之品牌，證券服務供應主體為 HighBlock Securities Limited（「本公司」），為香港證券及期貨事務監察委員會持牌法團，中央編號（CE No.）與平台展示的牌照編號（SFC NO）同為 BWW124。發牌日期為 2026 年 8 月 31 日，首次發牌日期為 2026 年 8 月 5 日。持牌信息可於香港證監會持牌人及註冊機構登記冊（apps.sfc.hk）公開核實。本 APP 目前不提供虛擬資產買賣、託管或交易服務。本公司提供的受規管活動，以上述牌照範圍為限。',
-        'HKBTC is a brand registered by the parent company. Securities services are provided by HighBlock Securities Limited (the "Company"), a licensed corporation with the Securities and Futures Commission of Hong Kong. The Central Entity Number (CE No.) and the licence number shown on the platform (SFC NO) are both BWW124. The licence was issued on 31 August 2026 and first granted on 5 August 2026. Licence status is publicly verifiable via the SFC Register of Licensed Persons and Registered Institutions (apps.sfc.hk). This App does not currently provide virtual asset dealing, custody or trading services. The regulated activities undertaken by the Company are limited to the licence scope stated above.'
+        '证券服务供应主体为 HighBlock Securities Limited（「本公司」），为香港证券及期货事务监察委员会持牌法团，中央编号（CE No.）与平台展示的牌照编号（SFC NO）同为 BWW124。发牌日期为 2026 年 8 月 31 日，首次发牌日期为 2026 年 8 月 5 日。持牌信息可于香港证监会持牌人及注册机构登记册（apps.sfc.hk）公开核实。本 APP 目前不提供虚拟资产买卖、托管或交易服务。本公司提供的受规管活动，以上述牌照范围为限。',
+        '證券服務供應主體為 HighBlock Securities Limited（「本公司」），為香港證券及期貨事務監察委員會持牌法團，中央編號（CE No.）與平台展示的牌照編號（SFC NO）同為 BWW124。發牌日期為 2026 年 8 月 31 日，首次發牌日期為 2026 年 8 月 5 日。持牌信息可於香港證監會持牌人及註冊機構登記冊（apps.sfc.hk）公開核實。本 APP 目前不提供虛擬資產買賣、託管或交易服務。本公司提供的受規管活動，以上述牌照範圍為限。',
+        'Securities services are provided by HighBlock Securities Limited (the "Company"), a licensed corporation with the Securities and Futures Commission of Hong Kong. The Central Entity Number (CE No.) and the licence number shown on the platform (SFC NO) are both BWW124. The licence was issued on 31 August 2026 and first granted on 5 August 2026. Licence status is publicly verifiable via the SFC Register of Licensed Persons and Registered Institutions (apps.sfc.hk). This App does not currently provide virtual asset dealing, custody or trading services. The regulated activities undertaken by the Company are limited to the licence scope stated above.'
       ) },
       { h: AG('二、受监管活动', '二、受監管活動', '2. Regulated Activities'), p: AG(
         '第 1 类：证券交易；第 4 类：就证券提供意见；第 9 类：提供资产管理。按牌照条件，第 4 类及第 9 类受规管活动仅可向专业投资者提供服务；「专业投资者」的定义见《证券及期货条例》及其附属法例。',
@@ -6517,9 +6517,8 @@ export function withdrawFunds({ currency, amount, method }) {
 
 // ========== 平台品牌信息（后台系统配置页可维护；About 页/登录页消费，2026-08-14 配置页清单化时纳入） ==========
 export const platformBrand = {
-  nameZh: 'HKBTC',                  // 对外品牌名（登录页品牌区 / About 品牌卡主名；2026-12-02 RO 确认由 HighBlock 改名）
+  nameZh: 'HighBlock',              // 对外品牌名（登录页品牌区 / About 品牌卡主名；2026-12-05 合规裁定：名称须与持牌主体一致，撤销 12-02 HKBTC 改名；后台只读）
   nameFullZh: 'HighBlock Securities Limited', // 全称（About 版权 / 上架·持牌主体）
-  entityShort: 'HighBlock',         // 协议主体简称（{{BRAND}} 插值；法务签署文本保持持牌主体简称，不随平台品牌改名）
   nameEn: 'HighBlock Securities Limited',
   licenseNo: 'BWW124',              // 牌照编号（SFC NO；2026-10-22 RO 整改：不用 CE No. 措辞）
   licenseType: '香港证监会持牌法团',            // 牌照定性（About 品牌卡首行；2026-12-02 文案优化：定性 + 编号一行）
@@ -6529,8 +6528,8 @@ export const platformBrand = {
 
 // 法定文本品牌插值（2026-10-19）：协议/基金名 mock 源以 {{BRAND_FULL}}/{{BRAND}} 占位，
 // 渲染时替换为 Admin 配置的真实主体名——改真实主体只需后台改品牌信息，不动法务文案源。
-// 2026-12-02：{{BRAND}} 改绑 entityShort（协议主体简称）——平台对外品牌改 HKBTC 后，
-// 法务签署文本里的主体仍是 HighBlock（RO 口径：证券服务供应主体为 HighBlock Securities Limited）。
+// 2026-12-05：{{BRAND}} 回绑 nameZh——APP 名称回退 HighBlock（合规裁定：名称须与持牌主体一致），
+// 协议签署文本主体与平台品牌重新统一为单一品牌模型，不再维护 entityShort。
 // 语义注记：替换发生在渲染时，协议文本随品牌配置变化；「版本固化」指 version/effectiveAt
 // 元数据，正文主体名以当前配置为准（原型阶段无签署时文本快照，真实接入时由后端固化）。
 export function resolveBrand(text, translate = (s) => s) {
@@ -6539,7 +6538,7 @@ export function resolveBrand(text, translate = (s) => s) {
   // 内联在法务文本里也要随界面语言切换（否则英文协议里夹中文牌照类型）
   return String(text)
     .split('{{BRAND_FULL}}').join(platformBrand.nameFullZh)
-    .split('{{BRAND}}').join(platformBrand.entityShort)
+    .split('{{BRAND}}').join(platformBrand.nameZh)
     .split('{{LICENSE_TYPE}}').join(translate(platformBrand.licenseType))
     .split('{{LICENSE_DESC}}').join(translate(platformBrand.licenseDesc))
     .split('{{LICENSE_NO}}').join(platformBrand.licenseNo);
@@ -6547,8 +6546,8 @@ export function resolveBrand(text, translate = (s) => s) {
 
 export function updatePlatformBrand(fields, operator) {
   const clean = {
-    nameZh: String(fields.nameZh || '').trim(),
-    entityShort: String(fields.entityShort || '').trim(),
+    // 2026-12-05：App 名称属合规常量，锁定只读——忽略表单提交值，改名须走合规流程 + 数据迁移
+    nameZh: platformBrand.nameZh,
     nameFullZh: String(fields.nameFullZh || '').trim(),
     nameEn: String(fields.nameEn || '').trim(),
     licenseNo: String(fields.licenseNo || '').trim(),
@@ -6556,7 +6555,7 @@ export function updatePlatformBrand(fields, operator) {
     licenseDesc: String(fields.licenseDesc || '').trim(),
     appVersion: String(fields.appVersion || '').trim(),
   };
-  if (!clean.nameZh || !clean.entityShort || !clean.nameFullZh || !clean.nameEn || !clean.licenseNo) return { ok: false, error: '请完整填写品牌信息（品牌名/协议主体简称/全称/英文名/牌照编号）' };
+  if (!clean.nameFullZh || !clean.nameEn || !clean.licenseNo) return { ok: false, error: '请完整填写品牌信息（全称/英文名/牌照编号）' };
   if (!clean.licenseType || !clean.appVersion) return { ok: false, error: '请完整填写牌照类型与应用版本号' };
   Object.assign(platformBrand, clean);
   logAudit({ operator, category: 'config', action: 'update', target: '平台品牌信息', targetId: '', note: `更新平台品牌（${clean.nameZh} / SFC NO ${clean.licenseNo} / ${clean.licenseType} / v${clean.appVersion}）` });
@@ -11630,7 +11629,10 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
 // 70→71（2026-12-01）：线下场次补容量（e2 = 40、e7 = 120）。
 //     原来只有 e3 有容量，e2/e7 的列表只能显示「N 人報名」，详情页的余位进度条也不出现。
 //     capacity 在 CONTENT_FIELDS 内，旧快照的活数据、各版本快照与审批单同步改写并重算指纹。
-const STATE_VERSION = 73;
+// 73→74（2026-12-05）：APP 名称回退 HighBlock（合规裁定：名称须与持牌主体一致，撤销 12-02 的 HKBTC 改名）。
+//     快照 platformBrand.nameZh 回退并删 entityShort；《公司简介》《牌照及监管信息》换 v1.2 新种子。
+//     platformBrand 属快照恢复范围，不升版旧会话继续显示 HKBTC（35 号版本同类教训）。
+const STATE_VERSION = 74;
 
 // ========== 快照迁移（2026-11-05） ==========
 // 机制：load 时按版本逐级跑迁移函数，跑不到 STATE_VERSION 才整体丢弃。
@@ -11674,6 +11676,22 @@ const SNAPSHOT_MIGRATIONS = {
       data.funds = data.funds.map((f) => (f && f.manager === 'HighBlock Asset Management')
         ? { ...f, manager: 'HighBlock Securities Limited' }
         : f);
+    }
+    return data;
+  },
+  // 73 → 74：撤销 HKBTC 改名（2026-12-05 合规裁定：APP 名称不可改，须与持牌主体一致）。
+  // 处理：旧快照平台名回 HighBlock 并删 entityShort；两份公司文件替换为 v1.2 种子（删「母公司品牌」句）。幂等。
+  73: (data) => {
+    if (data.platformBrand) {
+      data.platformBrand = { ...data.platformBrand, nameZh: 'HighBlock' };
+      delete data.platformBrand.entityShort;
+    }
+    if (Array.isArray(data.agreements)) {
+      data.agreements = data.agreements.map((a) => {
+        if (!a || (a.id !== 'company-profile' && a.id !== 'license-info')) return a;
+        const seed = agreements.find((x) => x && x.id === a.id);
+        return seed || a;
+      });
     }
     return data;
   },
