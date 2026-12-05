@@ -141,7 +141,7 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
   const taskCount = buildTasks(t, lang).length;
   const toolItems = [
     { icon: ListTodo, label: '待办中心', hash: '#tasks', badge: taskCount },
-    { icon: CalendarDays, label: '投资日历', hash: '#calendar' },
+    { icon: CalendarDays, label: '日历', hash: '#calendar' },
     { icon: FolderOpen, label: '文件中心', hash: '#documents' },
     { icon: Footprints, label: '年度投资足迹', hash: '#annual-review' },
     { icon: Calculator, label: '投资计算器', hash: '#fee-calculator' },

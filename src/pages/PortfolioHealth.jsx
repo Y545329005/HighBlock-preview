@@ -112,10 +112,10 @@ export default function PortfolioHealth({ navigate, goBack }) {
                   <text x="59" y="72" textAnchor="middle" className="c">{t('分散度')} · {verdict}</text>
                 </svg>
                 <div className="hb-diag-side">
-                  <div className="k">{t('组合总资产')}</div>
+                  <div className="k">{t('平台资产')}</div>
                   <div className="v">HK$ {formatExactAmount(total)}</div>
                   <p>
-                    {t('平台资产')} {formatExactAmount(fp.totalHKD)}
+                    {t('现金与基金')} {formatExactAmount(fp.totalHKD)}
                     <br />
                     {t('项目持仓')} {formatExactAmount(pp.value)}
                   </p>

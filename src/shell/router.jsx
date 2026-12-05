@@ -59,9 +59,8 @@ const InsightDetail = lazy(() => import('../pages/InsightDetail'));
 const SectorDetail = lazy(() => import('../pages/SectorDetail'));
 const HoldingDetail = lazy(() => import('../pages/HoldingDetail'));
 const Tasks = lazy(() => import('../pages/Tasks'));
-// 资产域三屏（2026-12-05）：全景财富 / 资金日历 / 质押额度
+// 资产域（2026-12-05）：全景财富 / 质押额度；资金日历已并入 #calendar
 const WealthOverview = lazy(() => import('../pages/WealthOverview'));
-const Cashflow = lazy(() => import('../pages/Cashflow'));
 const Pledge = lazy(() => import('../pages/Pledge'));
 // 项目认购单据（2026-12-05）：回执 / 份额确认 / 退款 / 撤销四态共用一页
 const SubscriptionDoc = lazy(() => import('../pages/SubscriptionDoc'));
@@ -341,7 +340,7 @@ function renderAppPageInner(path, param, ctx) {
     case 'portfolio-health':
       return <PortfolioHealth navigate={navigate} goBack={goBack} />;
     case 'calendar':
-      return <ManageCalendar goBack={goBack} />;
+      return <ManageCalendar view={param} from={param2} goBack={goBack} />;
     case 'documents':
       return <DocumentCenter navigate={navigate} goBack={goBack} />;
     case 'advisor':
@@ -361,11 +360,11 @@ function renderAppPageInner(path, param, ctx) {
       return <HoldingDetail key={param} id={param} navigate={navigate} goBack={goBack} />;
     case 'tasks':
       return <Tasks navigate={navigate} goBack={goBack} />;
-    // 资产域三屏（2026-12-05）：全景财富 / 资金日历 / 质押额度
+    // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历并入 #calendar/cash
     case 'wealth-overview':
       return <WealthOverview goBack={goBack} />;
     case 'cashflow':
-      return <Cashflow goBack={goBack} />;
+      return <ManageCalendar view="cash" from="asset" goBack={goBack} />;
     case 'pledge':
       return <Pledge goBack={goBack} />;
     case 'subscription-doc':

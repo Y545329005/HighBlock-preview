@@ -4,7 +4,7 @@ import { keyed } from '../lib';
 import {
   getFundPortfolio, myFundOrders, formatExactAmount, formatShares, CURRENCY_META, cryptoModuleEnabled,
   getMandateSummaryForUser, getMandateWithdrawFrozen, cryptoPortfolioOf, hasAgreedDigitalAssets,
-  convertToHKD, getProjectFundsInFlight,
+  convertToHKD, getProjectFundsInFlight, getProjectPortfolio,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
@@ -80,6 +80,9 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   const { t, lang } = useLang();
   const [hidden, setHidden] = useState(false);
   const p = getFundPortfolio();
+  // 项目持仓计入平台资产（2026-12-05）：资产页此前只算现金 + 基金，比全景财富少 10.1M，
+  // 同一个「总资产」出现两个数。收益口径同步加项目盈亏，恒等式才闭合。
+  const projectPf = getProjectPortfolio();
   // 委托账户（2026-11-16 v3 定版）：仅「已授权」客户可见，存在形式 = 金刚区一个格子
   // （㉑）+ hero 分解行（㉒，恒等式必要项）；未授权（含已签约未授权）资产页无委托痕迹。
   // 2026-12-05：功能整体 hidden 时连资产口径一起收掉——只藏入口会让「委托资产」行
@@ -94,10 +97,11 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   // 先显示金额再要求开通会造成「看得见、动不了」的假象。
   const cryptoLocked = isFeatureLocked('crypto');
   const crypto = !cryptoLocked && cryptoModuleEnabled && hasAgreedDigitalAssets() ? cryptoPortfolioOf() : null;
-  const totalHKD = p.totalHKD + (mandateActive ? mandate.portfolio.totalHKD : 0) + (crypto ? crypto.totalHKD : 0);
-  // 收益合计口径：基金盈亏 + 委托盈亏（仅投资部分，不含委托现金）——与 hero 金额同一口径
-  const pnlHKD = p.pnlHKD + (mandateActive ? mandate.portfolio.pnlHKD : 0);
-  const costHKD = p.costHKD + (mandateActive ? mandate.portfolio.costHKD : 0);
+  const totalHKD = p.totalHKD + projectPf.value
+    + (mandateActive ? mandate.portfolio.totalHKD : 0) + (crypto ? crypto.totalHKD : 0);
+  // 收益合计口径：基金盈亏 + 项目持仓盈亏 + 委托盈亏——与 hero 金额同一口径。
+  const pnlHKD = p.pnlHKD + projectPf.pnl + (mandateActive ? mandate.portfolio.pnlHKD : 0);
+  const costHKD = p.costHKD + projectPf.cost + (mandateActive ? mandate.portfolio.costHKD : 0);
   const pendingCount = myFundOrders().filter(o => o.status === 'pending_confirm').length;
   const holdingCount = p.rows.length;
   // 现金构成（2026-11-03 多币种）：只列「可用 > 0」的币种，且至少两种才显示。
@@ -119,7 +123,10 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
     .reduce((s, c) => s + convertToHKD(projectInFlight[c] || 0, c), 0);
   const parts = [
     { key: '可用现金', value: Math.max(0, p.availableHKD - inFlightHKD) },
-    { key: '持仓市值', value: p.marketValueHKD },
+    { key: '基金持仓', value: p.marketValueHKD },
+    // 项目持仓（2026-12-05）：平台资产 = 现金 + 基金 + 项目；不加这一行，
+    // hero 总额会比全景财富少 10.1M，用户对不上账。
+    { key: '项目持仓', value: projectPf.value },
     // 委托提取标注（2026-11-16）：在途提取仍计入委托资产（恒等式①），只标注不减值
     ...(mandateActive ? [{
       key: '委托资产',
@@ -158,7 +165,7 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
 
       <div className="asset-hero-card">
         <span className="asset-hero-label">
-          {t('总资产（折合 HKD）')}
+          {t('平台资产（折合 HKD）')}
           {crypto ? <span className="asset-hero-tag">{t('含托管账户')}</span> : null}
           {/* 隐藏金额开关（2026-11-02，对照富途）：演示 / 投屏场景一键遮住整卡金额，
               遮一半不如遮全套——大数字、累计收益、分解行一起遮。 */}
@@ -281,15 +288,22 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         </button>
       </div>
 
+      {/* 项目持仓（2026-12-05）：已并入 hero 的「平台资产」，这里给一个明细落点——
+          金额在分解行里出现一次，动作在旁边，不重复讲第二遍。 */}
+      <button type="button" className="asset-service-row" onClick={() => navigate('#invest')}>
+        <span>{t('项目持仓')}</span>
+        <span className="asset-service-note">{formatExactAmount(projectPf.value)} ›</span>
+      </button>
+
       {/* 资产域三屏（2026-12-05）：全景财富 / 资金日历 / 质押额度。
           挂在换汇行之上，与「即将上线」的服务分开——这三项是现在就能点开的。 */}
       <button type="button" className="asset-service-row" onClick={() => navigate('#wealth-overview')}>
         <span>{t('全景财富')}</span>
         <span className="asset-service-note">{t('外部资产与流动性')} ›</span>
       </button>
-      <button type="button" className="asset-service-row" onClick={() => navigate('#cashflow')}>
-        <span>{t('资金日历')}</span>
-        <span className="asset-service-note">{t('未来 12 个月')} ›</span>
+      <button type="button" className="asset-service-row" onClick={() => navigate('#calendar/cash/asset')}>
+        <span>{t('日历')}</span>
+        <span className="asset-service-note">{t('事项与现金流')} ›</span>
       </button>
       <button type="button" className="asset-service-row" onClick={() => navigate('#pledge')}>
         <span>{t('质押额度')}</span>

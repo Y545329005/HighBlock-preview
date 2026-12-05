@@ -1132,6 +1132,7 @@ export function getWealthSummary(userId = myUid()) {
       locked: projectMarket + extHKD('locked'),
     },
     cashHKD: fp.availableHKD,
+    frozenHKD: fp.frozenHKD,
     fundHKD: fp.marketValueHKD,
     projectHKD: projectMarket,
     externalList: ext,

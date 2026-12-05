@@ -68,10 +68,10 @@ export default function WealthOverview({ goBack }) {
 
       <div className="hb-page">
         <section className="hb-wl-hero">
-          <span className="hb-wl-hero-k">{t('总资产（折合 HKD）')}</span>
+          <span className="hb-wl-hero-k">{t('全景资产（折合 HKD）')}</span>
           <strong className="hb-wl-hero-v">{formatExactAmount(w.totalHKD)}</strong>
           <div className="hb-wl-hero-split">
-            <span>{t('平台内')} <em>{formatExactAmount(w.platformHKD)}</em></span>
+            <span>{t('平台资产')} <em>{formatExactAmount(w.platformHKD)}</em></span>
             <span>{t('外部自报')} <em>{formatExactAmount(w.externalHKD)}</em></span>
           </div>
         </section>
@@ -91,12 +91,18 @@ export default function WealthOverview({ goBack }) {
           ))}
         </div>
 
-        <h2 className="hb-h2">{t('平台内资产')}</h2>
+        <h2 className="hb-h2">{t('平台资产构成')}</h2>
         <div className="hb-list">
           <div className="hb-listrow">
             <span className="hb-listrow-label">{t('可用现金')}</span>
             <span className="hb-listrow-value">{formatExactAmount(w.cashHKD)}</span>
           </div>
+          {w.frozenHKD > 0 ? (
+            <div className="hb-listrow">
+              <span className="hb-listrow-label">{t('冻结中')}</span>
+              <span className="hb-listrow-value">{formatExactAmount(w.frozenHKD)}</span>
+            </div>
+          ) : null}
           <div className="hb-listrow">
             <span className="hb-listrow-label">{t('基金持仓')}</span>
             <span className="hb-listrow-value">{formatExactAmount(w.fundHKD)}</span>
