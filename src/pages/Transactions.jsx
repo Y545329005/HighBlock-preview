@@ -3,7 +3,7 @@ import { ArrowLeft, Clock, ChevronRight, ChevronDown } from 'lucide-react';
 import { clickable } from '../lib';
 import BottomPicker from '../components/BottomPicker';
 import {
-  transactions, depositRequests, withdrawRequests, walletAccountOf, formatExactAmount, currentUser,
+  transactions, depositRequests, withdrawRequests, exchangeRequests, walletAccountOf, formatExactAmount, currentUser,
 } from '../mock/data';
 import { useLang } from '../i18n';
 
@@ -28,6 +28,7 @@ const KIND_FILTERS = [
   { key: 'all', labelKey: '全部' },
   { key: 'deposit', labelKey: '充值' },
   { key: 'withdraw', labelKey: '提现' },
+  { key: 'exchange', labelKey: '换汇' },
 ];
 
 const STATUS_FILTERS = [
@@ -77,20 +78,22 @@ export default function Transactions({ navigate, goBack }) {
     kind,
     status: r.status,
     amount: r.amount,
-    currency: r.currency,
+    // 换汇没有单一币种：卖出额记在卖出币种上，币种对放 extra
+    currency: kind === 'exchange' ? r.fromCurrency : r.currency,
     time: r.createdAt,
-    extra: r.bank || '',
+    extra: kind === 'exchange' ? `${r.fromCurrency} → ${r.toCurrency}` : (r.bank || ''),
     reqId: r.id,
   });
   // 申请单只取「本人」且未成功的（2026-11-02 修复：此前无归属过滤，u1 能看到并打开其他客户的在途/被拒单）
   const reqRows = [
     ...depositRequests.filter(r => r.userId === currentUser.id && r.status !== 'approved').map(r => toReqRow(r, 'deposit')),
     ...withdrawRequests.filter(r => r.userId === currentUser.id && r.status !== 'approved').map(r => toReqRow(r, 'withdraw')),
+    ...exchangeRequests.filter(r => r.userId === currentUser.id && r.status !== 'approved').map(r => toReqRow(r, 'exchange')),
   ];
 
   // 只取已记账的资金流水；委托账户划入（2026-11-16）同为「已记账」事实，入列展示
   const txRows = transactions
-    .filter(tx => (tx.type === 'deposit' || tx.type === 'withdraw' || tx.type === 'mandate_transfer_in') && tx.status === 'completed')
+    .filter(tx => (tx.type === 'deposit' || tx.type === 'withdraw' || tx.type === 'exchange' || tx.type === 'mandate_transfer_in') && tx.status === 'completed')
     .map(tx => ({
       key: `tx-${tx.id}`,
       id: tx.id,
@@ -225,10 +228,15 @@ export default function Transactions({ navigate, goBack }) {
             <div className="transaction-group-title">{g.date}</div>
             {g.items.map(row => {
               const meta = STATUS_META[row.status];
-              // 委托账户划入是入账方向（2026-11-16）：与充值同号「+」
-              const positive = row.kind === 'deposit' || row.kind === 'mandate_transfer_in';
+              // 委托账户划入是入账方向（2026-11-16）：与充值同号「+」；
+              // 换汇看 state：在途申请是卖出（−），已记账流水是到账（+）。
+              const positive = row.kind === 'deposit'
+                || row.kind === 'mandate_transfer_in'
+                || (row.kind === 'exchange' && row.status === 'completed');
               const sign = positive ? '+' : '-';
-              const typeLabel = row.kind === 'deposit' ? '充值' : row.kind === 'mandate_transfer_in' ? '委托账户划入' : '提现';
+              const typeLabel = row.kind === 'deposit' ? '充值'
+                : row.kind === 'mandate_transfer_in' ? '委托账户划入'
+                  : row.kind === 'exchange' ? '换汇' : '提现';
               const symbol = walletAccountOf(row.currency)?.symbol || '';
               // 两路统一跳详情（2026-11-02 定稿）：申请单行带 reqId → 申请详情；流水行带 id → 交易详情
               const href = row.reqId ? `#fund-request/${row.reqId}` : `#transaction/${row.id}`;
@@ -247,7 +255,7 @@ export default function Transactions({ navigate, goBack }) {
                       {row.extra && <span className="wallet-transaction-extra">{row.extra}</span>}
                       {/* 回单入口只挂已完成流水：申请单还在途，没有凭证可出；
                           委托划入是平台内部记账，不出银行回单 */}
-                      {row.status === 'completed' && row.kind !== 'mandate_transfer_in' && (
+                      {row.status === 'completed' && row.kind !== 'mandate_transfer_in' && row.kind !== 'exchange' && (
                         <button
                           type="button"
                           className="transaction-receipt"

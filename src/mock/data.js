@@ -949,12 +949,14 @@ export function getProjectFundsInFlight(userId = myUid()) {
   return out;
 }
 
-/** 可用余额 = 余额 − 已冻结 − 认购在途。币种键小写对齐 wallet。 */
+/** 可用余额 = 余额 − 已冻结 − 在途换汇 − 认购在途。币种键小写对齐 wallet。 */
 export function getAvailableBalance(currency = 'HKD', userId = myUid()) {
   const key = String(currency).toLowerCase();
   const acct = wallet[key] || { balance: 0, frozen: 0 };
   const inFlight = getProjectFundsInFlight(userId)[currency] || 0;
-  return Math.max(0, (acct.balance || 0) - (acct.frozen || 0) - inFlight);
+  // 在途换汇（2026-12-06）：卖出金额已占用，不能再拿去认购/再换一次
+  const exchangeOut = getExchangeFrozen(userId, currency);
+  return Math.max(0, (acct.balance || 0) - (acct.frozen || 0) - exchangeOut - inFlight);
 }
 
 /**
@@ -3620,12 +3622,26 @@ export function getWithdrawFrozen(userId = currentUser.id, currency = null) {
     .reduce((s, r) => s + r.amount, 0);
 }
 
-// 可用余额 = 账户余额 - 待确认申购冻结 - 在途提现（冻结全部实时派生，不落库）
-// 恒等式：可用 + 申购冻结 + 在途提现 ≡ 余额；提现审核通过时余额与在途同减 amount，恒等式保持
+// 在途换汇冻结（2026-12-06 换汇接回）：提交即占用卖出币种，审核通过实扣、拒绝释放。
+// 与申购 / 提现同为派生值，不落 wallet.frozen——那一格是历史遗留，资金页从不读它，
+// 写进去会出现「冻结了但页面看不见」的断点。
+export function getExchangeFrozen(userId = currentUser.id, currency = null) {
+  return exchangeRequests
+    .filter(r => r.userId === userId
+      && r.status === 'pending'
+      && (!currency || String(r.fromCurrency).toUpperCase() === String(currency).toUpperCase()))
+    .reduce((s, r) => s + r.amount, 0);
+}
+
+// 可用余额 = 账户余额 - 待确认申购冻结 - 在途提现 - 在途换汇（冻结全部实时派生，不落库）
+// 恒等式：可用 + 申购冻结 + 在途提现 + 在途换汇 ≡ 余额；审核通过时余额与在途同减 amount，恒等式保持
 export function getAvailableCash(currency, userId = currentUser.id) {
   const acc = walletAccountOf(currency);
   if (!acc) return 0;
-  return Math.max(0, acc.balance - getFundFrozen(userId, currency) - getWithdrawFrozen(userId, currency));
+  return Math.max(0, acc.balance
+    - getFundFrozen(userId, currency)
+    - getWithdrawFrozen(userId, currency)
+    - getExchangeFrozen(userId, currency));
 }
 
 // 提交申购（余额冻结式：不扣款，确认时才扣；驳回/撤销只是释放派生冻结）
@@ -4102,7 +4118,9 @@ export function getFundPortfolio(userId = currentUser.id) {
     // 在途提现也算冻结（2026-11-02 口径 B）：资产页「可用现金」此前只减申购冻结，
     // 比出金页的「当前可用」多出在途提现那一块，同一个钱包两个数。
     const withdrawFrozen = getWithdrawFrozen(userId, cur);
-    const frozen = fundFrozen + withdrawFrozen;
+    // 在途换汇（2026-12-06）：卖出金额提交即占用，与申购 / 提现同列。
+    const exchangeFrozen = getExchangeFrozen(userId, cur);
+    const frozen = fundFrozen + withdrawFrozen + exchangeFrozen;
     return {
       currency: cur,
       symbol: acc?.symbol || '',
@@ -10268,21 +10286,20 @@ export function cancelWithdrawRequest(reqId) {
 // 二期恢复只需把入口接回并补演示数据，处理函数与汇率表保持可用）
 export const exchangeRequests = [];
 
-// 提交换汇申请：校验卖出余额 + 冻结卖出金额（换汇处理中不得重复动用）
+// 提交换汇申请：校验卖出可用余额（2026-12-06 接回；冻结由 exchangeRequests 派生，不落 wallet.frozen）
 export function submitExchangeRequest({ from, to, amount }) {
-  // 2026-11-02 口径收口（资金审查 A）：首期不做换汇——用户入口（Wallet）与路由（router case）已摘，
-  // 数据层兜底拦截。二期接回：恢复入口与路由后移除本行，并补齐「资金明细收单 / 冻结入显示 / 监控方向」三断点。
-  return false;
   const fk = walletKeyOf(from) || String(from).toLowerCase();
   const tk = walletKeyOf(to) || String(to).toLowerCase();
   const wf = wallet[fk];
   const rate = exchangeRates[`${fk}-${tk}`];
   if (!wf || !rate || !amount || amount <= 0) return false;
-  if (amount > wf.balance) return false;
+  // 与资金页同口径：余额 − 申购冻结 − 在途提现 − 在途换汇。已在途的换汇不能再卖一次。
+  if (amount > getAvailableCash(from)) return false;
   const expected = Math.round(amount * rate.rate * 100) / 100;
   const req = {
     id: `er${Date.now()}`,
     orderNo: genOrderNo('ER'),
+    kind: 'exchange',
     userId: currentUser.id,
     userName: currentUser.name,
     fromCurrency: from.toUpperCase(),
@@ -10299,7 +10316,6 @@ export function submitExchangeRequest({ from, to, amount }) {
     handledBy: null,
     rejectReason: null,
   };
-  wf.frozen = (wf.frozen || 0) + amount;   // 冻结卖出金额
   exchangeRequests.unshift(req);
   pushNotification({
     type: 'wallet',
@@ -10328,7 +10344,6 @@ export function approveExchangeRequest(reqId, { actualRate, bankRef }, operator 
     req.rejectReason = '卖出币种余额不足，请重新申请';
     req.handledAt = formatNow();
     req.handledBy = operator || '运营后台';
-    wf.frozen = Math.max(0, (wf.frozen || 0) - req.amount);
     Storage.save();
     return false;
   }
@@ -10342,7 +10357,6 @@ export function approveExchangeRequest(reqId, { actualRate, bankRef }, operator 
   req.handledBy = operator || '运营后台';
   // 资金划转
   wf.balance -= req.amount;
-  wf.frozen = Math.max(0, (wf.frozen || 0) - req.amount);
   wt.balance += actual;
   if (currentUser.account[fk] !== undefined) currentUser.account[fk] = wf.balance;
   if (currentUser.account[tk] !== undefined) currentUser.account[tk] = wt.balance;
@@ -10371,9 +10385,7 @@ export function approveExchangeRequest(reqId, { actualRate, bankRef }, operator 
 export function rejectExchangeRequest(reqId, reason, operator = '') {
   const req = exchangeRequests.find(r => r.id === reqId);
   if (!req || req.status !== 'pending') return false;
-  const fk = walletKeyOf(req.fromCurrency) || String(req.fromCurrency).toLowerCase();
-  const wf = wallet[fk];
-  if (wf) wf.frozen = Math.max(0, (wf.frozen || 0) - req.amount);   // 解冻
+  // 2026-12-06：冻结由 exchangeRequests 派生，状态改成 rejected 即自动释放，无需解冻动作。
   req.status = 'rejected';
   req.handledAt = formatNow();
   req.handledBy = operator || '运营后台';
@@ -10884,6 +10896,19 @@ export function formatCurrency(v) {
 export function formatExactAmount(v) {
   if (v == null || Number.isNaN(Number(v))) return '—';
   return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/* 屏幕概览金额（2026-12-06）：整数不显示 .00，真有分位才保留两位。
+   只用于概览类页面（资金 / 财富 / 基金首页）；单据、订单、输入框仍用
+   formatExactAmount——对账必须看到分位，同一事实不能在一处省掉。 */
+export function formatMoney(v) {
+  if (v == null || Number.isNaN(Number(v))) return '—';
+  const n = Number(v);
+  const cents = Math.round(Math.abs(n) * 100) % 100;
+  return n.toLocaleString('en-US', {
+    minimumFractionDigits: cents === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 /* 份额精确显示（2026-11-19 整数化）：份额是计数，一律整数千分位。

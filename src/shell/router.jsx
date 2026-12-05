@@ -121,6 +121,8 @@ const BankCards = lazy(() => import('../pages/BankCards'));
 const BankCardAdd = lazy(() => import('../pages/BankCardAdd'));
 const Transactions = lazy(() => import('../pages/Transactions'));
 const FundOperation = lazy(() => import('../pages/FundOperation'));
+// 换汇（2026-12-06 接回）：人工在银行内处理；路由 / 数据层 / 资金明细收单三处同日补齐
+const Exchange = lazy(() => import('../pages/Exchange'));
 const FundRequestDetail = lazy(() => import('../pages/FundRequestDetail'));
 const TransactionDetail = lazy(() => import('../pages/TransactionDetail'));
 // 数字资产（2026-11-04）：托管钱包对客页面由基金 APP 承担，模块可整体摘除
@@ -275,8 +277,8 @@ function renderAppPageInner(path, param, ctx) {
       return <DailyStatement id={param} goBack={goBack} />;
     // 资产 / 资金公共模块（2026-10-28 恢复；app/withdraw/bank-cards/transactions 资金路由全量接线——
     // 下方 bank-cards/transactions 两个 case 即当日补齐；#wallet 已于 2026-11-02 摘除，见上方注释）
-    // 2026-11-02 资金审查口径 A：换汇收口——#exchange 路由与 lazy 引入摘除（Exchange.jsx 文件保留，
-    // Wallet 入口同步摘除，数据层 submitExchangeRequest 兜底拦截；二期接回恢复三处即可）
+    // 换汇（2026-12-06 接回）：2026-11-02 三层收口（路由 / Wallet 入口 / 数据层兜底）同日恢复，
+    // 入口在资金页宫格；冻结改为 exchangeRequests 派生，资金页「冻结」会自动含在途换汇。
     case 'asset':
       return <AssetOverview navigate={navigate} goBack={goBack} />;
     case 'asset-trend':
@@ -295,6 +297,9 @@ function renderAppPageInner(path, param, ctx) {
       return <Transactions navigate={navigate} goBack={goBack} />;
     case 'fund-operation':
       return <FundOperation mode={param || 'deposit'} navigate={navigate} goBack={goBack} />;
+    // 换汇（2026-12-06 接回；2026-11-02 曾三层收口，现同日恢复路由 / 功能开关 / 数据层）
+    case 'exchange':
+      return <Exchange navigate={navigate} goBack={goBack} />;
     // 数字资产（2026-11-04）：全部挂在 #crypto/* 命名空间，入口在资产页；
     // 将来收敛成外链时，删掉本组 case + Crypto* 六个文件 + 入口卡即可，不动核心页面。
     case 'crypto':

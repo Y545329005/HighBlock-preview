@@ -3665,8 +3665,6 @@ export const en = {
   '笔订单': 'orders',
   '份对账单': 'statements',
   '资金总额（折合 HKD）': 'Total cash (HKD)',
-  '更多服务': 'More services',
-  '项即将上线': 'coming soon',
   '币种构成': 'By currency',
   '条': 'records',
   '还没有咨询记录': 'No enquiries yet',
@@ -3686,4 +3684,10 @@ export const en = {
   '只基金': 'funds',
   '提交过的问卷与跟进状态': 'Questionnaires and status',
   '足迹': 'Activity',
+  // 2026-12-06 资金页：法币 / 数币切换与数币空态
+  '法币': 'Fiat',
+  '数币': 'Crypto',
+  '数币总额（折合 HKD）': 'Crypto total (HKD)',
+  '数字资产托管尚未开放': 'Digital asset custody is not yet available',
+  '数字资产托管尚未开通': 'Digital asset custody not yet activated',
 };

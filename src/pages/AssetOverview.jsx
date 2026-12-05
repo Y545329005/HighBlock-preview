@@ -1,41 +1,47 @@
 import { useState } from 'react';
 import {
-  Bitcoin, CalendarDays, CreditCard, Eye, EyeOff, FileText, History, MoreHorizontal, TrendingUp,
+  ArrowLeftRight, CalendarDays, CreditCard, Eye, EyeOff, FileText, History, Lock,
 } from 'lucide-react';
 import {
   getFundPortfolio, cryptoModuleEnabled,
   getMandateSummaryForUser, cryptoPortfolioOf, hasAgreedDigitalAssets,
-  convertToHKD, getProjectFundsInFlight, formatExactAmount,
+  convertToHKD, getProjectFundsInFlight, formatMoney,
 } from '../mock/data';
+import { fmtCryptoExact } from '../components/CryptoBits';
 import { useLang } from '../i18n';
 import { isFeatureHidden, isFeatureLocked } from '../mock/features';
-import { HbButton, HbList, HbRow, HbSheet } from '../ui/components';
+import { HbButton } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
 
-// 资金（2026-12-05 F2 版）：一级导航第三格 = 所有的钱。
+// 资金（2026-12-06 F4 版）：一级导航第三格 = 所有的钱。
 //
 // 三段分工：探索 = 能投的；财富 = 已投的；资金 = 剩下的钱。
-// 本页只回答「还有多少钱、能不能动」——不列持仓明细，也不放「另有持仓」的跨页数
-// （财富就在底栏第二格，同一目的地不需要第二个入口）。
+// 本页只回答「还有多少钱、能不能动」——不列持仓明细，也不放「另有持仓」的跨页数。
 //
-// F2 与 F1 的差别：
-//   ① 删除右上「94% 可立即动用」：它就是可用占比，弧线图例已经给出，同一页说两遍。
-//   ② 长条改为 180° 半圆弧：可用 / 冻结 / 在途按金额分段，总额放弧心；
-//      图例给两位小数百分比 + 精确金额，百分比能相加到 100%。
-//   ③ 账户与服务由条形行改为 3×2 宫格：主行动仍是入金 / 出金两枚按钮，
-//      数字资产直接露出（锁定态灰显），基金产品占一格（无持仓用户的产品入口），
-//      日历 / 质押 / 换汇收进「更多服务」弹层。
+// F4 的定版：
+//   ① 法币 / 数币用金额块内的小分段切换（不是页面级筛选）：只换弧线、图例与原币行，
+//      入金 / 出金与宫格不随 tab 变——这样它不会被读成「整页在两种币之间切」。
+//   ② 两个 tab 同构：弧心总额（标签在弧内、数字上方）→ 三段图例 → 原币行。
+//      数币按币种分段，颜色按金额降序轮换青瓷 / 天蓝 / 靛蓝。
+//   ③ 数字资产宫格入口移除（探索页已可进），宫格剩 6 项 3×2；换汇接回为可用功能，
+//      质押仍锁定，锁态改为图标右上角小锁角标，不再占一行副文案。
+//   ④ 金额走 formatMoney：整数不显示 .00，真有分位才保留两位；单据/订单仍用
+//      formatExactAmount。币种行用 HK$ / US$ 符号，不再写「币种」。
 //
-// 口径（不变）：可用 = 余额 − 冻结 − 认购在途；三档相加 = 现金总额。
+// 口径（不变）：可用 = 余额 − 冻结 − 认购在途；三档相加 = 法币现金总额。
+// 数币总额 = 托管账户各币种折合 HKD 之和；委托账户（若开通）归在法币 tab。
 const ARC_D = 'M 30 140 A 120 120 0 0 1 270 140';
 const ARC_GAP = 0.6; // 分段之间留出的百分比缝隙（半圆弧约 1°）
+const CASH_SIGN = { HKD: 'HK$', USD: 'US$', CNH: 'CN¥' };
+// 数币弧的三段色：按折合金额降序轮换，不与币种品牌色绑定（橙在本项目是警示语义）
+const CRYPTO_SEG = ['c1', 'c2', 'c3'];
 
 export default function AssetOverview({ navigate }) {
   const { t } = useLang();
   const [hidden, setHidden] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [tab, setTab] = useState('fiat');
 
   const p = getFundPortfolio();
 
@@ -50,10 +56,8 @@ export default function AssetOverview({ navigate }) {
   const cryptoLocked = isFeatureLocked('crypto');
   const crypto = !cryptoLocked && cryptoModuleEnabled && hasAgreedDigitalAssets() ? cryptoPortfolioOf() : null;
 
-  // 资金总额 = 现金 + 数字资产（+ 委托账户，若开通）。持仓不在这一页。
-  const cashTotalHKD = p.cashHKD
-    + (crypto ? crypto.totalHKD : 0)
-    + (mandateActive ? mandate.portfolio.totalHKD : 0);
+  // 法币总额 = 现金（+ 委托账户，若开通）。数字资产单独成 tab，不再并入这个数。
+  const cashTotalHKD = p.cashHKD + (mandateActive ? mandate.portfolio.totalHKD : 0);
 
   // 认购在途（2026-12-05）：签约即占用可用余额，确权才扣款。
   // 本页必须与认购页的「可用余额」同口径，否则同一笔钱在两页是两个数。
@@ -71,56 +75,59 @@ export default function AssetOverview({ navigate }) {
     }))
     .filter(c => c.available > 0);
 
-  // 弧线分段：可用 / 冻结 / 在途（+ 数字资产 / 委托，若开通）。
-  const segments = [
+  // 法币分段：可用 / 冻结 / 在途（+ 委托，若开通）。
+  const fiatSegments = [
     { key: 'avail', label: t('可用'), value: cashAvailableHKD },
     { key: 'frozen', label: t('冻结'), value: p.frozenHKD },
     { key: 'inflight', label: t('认购在途'), value: inFlightHKD },
-    ...(crypto ? [{ key: 'crypto', label: t('数字资产'), value: crypto.totalHKD }] : []),
     ...(mandateActive ? [{ key: 'mandate', label: t('委托账户'), value: mandate.portfolio.totalHKD }] : []),
   ];
 
-  // 累计起点用于 strokeDashoffset；百分比保留两位，三档能相加到 100%。
+  // 数币分段：按折合金额降序，图例直接用币种代码，原币行给数量。
+  const cryptoRows = crypto ? [...crypto.rows].sort((a, b) => b.hkd - a.hkd) : [];
+  const cryptoSegments = cryptoRows.map((r, i) => ({
+    key: CRYPTO_SEG[i % CRYPTO_SEG.length],
+    label: r.code,
+    value: r.hkd,
+    row: r,
+  }));
+
+  const isCrypto = tab === 'crypto';
+  const segments = isCrypto ? cryptoSegments : fiatSegments;
+  const total = isCrypto ? (crypto ? crypto.totalHKD : 0) : cashTotalHKD;
+
+  // 累计起点用于 strokeDashoffset；百分比保留两位，同 tab 内各段相加到 100%。
   let acc = 0;
   const arcs = segments.map((s) => {
-    const pct = cashTotalHKD > 0 ? (s.value / cashTotalHKD) * 100 : 0;
+    const pct = total > 0 ? (s.value / total) * 100 : 0;
     const item = { ...s, pct, start: acc };
     acc += pct;
     return item;
   });
 
-  const moreLocked = 1 + (isFeatureLocked('pledge') ? 1 : 0); // 换汇固定 ComingSoon，质押看 features
-  const mask = '••••';
-
-  // 图例每行 3 列；数字资产 / 委托开通后会变 4–5 段，第二行另起一网格，避免撑出第 4 列。
+  // 图例每行 3 列；委托开通后法币会变 4 段，第二行另起一网格。
   const legendRows = [];
   for (let i = 0; i < arcs.length; i += 3) legendRows.push(arcs.slice(i, i + 3));
 
-  const go = (hash) => {
-    setMoreOpen(false);
-    navigate(hash);
-  };
+  const mask = '••••';
+  const pledgeLocked = isFeatureLocked('pledge');
 
+  // 6 项宫格：3×2；入金 / 出金不在这里，单独一行主行动。
+  // 数字资产入口已移除（探索页有），换汇接回为可用，质押保留锁态。
   const gridItems = [
-    { key: 'tx', Icon: History, label: t('资金流水'), hash: '#transactions' },
-    { key: 'cards', Icon: CreditCard, label: t('银行卡'), hash: '#bank-cards' },
-    { key: 'stmt', Icon: FileText, label: t('结单'), hash: '#fund-statements' },
-    { key: 'funds', Icon: TrendingUp, label: t('基金产品'), hash: '#funds/products' },
-    ...(cryptoModuleEnabled ? [{
-      key: 'crypto',
-      Icon: Bitcoin,
-      label: t('数字资产'),
-      hash: '#crypto',
-      locked: cryptoLocked,
-      sub: cryptoLocked ? t('即将上线') : '',
-    }] : []),
+    { key: 'tx', Icon: History, label: t('资金流水'), tone: 'blue', hash: '#transactions' },
+    { key: 'cards', Icon: CreditCard, label: t('银行卡'), tone: 'teal', hash: '#bank-cards' },
+    { key: 'stmt', Icon: FileText, label: t('结单'), tone: 'indigo', hash: '#fund-statements' },
+    { key: 'cal', Icon: CalendarDays, label: t('日历'), tone: 'sky', hash: '#calendar/cash/asset' },
     {
-      key: 'more',
-      Icon: MoreHorizontal,
-      label: t('更多服务'),
-      sub: `${moreLocked} ${t('项即将上线')}`,
-      onClick: () => setMoreOpen(true),
+      key: 'pledge',
+      Icon: Lock,
+      label: t('质押额度'),
+      tone: 'indigo',
+      hash: pledgeLocked ? '#coming-soon/pledge' : '#pledge',
+      locked: pledgeLocked,
     },
+    { key: 'fx', Icon: ArrowLeftRight, label: t('换汇'), tone: 'blue', hash: '#exchange' },
   ];
 
   return (
@@ -131,8 +138,25 @@ export default function AssetOverview({ navigate }) {
         </div>
 
         <section className="asset-bal">
-          <div className="asset-bal-head">
-            <span className="asset-bal-label">{t('资金总额（折合 HKD）')}</span>
+          <div className="asset-tools">
+            <div className="asset-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isCrypto}
+                onClick={() => setTab('fiat')}
+              >
+                {t('法币')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isCrypto}
+                onClick={() => setTab('crypto')}
+              >
+                {t('数币')}
+              </button>
+            </div>
             <button
               type="button"
               className="asset-eye"
@@ -144,53 +168,74 @@ export default function AssetOverview({ navigate }) {
             </button>
           </div>
 
-          <div className="asset-arcwrap">
-            <svg
-              className={`asset-arc${hidden ? ' is-masked' : ''}`}
-              viewBox="0 0 300 150"
-              aria-hidden="true"
-            >
-              <path className="asset-arc-track" d={ARC_D} />
-              {arcs.filter(a => a.pct > 0.4).map((a) => {
-                const len = Math.max(a.pct - ARC_GAP, 0.4);
-                return (
-                  <path
-                    key={a.key}
-                    className={`asset-arc-seg asset-seg--${a.key}`}
-                    d={ARC_D}
-                    pathLength={100}
-                    strokeDasharray={`${len} ${100 - len}`}
-                    strokeDashoffset={-a.start}
-                  />
-                );
-              })}
-            </svg>
-            <div className="asset-arc-c">
-              <span className="asset-arc-v">{hidden ? mask : formatExactAmount(cashTotalHKD)}</span>
+          {isCrypto && !crypto ? (
+            <div className="asset-crypto-empty">
+              {cryptoLocked ? t('数字资产托管尚未开放') : t('数字资产托管尚未开通')}
             </div>
-          </div>
-
-          {legendRows.map((row, i) => (
-            <div className="asset-legend" key={i}>
-              {row.map(a => (
-                <div key={a.key} className="asset-lg">
-                  <span className="asset-lg-k">
-                    <i className={`asset-dot asset-seg--${a.key}`} aria-hidden="true" />
-                    {a.label}
+          ) : (
+            <>
+              <div className="asset-arcwrap">
+                <svg
+                  className={`asset-arc${hidden ? ' is-masked' : ''}`}
+                  viewBox="0 0 300 150"
+                  aria-hidden="true"
+                >
+                  <path className="asset-arc-track" d={ARC_D} />
+                  {arcs.filter(a => a.pct > 0.4).map((a) => {
+                    const len = Math.max(a.pct - ARC_GAP, 0.4);
+                    return (
+                      <path
+                        key={a.key}
+                        className={`asset-arc-seg asset-seg--${a.key}`}
+                        d={ARC_D}
+                        pathLength={100}
+                        strokeDasharray={`${len} ${100 - len}`}
+                        strokeDashoffset={-a.start}
+                      />
+                    );
+                  })}
+                </svg>
+                <div className="asset-arc-c">
+                  <span className="asset-arc-lbl">
+                    {t(isCrypto ? '数币总额（折合 HKD）' : '资金总额（折合 HKD）')}
                   </span>
-                  <b className="asset-lg-p">{hidden ? '—' : `${a.pct.toFixed(2)}%`}</b>
-                  <span className="asset-lg-a">{hidden ? mask : formatExactAmount(a.value)}</span>
+                  <span className="asset-arc-v">{hidden ? mask : formatMoney(total)}</span>
+                </div>
+              </div>
+
+              {legendRows.map((row, i) => (
+                <div className="asset-legend" key={i}>
+                  {row.map(a => (
+                    <div key={a.key} className="asset-lg">
+                      <span className="asset-lg-k">
+                        <i className={`asset-dot asset-seg--${a.key}`} aria-hidden="true" />
+                        {a.label}
+                      </span>
+                      <b className="asset-lg-p">{hidden ? '—' : `${a.pct.toFixed(2)}%`}</b>
+                      <span className="asset-lg-a">{hidden ? mask : formatMoney(a.value)}</span>
+                    </div>
+                  ))}
                 </div>
               ))}
-            </div>
-          ))}
 
-          {cashSplit.length > 0 && (
-            <div className="asset-cur">
-              {hidden
-                ? `${t('币种')} ${mask}`
-                : `${t('币种')} ${cashSplit.map(c => `${c.currency} ${formatExactAmount(c.available)}`).join(' · ')}`}
-            </div>
+              {isCrypto ? (
+                cryptoRows.length > 0 && (
+                  <div className="asset-cur">
+                    {hidden
+                      ? mask
+                      : cryptoRows.map(r => `${r.code} ${fmtCryptoExact(r.code, r.total)}`).join(' · ')}
+                  </div>
+                )
+              ) : (
+                cashSplit.length > 0 && (
+                  <div className="asset-cur">
+                    {hidden
+                      ? mask
+                      : cashSplit.map(c => `${CASH_SIGN[c.currency] || c.currency} ${formatMoney(c.available)}`).join(' · ')}
+                  </div>
+                )
+              )}
+            </>
           )}
         </section>
 
@@ -200,38 +245,25 @@ export default function AssetOverview({ navigate }) {
         </div>
 
         <div className="asset-grid">
-          {gridItems.map(({ key, Icon, label, hash, locked, sub, onClick }) => (
+          {gridItems.map(({ key, Icon, label, tone, hash, locked }) => (
             <button
               key={key}
               type="button"
-              className={`asset-tile${locked ? ' is-locked' : ''}`}
-              onClick={onClick || (() => navigate(hash))}
+              className={`asset-tile asset-tile--${tone}${locked ? ' is-locked' : ''}`}
+              aria-label={locked ? `${label}，${t('即将上线')}` : undefined}
+              onClick={() => navigate(hash)}
             >
-              <span className="asset-tile-ico"><Icon size={19} /></span>
+              <span className="asset-tile-ico">
+                <Icon size={18} />
+                {locked && (
+                  <i className="asset-lock-i" aria-hidden="true"><Lock size={8} /></i>
+                )}
+              </span>
               <span className="asset-tile-t">{label}</span>
-              <span className="asset-tile-s">{sub || ''}</span>
             </button>
           ))}
         </div>
       </div>
-
-      <HbSheet open={moreOpen} title={t('更多服务')} onClose={() => setMoreOpen(false)}>
-        <HbList plain>
-          <HbRow label={t('日历')} sub={t('事项与现金流')} chevron onClick={() => go('#calendar/cash/asset')} />
-          <HbRow
-            label={t('质押额度')}
-            value={isFeatureLocked('pledge') ? <span className="hb-pill">{t('即将上线')}</span> : undefined}
-            chevron
-            onClick={() => go(isFeatureLocked('pledge') ? '#coming-soon/pledge' : '#pledge')}
-          />
-          <HbRow
-            label={t('换汇')}
-            value={<span className="hb-pill">{t('即将上线')}</span>}
-            chevron
-            onClick={() => go('#coming-soon/fx')}
-          />
-        </HbList>
-      </HbSheet>
     </div>
   );
 }

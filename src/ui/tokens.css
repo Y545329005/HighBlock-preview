@@ -51,6 +51,19 @@
   /* 深底（封面 / hero）上的橙色文字：#ea580c 在 #0b1f42 上只有 3.56，提亮一档 */
   --hb-warning-on-dark: #f2a56b;
 
+  /* ---- 数据色（2026-12-06）----
+     只用于图表分段与分类图标，不承担 UI 语义；金色不进数据区（金只做品牌与选中态）。
+     青瓷=可动用的钱 / 靛蓝=被固定或存档 / 天蓝=时间与在途 / 蓝=记录与兑换。 */
+  --hb-data-teal: #2e7f7a;
+  --hb-data-teal-soft: #e7f3f1;
+  --hb-data-indigo: #6b6a99;
+  --hb-data-indigo-soft: #eeedf6;
+  --hb-data-sky: #4f7fa8;
+  --hb-data-sky-soft: #eaf1f7;
+  --hb-data-blue: #2f5d9e;
+  --hb-data-blue-soft: #e9eff9;
+  --hb-data-mist: #a9c1d9;
+
   /* ---- 字号：9 档正文 + 3 档 display ----
      稿件实测值（37/33/29/19/17/16/15/14/13/12/11/10）收敛到 9+3 档，
      唯一舍弃的是 10px（并入 11px 极小辅助档）。 */

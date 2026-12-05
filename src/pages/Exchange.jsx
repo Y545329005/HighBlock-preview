@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRightLeft, ShieldCheck } from 'lucide-react';
-import { exchangeRates, wallet, formatCurrency, exchangeRequests, submitExchangeRequest } from '../mock/data';
+import { exchangeRates, getAvailableCash, exchangeRequests, submitExchangeRequest, formatMoney } from '../mock/data';
 import { useLang } from '../i18n';
 
-const pairs = Object.keys(exchangeRates);
+// 只列三种对客可得的方向：HKD→USD、USD→HKD、CNH→HKD。
+// 原 exchangeRates 里同时有 cny-hkd 与 cnh-hkd，是同一枚人民币的两个键，界面同时露出会让人以为
+// 能换两次；基金以 CNH 计价，这里统一走 cnh-hkd（钱包键仍是 cny，walletKeyOf 负责归一）。
+const pairs = ['hkd-usd', 'usd-hkd', 'cnh-hkd'];
 
 // 换汇（2026-08-19 老板确认：换汇由人工在银行内处理，不对客承诺时效与汇率）
 // 流程：提交申请（记录参考汇率）→ 人工换汇 → 后台按实际成交汇率上账
 // 参考汇率仅用于估算，最终以银行成交为准
+//
+// 2026-12-06 接回：可用余额与资金页同口径（余额 − 申购冻结 − 在途提现 − 在途换汇），
+// 不再读 wallet.balance（那是不扣冻结的毛余额，会让人以为能卖超过可用的钱）。
 export default function Exchange({ navigate, goBack }) {
   const { t } = useLang();
   const [pair, setPair] = useState(pairs[0]);
@@ -17,8 +23,7 @@ export default function Exchange({ navigate, goBack }) {
   const amountNum = parseFloat(amount) || 0;
   const estimate = Math.round(amountNum * rate.rate * 100) / 100;
 
-  const fromKey = rate.from.toLowerCase();
-  const fromBalance = wallet[fromKey]?.balance || 0;
+  const fromBalance = getAvailableCash(rate.from);
 
   const handleSubmit = () => {
     const ok = submitExchangeRequest({ from: rate.from, to: rate.to, amount: amountNum });
@@ -31,7 +36,7 @@ export default function Exchange({ navigate, goBack }) {
     <div className="page exchange-page">
       <div className="subpage-sticky">
         <div className="page-header">
-          <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#wallet')}><ArrowLeft size={20} /></button>
+          <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#asset')}><ArrowLeft size={20} /></button>
           <h1>{t('换汇')}</h1>
         </div>
       </div>
@@ -64,7 +69,7 @@ export default function Exchange({ navigate, goBack }) {
             onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
           />
         </div>
-        <p className="text-muted text-sm">{t('可用余额')}: {formatCurrency(fromBalance)} {rate.from}</p>
+        <p className="text-muted text-sm">{t('可用余额')}: {formatMoney(fromBalance)} {rate.from}</p>
       </div>
 
       <div className="exchange-rate-display">
@@ -75,7 +80,7 @@ export default function Exchange({ navigate, goBack }) {
       <div className="card">
         <label className="form-label">{t('买入')} {rate.to}（估算）</label>
         <div className="exchange-result">
-          <span className="exchange-result-amount">{estimate.toFixed(2)}</span>
+          <span className="exchange-result-amount">{formatMoney(estimate)}</span>
           <span className="exchange-result-currency">{rate.to}</span>
         </div>
         <p className="text-muted text-sm">{t('估算结果仅供参考，实际以银行成交汇率为准')}</p>

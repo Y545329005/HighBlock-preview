@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { CheckCircle, XCircle, Download, Upload, ClipboardCheck, X, Search, FileText, Check, Eye } from 'lucide-react';
+import { CheckCircle, XCircle, Download, Upload, ArrowLeftRight, ClipboardCheck, X, Search, FileText, Check, Eye } from 'lucide-react';
 import {
   depositRequests, withdrawRequests, exchangeRequests, bankCards,
   BANK_CARD_STATUS, jurisdictionLabel,
@@ -49,6 +49,8 @@ const TABS = [
   // 入金=Download（钱落进账户）、出金=Upload（钱提出去）；与 Wallet/AssetOverview 入出金方向一致（2026-10-29 对调修正）
   { key: 'deposits', label: '充值审核', icon: Download },
   { key: 'withdraws', label: '提现审核', icon: Upload },
+  // 换汇（2026-12-06 接回）：前台宫格恢复入口后，后台必须同步出现任务队列，否则单子永远挂处理中
+  { key: 'exchanges', label: '换汇审核', icon: ArrowLeftRight },
 ];
 
 // ---- 列表配置：四类单据共用同一张表骨架（2026-11-02 收敛，此前四块 JSX 复制粘贴） ----
@@ -720,6 +722,7 @@ export default function AdminFunds({ navigate, tab, detailId, admin }) {
   // 银行卡不再是待办队列（2026-11-09 加白由核销自动完成，卡状态归入客户详情）
   const pendingDeposits = depositRequests.filter(r => r.status === 'pending' || r.status === 'requires_evidence');
   const pendingWithdraws = withdrawRequests.filter(r => r.status === 'pending');
+  const pendingExchanges = exchangeRequests.filter(r => r.status === 'pending');
 
   // 审核搜索（单号/申请人/金额原文匹配）+ 状态筛选：
   const kw = keyword.trim().toLowerCase();
@@ -746,7 +749,7 @@ export default function AdminFunds({ navigate, tab, detailId, admin }) {
     <div className="admin-page">
       <div className="admin-page-header">
         <h1>资金审核</h1>
-        <span className="text-muted">待处理：充值 {pendingDeposits.length} · 提现 {pendingWithdraws.length}</span>
+        <span className="text-muted">待处理：充值 {pendingDeposits.length} · 提现 {pendingWithdraws.length} · 换汇 {pendingExchanges.length}</span>
       </div>
 
       <div className="admin-tabs">
@@ -759,6 +762,7 @@ export default function AdminFunds({ navigate, tab, detailId, admin }) {
             <t.icon size={15} /> {t.label}
             {(t.key === 'deposits' && pendingDeposits.length > 0) && ` (${pendingDeposits.length})`}
             {(t.key === 'withdraws' && pendingWithdraws.length > 0) && ` (${pendingWithdraws.length})`}
+            {(t.key === 'exchanges' && pendingExchanges.length > 0) && ` (${pendingExchanges.length})`}
           </button>
         ))}
       </div>
