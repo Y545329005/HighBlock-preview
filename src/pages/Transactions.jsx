@@ -7,6 +7,10 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 // 资金明细（2026-10-29 二轮：由「资金记录」+「资金申请」归并而成）
 //
 // 为什么归并：同一笔钱此前存了两份——申请单（depositRequests / withdrawRequests）
@@ -150,7 +154,7 @@ export default function Transactions({ navigate, goBack }) {
   }, [hasMore, groups.length, shownGroups]);
 
   return (
-    <div className="page transactions-page">
+    <div className="page transactions-page hb-app">
       <div className="subpage-sticky transactions-sticky">
         <div className="page-header">
           <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#asset')}><ArrowLeft size={20} /></button>

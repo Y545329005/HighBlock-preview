@@ -10,6 +10,10 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 // 用户侧三态（2026-11-09 定版）：「待验证」= 等首充加白（≥1万 HKD 等值）；
 // 「已停用」= 平台风控切断（用户不能自行恢复，只能解绑后重新添加并重新首充）。
 const cardStatusMeta = {
@@ -97,7 +101,7 @@ export default function BankCards({ navigate, goBack, setToast }) {
   };
 
   return (
-    <div className="page bank-cards-page">
+    <div className="page bank-cards-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" onClick={() => goBack('#asset')} aria-label={t('返回')}><ArrowLeft size={20} /></button>

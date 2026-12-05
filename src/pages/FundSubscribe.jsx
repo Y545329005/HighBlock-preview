@@ -4,6 +4,10 @@ import { funds, submitFundOrder, getAvailableCash, latestNav, getHoldings, FUND_
 import { groupDigits, applyNumberInput } from '../lib';
 import { useLang } from '../i18n';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 // 申购申请（2026-10-28 四轮重做）
 // 定位：一次不可撤销的资金转移的最后一道闸门，不是「表单页」。页面只回答三个问题——
 //   ① 会从我账上拿走多少  ② 这些钱换到多少份  ③ 点下去还能不能反悔
@@ -72,7 +76,7 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
   // 未上架 / 不存在：不可进入申购流程（数据层 submitFundOrder 也拦 status）
   if (closed) {
     return (
-      <div className="page p-fund-trade">
+      <div className="page p-fund-trade hb-app">
         <div className="subpage-sticky">
           <div className="page-header">
             <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#funds')}><ArrowLeft size={20} /></button>
@@ -88,7 +92,7 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
   }
 
   return (
-    <div className="page p-fund-trade">
+    <div className="page p-fund-trade hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" aria-label={t('返回')} onClick={() => goBack(`#fund/${fund.id}`)}><ArrowLeft size={20} /></button>

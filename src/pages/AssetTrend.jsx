@@ -3,6 +3,10 @@ import { ArrowLeft } from 'lucide-react';
 import { assetHistory, formatCurrency } from '../mock/data';
 import { useLang } from '../i18n';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 const RANGES = [
   { key: '3m', label: '近3月', slice: d => d.slice(-3) },
   { key: '6m', label: '近6月', slice: d => d.slice(-6) },
@@ -37,7 +41,7 @@ export default function AssetTrend({ navigate, goBack }) {
   const areaPts = `${pts[0].x.toFixed(1)},${CHART_H} ${ptsStr} ${pts[pts.length - 1].x.toFixed(1)},${CHART_H}`;
 
   return (
-    <div className="page asset-trend-page">
+    <div className="page asset-trend-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#asset')}><ArrowLeft size={20} /></button>

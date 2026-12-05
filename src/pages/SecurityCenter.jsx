@@ -9,6 +9,10 @@ import {
   requestGaReset, changeUserPassword, getTradePinState, setTradePin,
 } from '../mock/data';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 // 安全中心（2026-09-22 · 复刻规格 5.2/5.3：安全项生命周期管理）
 // 敏感操作前置验证（INV-4）：点操作入口立即弹安全验证，验证通过前操作内容不可见。
 // 验证矩阵（规格 5.2）：有 Passkey 单验 / GA+邮箱双验 / 仅邮箱（KYC1 叠加人脸）；无因子 → 阻断并联系客服。
@@ -131,7 +135,7 @@ export default function SecurityCenter({ navigate, goBack, setToast, setIsLogged
   };
 
   return (
-    <div className="page security-center">
+    <div className="page security-center hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#settings')}><ArrowLeft size={20} /></button>

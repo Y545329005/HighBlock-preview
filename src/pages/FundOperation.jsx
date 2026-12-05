@@ -14,6 +14,10 @@ import { useLang } from '../i18n';
 import { isFeatureHidden } from '../mock/features';
 import AccountRow from '../components/AccountRow';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 // 币种以代码为准（2026-10-28）：钱包内部键仍是 cny，换算交给 walletAccountOf，
 // 避免页面层自己维护一套 key ↔ 币种映射（基金用 CNH，钱包键 cny）
 const currencyOptions = [
@@ -579,7 +583,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
   );
 
   return (
-    <div className="page fund-operation-page">
+    <div className="page fund-operation-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#asset')}><ArrowLeft size={20} /></button>

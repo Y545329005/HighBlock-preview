@@ -6,6 +6,10 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 /* ─────────────────────────────────────────────────────────────
    导出记录（2026-11-12）
    为什么单独一页：客户要的不是「刚才那张 PDF」，而是「我申请过的在哪、还下不下载得到」。
@@ -44,7 +48,7 @@ export default function FundStatementExports({ navigate, goBack }) {
   };
 
   return (
-    <div className="page fund-statement-exports-page">
+    <div className="page fund-statement-exports-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" onClick={() => goBack('#fund-statements')} aria-label={t('返回')}>

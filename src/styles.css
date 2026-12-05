@@ -383,6 +383,12 @@ input, select, textarea {
   padding-top: 0;
 }
 
+/* 法律清单页不进 hb-app（文档版式，内容归法务），但外壳动作要跟新基座同色：
+   否则整站深蓝、唯独这一页返回箭头是旧品牌蓝 #3660FF。 */
+.privacy-list-page .back-btn {
+  color: var(--brand-deep);
+}
+
 .funds-page > p.text-muted {
   margin-bottom: var(--space-3);
 }

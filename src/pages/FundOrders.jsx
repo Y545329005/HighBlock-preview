@@ -5,6 +5,10 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 // 我的交易（2026-10-28 结构重做）
 // 定位：交易台账。回答三件事——有没有在途的（冻了多少、能不能撤）／那笔成交了什么价、多少钱／
 // 出问题的那笔为什么。只消费 fundOrders（交易单据），与资金申请（充值/提现/换汇）分属两域。
@@ -81,7 +85,7 @@ export default function FundOrders({ navigate, goBack, setToast }) {
   };
 
   return (
-    <div className="page fund-orders-page">
+    <div className="page fund-orders-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" onClick={() => goBack('#asset')} aria-label={t('返回')}>

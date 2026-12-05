@@ -10,6 +10,10 @@ import {
 import { openExternal } from '../lib';
 import { useLang } from '../i18n';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 // 基金详情（2026-10-28 决策档案改版 · 对抗性审查后定稿）
 // 页面按投资者真实决策顺序排列：这是什么 → 钱怎么进出 → 凭什么信 → 下一步。
 // 与列表页 p-funds-* 同一套视觉语言（白卡、左对齐、细线分隔、tabular-nums），不复用也不修改列表样式。
@@ -116,7 +120,7 @@ export default function FundDetail({ id, navigate, goBack }) {
   // 但已持仓的人必须继续看到（上面的 unavailable 已把这种情况排除）。
   if (unavailable) {
     return (
-      <div className="page fund-detail-page">
+      <div className="page fund-detail-page hb-app">
         <div className="subpage-sticky">
           <div className="page-header">
             <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#funds')}>
@@ -139,7 +143,7 @@ export default function FundDetail({ id, navigate, goBack }) {
   const fundDocs = fund.fundDocuments || [];
 
   return (
-    <div className="page fund-detail-page">
+    <div className="page fund-detail-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#funds')}>

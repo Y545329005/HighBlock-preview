@@ -4,6 +4,10 @@ import { fundStatements, formatExactAmount, periodMonths, getDailyStatements } f
 import { isFeatureHidden } from '../mock/features';
 import { useLang } from '../i18n';
 
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/bridge.css';
+
 /* ─────────────────────────────────────────────────────────────
    结单 · 第六版（2026-11-13）：单据中心。App 语法只有三种元素：
    单据对象（月 / 笔）、进入对象的入口（chevron）、对象之间的切换（页签）。
@@ -88,7 +92,7 @@ export default function FundStatements({ navigate, goBack }) {
   };
 
   return (
-    <div className="page fund-statements-page">
+    <div className="page fund-statements-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" onClick={() => goBack('#funds')} aria-label={t('返回')}>
