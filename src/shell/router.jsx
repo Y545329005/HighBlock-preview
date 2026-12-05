@@ -44,6 +44,10 @@ const About = lazy(() => import('../pages/About'));
 const Consult = lazy(() => import('../pages/Consult'));
 // 设计基座评审页（2026-12-01 APP 重做 · 批次①）：不进导航，仅 #ui-kit 深链可达
 const UiKit = lazy(() => import('../pages/UiKit'));
+// 资产域三屏（2026-12-05）：全景财富 / 资金日历 / 质押额度
+const WealthOverview = lazy(() => import('../pages/WealthOverview'));
+const Cashflow = lazy(() => import('../pages/Cashflow'));
+const Pledge = lazy(() => import('../pages/Pledge'));
 // 投资（2026-12-01 壳层）：一级导航第二格——认购目录 + 我的认购
 const Invest = lazy(() => import('../pages/Invest'));
 // 个人信息收集清单（2026-11-24）：法务 Final 定稿对客展示，我的页关于下一栏进入
@@ -314,6 +318,13 @@ function renderAppPageInner(path, param, ctx) {
     // 风险测评 / 适当性（2026-12-03）：申购前的用户侧风险等级，结果存 data.js riskAssessments
     case 'risk-assessment':
       return <RiskAssessment goBack={goBack} />;
+    // 资产域三屏（2026-12-05）
+    case 'wealth-overview':
+      return <WealthOverview goBack={goBack} />;
+    case 'cashflow':
+      return <Cashflow goBack={goBack} />;
+    case 'pledge':
+      return <Pledge goBack={goBack} />;
     // 帮助中心（2026-12-03）：高频自助答案；答不了再去在线客服
     case 'help':
       return <HelpCenter goBack={goBack} navigate={navigate} />;

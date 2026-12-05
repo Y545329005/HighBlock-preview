@@ -5883,3 +5883,142 @@
   color: var(--hb-text);
   font-weight: 700;
 }
+
+/* ============================================================================
+   全景财富 / 质押额度 / 资金日历（2026-12-05）
+   资产域三屏共用 hb-wl-hero（总额卡），其余各自前缀。
+   ========================================================================== */
+.hb-wl-hero {
+  margin-bottom: var(--hb-s4);
+  padding: 18px;
+  border-radius: var(--hb-r3);
+  background: linear-gradient(135deg, #122d5e, #0b1f42);
+  color: #fff;
+}
+.hb-wl-hero-k {
+  display: block;
+  font-size: var(--hb-text-xs);
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.65);
+}
+.hb-wl-hero-v {
+  display: block;
+  margin-top: 4px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.hb-wl-hero-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: var(--hb-text-xs);
+  color: rgba(255, 255, 255, 0.72);
+}
+.hb-wl-hero-split em {
+  font-style: normal;
+  color: #fff;
+  font-weight: 600;
+}
+
+.hb-wl-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: var(--hb-s5);
+}
+.hb-wl-seg-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--hb-panel);
+  overflow: hidden;
+}
+.hb-wl-seg-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.hb-wl-seg-fill--t0 { background: var(--hb-text); }
+.hb-wl-seg-fill--t30 { background: var(--hb-gold); }
+.hb-wl-seg-fill--locked { background: #a9b3c2; }
+.hb-wl-seg-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+.hb-wl-seg-row strong {
+  color: var(--hb-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-wl-ext { gap: 6px; }
+.hb-wl-del {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--hb-muted);
+}
+.hb-wl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hb-wl-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--hb-muted);
+  font-family: inherit;
+  font-size: var(--hb-text-sm);
+}
+.hb-wl-chip.is-on {
+  border-color: var(--hb-text);
+  background: var(--hb-text);
+  color: #fff;
+  font-weight: 600;
+}
+.hb-wl-amt input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  font-family: inherit;
+  font-size: var(--hb-text-xl);
+  font-weight: 700;
+}
+.hb-wl-err {
+  margin: 6px 0 10px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-danger);
+}
+
+.hb-cf-lede {
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+.hb-cf-month { margin-bottom: var(--hb-s4); }
+.hb-cf-month-title {
+  margin: 0 0 8px;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--hb-muted);
+}
+.hb-cf-row { gap: 8px; }
+.hb-cf-in { color: var(--hb-success); }
+.hb-cf-out { color: var(--hb-danger); }
+.hb-cf-neutral {
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}

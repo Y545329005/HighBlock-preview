@@ -1072,6 +1072,152 @@ export function cancelProjectOrder(orderId, userId = myUid()) {
   return { ok: true };
 }
 
+// ── 全景财富 / 质押 / 资金日历（2026-12-05）────────────────────────────────
+export function getExternalAssets(userId = myUid()) {
+  return externalAssets.filter((a) => a.userId === userId);
+}
+
+export function addExternalAsset({ name, type = 'other', currency = 'HKD', value, liquidity = 't0', note = '' }, userId = myUid()) {
+  const n = String(name || '').trim();
+  const v = Number(value);
+  if (!n) return { ok: false, error: '请填写资产名称' };
+  if (!v || v <= 0) return { ok: false, error: '请填写有效金额' };
+  const rec = {
+    id: `ea${Date.now()}`,
+    userId,
+    name: n,
+    type,
+    currency,
+    value: v,
+    liquidity,
+    note: String(note || '').trim(),
+    updatedAt: new Date().toISOString().slice(0, 10),
+  };
+  externalAssets.unshift(rec);
+  Storage.save();
+  return { ok: true, asset: rec };
+}
+
+export function removeExternalAsset(id, userId = myUid()) {
+  const i = externalAssets.findIndex((a) => a.id === id && a.userId === userId);
+  if (i < 0) return { ok: false, error: '资产不存在' };
+  externalAssets.splice(i, 1);
+  Storage.save();
+  return { ok: true };
+}
+
+// 平台内 + 外部自报，折合 HKD。分层之和 = 总额（恒等式）。
+export function getWealthSummary(userId = myUid()) {
+  const fp = getFundPortfolio(userId);
+  const projectMarket = holdings
+    .filter((h) => h.userId === userId)
+    .reduce((s, h) => s + (Number(h.currentValue) || 0), 0);
+  const ext = getExternalAssets(userId);
+  const extHKD = (lv) => ext
+    .filter((a) => a.liquidity === lv)
+    .reduce((s, a) => s + convertToHKD(Number(a.value) || 0, a.currency || 'HKD'), 0);
+  const externalHKD = extHKD('t0') + extHKD('t30') + extHKD('locked');
+  const platformHKD = fp.totalHKD + projectMarket;
+  return {
+    platformHKD,
+    externalHKD,
+    totalHKD: platformHKD + externalHKD,
+    ladder: {
+      t0: fp.availableHKD + extHKD('t0'),
+      t30: fp.frozenHKD + fp.marketValueHKD + extHKD('t30'),
+      locked: projectMarket + extHKD('locked'),
+    },
+    cashHKD: fp.availableHKD,
+    fundHKD: fp.marketValueHKD,
+    projectHKD: projectMarket,
+    externalList: ext,
+  };
+}
+
+export function getPledgeQuota(userId = myUid()) {
+  const collateral = holdings
+    .filter((h) => h.userId === userId)
+    .reduce((s, h) => s + (Number(h.currentValue) || 0), 0);
+  const ltv = 0.5;
+  const quota = collateral * ltv;
+  const used = pledgeDraws
+    .filter((d) => d.userId === userId && d.status !== 'cancelled')
+    .reduce((s, d) => s + (Number(d.amount) || 0), 0);
+  return { collateral, ltv, quota, used, available: Math.max(0, quota - used) };
+}
+
+export function getPledgeDraws(userId = myUid()) {
+  return pledgeDraws.filter((d) => d.userId === userId).slice();
+}
+
+export function requestPledgeDraw({ amount, note = '' }, userId = myUid()) {
+  const q = getPledgeQuota(userId);
+  const amt = Number(amount);
+  if (!amt || amt <= 0) return { ok: false, error: '请输入提款金额' };
+  if (amt > q.available) return { ok: false, error: '超出可用额度' };
+  const rec = {
+    id: genOrderNo('PL', formatNow()),
+    userId,
+    userName: currentUser.name,
+    amount: amt,
+    currency: 'HKD',
+    status: 'requested',
+    note: String(note || '').trim(),
+    at: formatNow(),
+  };
+  pledgeDraws.unshift(rec);
+  pushNotification({
+    type: 'subscription',
+    title: '質押提款申請已提交',
+    body: `HK$${amt.toLocaleString()} · 客戶經理將與您確認額度與利率。`,
+  }, userId);
+  Storage.save();
+  return { ok: true, draw: rec };
+}
+
+export function getCashflowCalendar(userId = myUid(), months = 12) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const end = new Date(today);
+  end.setMonth(end.getMonth() + months);
+  const items = [];
+  const inRange = (d) => d && d >= today && d < end;
+  dividendRecords.forEach((d) => {
+    if (d.userId !== userId || d.status === 'paid' || !d.payDate) return;
+    const dt = new Date(d.payDate);
+    if (!inRange(dt)) return;
+    items.push({ date: d.payDate, kind: 'dividend', title: d.projectName, amount: d.amount, currency: 'HKD' });
+  });
+  projectOrders.forEach((o) => {
+    if (o.userId !== userId || o.status !== 'pending_confirm') return;
+    const base = new Date(String(o.signedAt).slice(0, 10));
+    base.setDate(base.getDate() + 30);
+    if (!inRange(base)) return;
+    const pj = getLiveProjectById(o.projectId);
+    items.push({
+      date: base.toISOString().slice(0, 10),
+      kind: 'project',
+      title: pj ? projectTitle(pj, 'zh-HK') : o.projectId,
+      amount: -o.amount,
+      currency: o.currency,
+    });
+  });
+  funds.filter((f) => f.status === 'open').forEach((f) => {
+    for (let k = 0; k < 4; k += 1) {
+      const dt = new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3 + 3 * (k + 1), 0);
+      if (!inRange(dt)) continue;
+      items.push({
+        date: dt.toISOString().slice(0, 10),
+        kind: 'fund',
+        fundName: f.name,
+        amount: null,
+        currency: null,
+      });
+    }
+  });
+  return items.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
 export function getMaterialRequest(projectId, type, userId = myUid()) {
   return materialRequests.find((r) => r.userId === userId && r.projectId === projectId && r.type === type) || null;
 }
@@ -4228,6 +4374,33 @@ export const projectOrders = [
     agreementVersion: 'v1.0',
     riskLevel: '高风险',
     nav: 1,
+  },
+];
+
+// ── 全景财富（2026-12-05）──────────────────────────────────────────────────
+// 外部资产是用户自行填报的只读聚合，平台不核验、不托管、不计入交易可用余额。
+// liquidity 三档对应「多久能调动」：t0 即时 / t30 一个月内 / locked 锁定期。
+export const externalAssets = [
+  {
+    id: 'ea1', userId: 'u1', name: '滙豐銀行儲蓄', type: 'bank', currency: 'HKD',
+    value: 2800000, liquidity: 't0', note: '活期', updatedAt: '2026-12-01',
+  },
+  {
+    id: 'ea2', userId: 'u1', name: '友邦儲蓄保險', type: 'insurance', currency: 'HKD',
+    value: 1500000, liquidity: 'locked', note: '2029 年到期', updatedAt: '2026-12-01',
+  },
+  {
+    id: 'ea3', userId: 'u1', name: '西貢物業', type: 'property', currency: 'HKD',
+    value: 6800000, liquidity: 'locked', note: '自住', updatedAt: '2026-12-01',
+  },
+];
+
+// 质押提款意向（2026-12-05）：原型只登记意向，不做真实授信与放款。
+export const pledgeDraws = [
+  {
+    id: 'PL20261120-0001', userId: 'u1', userName: '张三',
+    amount: 200000, currency: 'HKD', status: 'requested',
+    note: '短期周转', at: '2026-11-20 14:10',
   },
 ];
 
@@ -13140,6 +13313,8 @@ export const Storage = {
         projectOfferings: projectOfferings,
         projectOrders: projectOrders,
         suitabilityReviews: suitabilityReviews,
+        externalAssets: externalAssets,
+        pledgeDraws: pledgeDraws,
         // 立即咨询留资（2026-12-02）：同一追加型策略
         consultLeads: consultLeads,
         publishRecords: publishRecords,
@@ -13233,6 +13408,8 @@ export const Storage = {
       mergeActionArray(projectOfferings, 'projectOfferings', (r) => r.projectId);
       mergeActionArray(projectOrders, 'projectOrders', (r) => r.id);
       mergeActionArray(suitabilityReviews, 'suitabilityReviews', (r) => r.id);
+      mergeActionArray(externalAssets, 'externalAssets', (r) => r.id);
+      mergeActionArray(pledgeDraws, 'pledgeDraws', (r) => r.id);
       // subscriptions：替换引用（保留 mock 默认值作为 fallback）
       // resetTarget 时跳过该 subscription，恢复时它留在 mock 初始状态（allocated）
       if (Array.isArray(data.subscriptions)) {

@@ -280,6 +280,21 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         </button>
       </div>
 
+      {/* 资产域三屏（2026-12-05）：全景财富 / 资金日历 / 质押额度。
+          挂在换汇行之上，与「即将上线」的服务分开——这三项是现在就能点开的。 */}
+      <button type="button" className="asset-service-row" onClick={() => navigate('#wealth-overview')}>
+        <span>{t('全景财富')}</span>
+        <span className="asset-service-note">{t('外部资产与流动性')} ›</span>
+      </button>
+      <button type="button" className="asset-service-row" onClick={() => navigate('#cashflow')}>
+        <span>{t('资金日历')}</span>
+        <span className="asset-service-note">{t('未来 12 个月')} ›</span>
+      </button>
+      <button type="button" className="asset-service-row" onClick={() => navigate('#pledge')}>
+        <span>{t('质押额度')}</span>
+        <span className="asset-service-note">{t('持仓可借')} ›</span>
+      </button>
+
       {/* 换汇（2026-12-04）：11-02 口径暂停，入口保留为锁态——功能消失比「即将上线」更难解释 */}
       <button type="button" className="asset-service-row" onClick={() => navigate('#coming-soon/fx')}>
         <span>{t('换汇')}</span>
