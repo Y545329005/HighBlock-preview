@@ -6046,3 +6046,49 @@
   font-size: var(--hb-text-xs);
   color: var(--hb-muted);
 }
+
+/* 多主体账户卡（2026-12-05）：与 hb-exit 同构，主体名 + 类型徽标 + 合计 + 三项拆分 */
+.hb-entity {
+  margin-bottom: 10px;
+  padding: 14px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: #fff;
+}
+.hb-entity-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hb-entity-name {
+  display: block;
+  font-size: var(--hb-text-md);
+  color: var(--hb-text);
+}
+.hb-entity-note {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-entity-total {
+  margin-top: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.hb-entity-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-entity-split em {
+  font-style: normal;
+  color: var(--hb-text);
+  font-weight: 600;
+}

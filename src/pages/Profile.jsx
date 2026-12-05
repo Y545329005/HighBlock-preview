@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Settings, Info, Copy, User, LogOut, HelpCircle, UserPlus, ArrowLeft, CalendarDays, FolderOpen, Footprints, Calculator, ListTodo, Sparkles } from 'lucide-react';
+import { Settings, Info, Copy, User, LogOut, HelpCircle, UserPlus, ArrowLeft, CalendarDays, FolderOpen, Footprints, Calculator, ListTodo, Sparkles, Landmark, FileCheck } from 'lucide-react';
 import {
   currentUser,
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getCompareProjects, getInvestorNo,
@@ -130,6 +130,10 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
     ? `${t('专业投资者')} ${t(pi.label)} · ${t(riskItem.label)}`
     : undefined;
   const menuItems = [
+    // 多主体与税务（2026-12-05）：都是「账户事实」，与设定/关于同组；
+    // 机构主体只读合并，税务只读状态，更新都走客户经理。
+    { icon: Landmark, label: '多主体账户', hash: '#entities' },
+    { icon: FileCheck, label: '税务状态', hash: '#tax' },
     { icon: HelpCircle, label: '帮助中心', hash: '#help' },
     { icon: UserPlus, label: '邀请好友', state: { label: '即将上线', tone: 'muted' }, hash: '#coming-soon/invite' },
     { icon: Settings, label: '设定', hash: '#settings' },

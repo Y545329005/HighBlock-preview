@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { funds, getPiStatusForUser, PI_STATUS, currentUser, getHoldings, fundMonthsLabel } from '../mock/data';
 import { useLang } from '../i18n';
 import '../ui/tokens.css';
@@ -43,6 +43,10 @@ export default function Funds({ navigate }) {
     <div className="page funds-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header p-funds-head">
+          {/* 2026-12-05：基金撤出底栏后成为二级页，加返回键回资产页 */}
+          <button className="back-btn" aria-label={t('返回')} onClick={() => navigate('#asset')}>
+            <ArrowLeft size={20} />
+          </button>
           <h1>{t('基金')}</h1>
         </div>
       </div>

@@ -1181,6 +1181,27 @@ export function requestPledgeDraw({ amount, note = '' }, userId = myUid()) {
   return { ok: true, draw: rec };
 }
 
+export function getEntitySummary(userId = myUid()) {
+  const fp = getFundPortfolio(userId);
+  const projectHKD = holdings
+    .filter((h) => h.userId === userId)
+    .reduce((s, h) => s + (Number(h.currentValue) || 0), 0);
+  const personal = {
+    id: 'personal', type: 'personal', name: '個人賬戶', short: '个人',
+    cashHKD: fp.availableHKD + fp.frozenHKD,
+    fundHKD: fp.marketValueHKD,
+    projectHKD,
+    note: '平台內賬戶',
+  };
+  const list = [personal, ...entityAccounts.filter((e) => e.userId === userId)];
+  const rows = list.map((e) => ({ ...e, totalHKD: (e.cashHKD || 0) + (e.fundHKD || 0) + (e.projectHKD || 0) }));
+  return { rows, totalHKD: rows.reduce((s, r) => s + r.totalHKD, 0) };
+}
+
+export function getTaxProfile(userId = myUid()) {
+  return taxProfiles.find((t) => t.userId === userId) || null;
+}
+
 export function getCashflowCalendar(userId = myUid(), months = 12) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -4423,6 +4444,36 @@ export const pledgeDraws = [
     id: 'PL20261120-0001', userId: 'u1', userName: '张三',
     amount: 200000, currency: 'HKD', status: 'requested',
     note: '短期周转', at: '2026-11-20 14:10',
+  },
+];
+
+// ── 多主体视图（2026-12-05）────────────────────────────────────────────────
+// 业务不开展阶段只做只读合并：个人账户走实时聚合，BVI / 信托用种子数字。
+// 不并入资产页总资产——多主体之间还有划转、权限与受益人问题，那些是二期。
+export const entityAccounts = [
+  {
+    id: 'ent-bvi', userId: 'u1', type: 'bvi',
+    name: 'HighBlock Holdings (BVI) Ltd', short: 'BVI 公司',
+    cashHKD: 1200000, fundHKD: 800000, projectHKD: 2500000,
+    note: '投資控股平台',
+  },
+  {
+    id: 'ent-trust', userId: 'u1', type: 'trust',
+    name: '張氏家族信託', short: '家族信托',
+    cashHKD: 3000000, fundHKD: 1500000, projectHKD: 0,
+    note: '2024 年設立',
+  },
+];
+
+// ── 税务状态（2026-12-05）────────────────────────────────────────────────────
+// 只读展示，不接真实申报；字段按家办客群最常问的三项：税务居民、W-8BEN、CRS。
+export const taxProfiles = [
+  {
+    userId: 'u1',
+    residency: '香港',
+    tinMasked: 'HK****1234',
+    w8: { form: 'W-8BEN', status: 'submitted', effectiveFrom: '2024-01-01', expiresAt: '2027-12-31' },
+    crs: { status: 'reported', year: '2025', jurisdiction: '香港' },
   },
 ];
 
@@ -13337,6 +13388,8 @@ export const Storage = {
         suitabilityReviews: suitabilityReviews,
         externalAssets: externalAssets,
         pledgeDraws: pledgeDraws,
+        entityAccounts: entityAccounts,
+        taxProfiles: taxProfiles,
         // 立即咨询留资（2026-12-02）：同一追加型策略
         consultLeads: consultLeads,
         publishRecords: publishRecords,
@@ -13432,6 +13485,8 @@ export const Storage = {
       mergeActionArray(suitabilityReviews, 'suitabilityReviews', (r) => r.id);
       mergeActionArray(externalAssets, 'externalAssets', (r) => r.id);
       mergeActionArray(pledgeDraws, 'pledgeDraws', (r) => r.id);
+      mergeActionArray(entityAccounts, 'entityAccounts', (r) => r.id);
+      mergeActionArray(taxProfiles, 'taxProfiles', (r) => r.userId);
       // subscriptions：替换引用（保留 mock 默认值作为 fallback）
       // resetTarget 时跳过该 subscription，恢复时它留在 mock 初始状态（allocated）
       if (Array.isArray(data.subscriptions)) {

@@ -70,6 +70,9 @@ const WealthOverview = lazy(() => import('../pages/WealthOverview'));
 const Pledge = lazy(() => import('../pages/Pledge'));
 // 项目认购单据（2026-12-05）：回执 / 份额确认 / 退款 / 撤销四态共用一页
 const SubscriptionDoc = lazy(() => import('../pages/SubscriptionDoc'));
+// 多主体与税务（2026-12-05）：只读合并视图
+const Entities = lazy(() => import('../pages/Entities'));
+const TaxStatus = lazy(() => import('../pages/TaxStatus'));
 // 投资（2026-12-01 壳层）：一级导航第二格——认购目录 + 我的认购
 const Invest = lazy(() => import('../pages/Invest'));
 // 个人信息收集清单（2026-11-24）：法务 Final 定稿对客展示，我的页关于下一栏进入
@@ -389,6 +392,10 @@ function renderAppPageInner(path, param, ctx) {
         : <Pledge goBack={goBack} />;
     case 'subscription-doc':
       return <SubscriptionDoc id={param} goBack={goBack} />;
+    case 'entities':
+      return <Entities goBack={goBack} />;
+    case 'tax':
+      return <TaxStatus goBack={goBack} />;
     // 帮助中心（2026-12-03）：高频自助答案；答不了再去在线客服
     case 'help':
       return <HelpCenter goBack={goBack} navigate={navigate} />;

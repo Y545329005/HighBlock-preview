@@ -348,6 +348,10 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
       <div className="card">
         <div className="card-header">
           <h2 className="card-title no-margin">{t('基金持仓')}</h2>
+          {/* 2026-12-05：基金撤出底栏后，产品列表的唯一入口在这里 */}
+          <button type="button" className="btn-link" onClick={() => navigate('#funds')}>
+            {t('基金产品')} ›
+          </button>
         </div>
         {holdingCount === 0 && (
           <div className="empty-state">
