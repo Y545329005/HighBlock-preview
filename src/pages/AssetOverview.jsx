@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Bitcoin, CalendarDays, CreditCard, Eye, EyeOff, FileText, History, MoreHorizontal,
+  Bitcoin, CalendarDays, CreditCard, Eye, EyeOff, FileText, History, MoreHorizontal, TrendingUp,
 } from 'lucide-react';
 import {
   getFundPortfolio, cryptoModuleEnabled,
@@ -25,7 +25,8 @@ import '../ui/modules.css';
 //   ② 长条改为 180° 半圆弧：可用 / 冻结 / 在途按金额分段，总额放弧心；
 //      图例给两位小数百分比 + 精确金额，百分比能相加到 100%。
 //   ③ 账户与服务由条形行改为 3×2 宫格：主行动仍是入金 / 出金两枚按钮，
-//      数字资产直接露出（锁定态灰显），质押 / 换汇收进「更多服务」弹层。
+//      数字资产直接露出（锁定态灰显），基金产品占一格（无持仓用户的产品入口），
+//      日历 / 质押 / 换汇收进「更多服务」弹层。
 //
 // 口径（不变）：可用 = 余额 − 冻结 − 认购在途；三档相加 = 现金总额。
 const ARC_D = 'M 30 140 A 120 120 0 0 1 270 140';
@@ -104,7 +105,7 @@ export default function AssetOverview({ navigate }) {
     { key: 'tx', Icon: History, label: t('资金流水'), hash: '#transactions' },
     { key: 'cards', Icon: CreditCard, label: t('银行卡'), hash: '#bank-cards' },
     { key: 'stmt', Icon: FileText, label: t('结单'), hash: '#fund-statements' },
-    { key: 'cal', Icon: CalendarDays, label: t('日历'), hash: '#calendar/cash/asset' },
+    { key: 'funds', Icon: TrendingUp, label: t('基金产品'), hash: '#funds/products' },
     ...(cryptoModuleEnabled ? [{
       key: 'crypto',
       Icon: Bitcoin,
@@ -216,6 +217,7 @@ export default function AssetOverview({ navigate }) {
 
       <HbSheet open={moreOpen} title={t('更多服务')} onClose={() => setMoreOpen(false)}>
         <HbList plain>
+          <HbRow label={t('日历')} sub={t('事项与现金流')} chevron onClick={() => go('#calendar/cash/asset')} />
           <HbRow
             label={t('质押额度')}
             value={isFeatureLocked('pledge') ? <span className="hb-pill">{t('即将上线')}</span> : undefined}
