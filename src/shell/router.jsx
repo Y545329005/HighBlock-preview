@@ -45,9 +45,8 @@ const About = lazy(() => import('../pages/About'));
 const Consult = lazy(() => import('../pages/Consult'));
 // 设计基座评审页（2026-12-01 APP 重做 · 批次①）：不进导航，仅 #ui-kit 深链可达
 const UiKit = lazy(() => import('../pages/UiKit'));
-// 新模块（2026-12-05）：赛道地图 / 组合结构 / 投资日历 / 文件中心 / 我的顾问 /
+// 新模块（2026-12-05）：组合结构 / 投资日历 / 文件中心 / 我的顾问 /
 // 年度足迹 / 投资计算器。全部由现有 seed 派生，不新增内容运营。
-const SectorMap = lazy(() => import('../pages/SectorMap'));
 const PortfolioHealth = lazy(() => import('../pages/PortfolioHealth'));
 const ManageCalendar = lazy(() => import('../pages/ManageCalendar'));
 const DocumentCenter = lazy(() => import('../pages/DocumentCenter'));
@@ -343,9 +342,8 @@ function renderAppPageInner(path, param, ctx) {
     // 风险测评 / 适当性（2026-12-03）：申购前的用户侧风险等级，结果存 data.js riskAssessments
     case 'risk-assessment':
       return <RiskAssessment goBack={goBack} />;
-    // 新模块（2026-12-05）
-    case 'sector-map':
-      return <SectorMap navigate={navigate} goBack={goBack} />;
+    // 新模块（2026-12-05）；赛道地图已于 2026-12-06 下线（抽屉成为唯一赛道面），
+    // 旧深链在 App 首帧重定向到 #projects，这里不再保留 case。
     case 'portfolio-health':
       return <PortfolioHealth navigate={navigate} goBack={goBack} />;
     case 'calendar':

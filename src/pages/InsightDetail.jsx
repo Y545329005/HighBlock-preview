@@ -83,7 +83,7 @@ export default function InsightDetail({ id, navigate, goBack }) {
           {note.sectors?.length ? (
             <div className="hb-sec">
               <div className="hb-sec-h">{t('相关赛道')}</div>
-              <div className="hb-smap-projects">
+              <div className="hb-chipwrap">
                 {note.sectors.map((s) => (
                   <button
                     key={s}

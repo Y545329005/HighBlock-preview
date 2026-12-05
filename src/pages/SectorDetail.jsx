@@ -13,13 +13,13 @@ import '../ui/modules.css';
 
 // 赛道详情（2026-12-05）
 //
-// 从赛道地图或研究简报进来。它不是「筛过的项目列表」——那在地图面板已经有；
-// 它回答的是「这个赛道在平台里长什么样」：多少项目、分布在哪些地区、什么阶段、
-// 有哪些相关观点。全部由档案聚合，不手写 12 段赛道文案。
-export default function SectorDetail({ id, from, navigate, goBack, setToast, isLoggedIn = true }) {
+// 从研究简报进来（赛道地图已于 2026-12-06 下线，抽屉成为唯一赛道面）。
+// 它不是「筛过的项目列表」——它回答的是「这个赛道在平台里长什么样」：
+// 多少项目、分布在哪些地区、什么阶段、有哪些相关观点。全部由档案聚合。
+export default function SectorDetail({ id, navigate, goBack, setToast, isLoggedIn = true }) {
   const { t, lang } = useLang();
   const sector = sectorBySlug(id);
-  const backTo = from === 'insights' ? '#insights' : '#sector-map';
+  const backTo = '#insights';
 
   if (!sector) {
     return (
@@ -36,7 +36,7 @@ export default function SectorDetail({ id, from, navigate, goBack, setToast, isL
             </div>
           </div>
           <p className="hb-meta-line">{t('没有找到这个赛道。')}</p>
-          <HbButton variant="outline" onClick={() => navigate('#sector-map')}>{t('返回赛道地图')}</HbButton>
+          <HbButton variant="outline" onClick={() => navigate('#insights')}>{t('返回研究')}</HbButton>
         </div>
       </div>
     );

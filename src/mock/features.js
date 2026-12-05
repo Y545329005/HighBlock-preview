@@ -111,7 +111,23 @@ export const FEATURES = {
   },
 };
 
+// 数字资产本地演示开关（2026-12-05）：`npm run dev` 默认开，构建产物仍按 locked 发布；
+// 需要在预览/演示环境临时开时加 ?crypto=1 或 #crypto?crypto=1（与 ?pibrowse=1 同一做法）。
+// 公开预览（GitHub Pages）不能被一起打开——所以 FEATURES.crypto.state 永远保持 locked。
+// 依据：用户 2026-12-05 拍板「Web3 胶囊进入托管平台，本地演示开闸」。
+function cryptoDemoOpen() {
+  try {
+    if (import.meta.env && import.meta.env.DEV) return true;
+  } catch {
+    // node 直连等非 Vite 环境：没有 import.meta.env，走 URL 开关
+  }
+  if (typeof window === 'undefined') return false;
+  const s = `${window.location.search}${window.location.hash}`;
+  return /[?&]crypto=1\b/.test(s);
+}
+
 export function featureState(key) {
+  if (key === 'crypto' && cryptoDemoOpen()) return FEATURE_STATE.LIVE;
   return FEATURES[key]?.state || FEATURE_STATE.HIDDEN;
 }
 

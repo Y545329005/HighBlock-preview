@@ -13,12 +13,15 @@
 // 3. 把自身高度写进 --hb-sticky-h，供吸顶的筛选条定位（top = 页头下沿）。
 //
 // 2026-12-04：服务切换整层撤除——数字资产是资产域里的托管账户，不是与「探索」平级的环境。
+// 2026-12-06 按新标注放回「投资 / Web3」胶囊：它是两个模式的开关，不是服务目录；
+//   托管根页同样渲染这枚胶囊（EnvSwitch），点「投资」回进入前那一页。
 // 同日四格底栏：「我的」不再占底栏一格，左格改为头像入口（见下方说明）。
 // 同日再调：「我的」头像改浅色小号（深蓝实心读成按钮/徽标），消息铃铛从「我的」页挪回这一行右端——
 // 那行只有一枚图标时是「多出来的一行」，有两件事时才是真正的工具条。
 
 import { useEffect, useRef } from 'react';
 import { Bell, MessageCircle, UserRound } from 'lucide-react';
+import EnvSwitch from './EnvSwitch';
 import { HbTabs } from '../ui/components';
 import { useLang } from '../i18n';
 import { setDiscoverSegment } from '../shell/discover';
@@ -82,30 +85,43 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
             右侧游客咨询胶囊 / embed 返回键。
             游客态同样渲染头像——游客版「我的」是登录/注册入口页，不是禁用态。 */}
         <div className="hb-disc-head">
-          {showMe ? (
-            <button
-              type="button"
-              className="hb-headbtn hb-disc-me"
-              onClick={() => navigate('#profile')}
-              aria-label={t('我的')}
-            >
-              <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
-            </button>
-          ) : null}
-          {right || (!isLoggedIn ? <GuestConsult /> : null)}
-          {/* 消息铃铛：与左侧头像同一行两端，这是这一行存在的理由。
-              游客态不渲染（通知属于账户功能）；embed 由宿主自带，showMe=false 时一并消失。 */}
-          {showMe && isLoggedIn && !right ? (
-            <button
-              type="button"
-              className="hb-headbtn hb-disc-bell"
-              onClick={() => navigate('#notifications')}
-              aria-label={t('消息通知')}
-            >
-              <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
-              {unread > 0 ? <i className="hb-headbtn-dot" aria-hidden="true" /> : null}
-            </button>
-          ) : null}
+          {/* 三栏：左头像 / 中环境胶囊 / 右消息或游客咨询。
+              中栏必须是独立一格才真正居中——右侧游客胶囊比头像宽，space-between 会把胶囊推左。 */}
+          <div className="hb-disc-side">
+            {showMe ? (
+              <button
+                type="button"
+                className="hb-headbtn hb-disc-me"
+                onClick={() => navigate('#profile')}
+                aria-label={t('我的')}
+              >
+                <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+          {/* 投资 / Web3 环境切换（2026-12-06）：与托管根页共用 EnvSwitch。
+              Web3 指向数字资产托管账户；本地 dev 自动开闸、构建产物仍是锁态。 */}
+          <EnvSwitch
+            active="invest"
+            onInvest={() => navigate('#projects')}
+            onWeb3={() => navigate('#crypto')}
+            onWeb3Intent={() => { import('../pages/CryptoWallet'); }}
+          />
+          <div className="hb-disc-side hb-disc-side--end">
+            {right || (!isLoggedIn ? <GuestConsult /> : null)}
+            {/* 消息铃铛：游客态不渲染（通知属于账户功能）；embed 由宿主自带，showMe=false 时一并消失。 */}
+            {showMe && isLoggedIn && !right ? (
+              <button
+                type="button"
+                className="hb-headbtn hb-disc-bell"
+                onClick={() => navigate('#notifications')}
+                aria-label={t('消息通知')}
+              >
+                <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
+                {unread > 0 ? <i className="hb-headbtn-dot" aria-hidden="true" /> : null}
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="hb-disc-title">

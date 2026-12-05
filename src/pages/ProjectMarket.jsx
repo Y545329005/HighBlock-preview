@@ -1,5 +1,16 @@
+// 项目档案列表（72 条）
+//
+// 口径（2026-10-26 合规复查沿用）：只陈列以往介绍过的项目，不构成业绩表述或招揽。
+//
+// 结构（2026-12-05 用户标注后定版）：
+// 1. 去掉「精选项目 / 更多项目」两段与段头，72 条一次平铺；前两张仍跨两列。
+//    featured 字段仍在数据与发布快照里，只改渲染层——不升 STATE_VERSION、不重算指纹。
+// 2. 14 枚赛道筹码收成「全部 / 已关注 / 赛道」三枚，赛道开底部面板（12 个赛道 + 数量）；
+//    赛道地图已于同日下线（抽屉是唯一的赛道面），从赛道详情「查看全部」回来的交接不变。
+// 3. 搜索与赛道筛选仍可叠加；筛选/搜索后全部等宽（不再有「精选」的宽卡）。
+
 import { useState } from 'react';
-import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Search, X } from 'lucide-react';
 import {
   getLiveProjects,
   getFavoriteProjects,
@@ -11,35 +22,23 @@ import { useLang } from '../i18n';
 import { takeSectorFilter } from '../lib/sectorFilter';
 import DiscoverHeader from '../components/DiscoverHeader';
 import ProjectCard from '../components/ProjectCard';
-import { HbChips, HbEmpty, HbSectionHead } from '../ui/components';
+import { HbEmpty, HbSheet } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
 
-// 项目市场（2026-12-01 · 72 条项目档案；2026-12-02 逐屏反馈后三稿）
-//
-// 为什么不再有「进行中 / 已结束」两签：附件里 72 条路演状态全是「已结束」。
-// 两签会空掉一签，而项目本身是档案不是待售标的——按赛道找比按状态分栏有用得多。
-// 所以：精选（附件的 featured）+ 其余 + 赛道筹码，两列网格（一屏 6 条）。
-//
-// 三稿的结构：
-// 1. 精选头两张跨两列，且**精选条数保持双数**——单数会在两列网格里空出一格；
-// 2. 筹码第二档是「已关注」——有星标就必须有地方按星标筛；
-// 3. 免责声明只限定本页项目，不替全平台做「不透过线上销售」的全称否定。
-//
-// 口径沿用 2026-10-26 合规复查：只陈列以往介绍过的项目，不构成业绩表述或招揽。
-
 export default function ProjectMarket({ navigate, embed = false, goBack, setToast, isLoggedIn = true }) {
   const { t, lang } = useLang();
-  // 赛道入口交接（2026-12-05）：从赛道地图过来时带着赛道值，读一次即清；
+  // 赛道入口交接（2026-12-05）：从赛道详情「查看全部项目」过来时带着赛道值，读一次即清；
   // 值不在 sectors 里（旧值 / 手改）就落回全部，不让列表空着。
   const [sector, setSector] = useState(() => {
     const v = takeSectorFilter();
     return v && sectors.includes(v) ? v : 'all';
   });
   // 页内搜索（2026-12-02 反馈）：72 条已经要滚 8 屏，档案只会更多。
-  // 搜索框与筹码一起吸顶，滚到任何位置都能直接筛。
+  // 搜索框与筛选行一起吸顶，滚到任何位置都能直接筛。
   const [q, setQ] = useState('');
+  const [sheetOpen, setSheetOpen] = useState(false);
   const query = q.trim().toLowerCase();
   // 关注变化要让「已关注」档当场重算（取消后那张卡必须立刻消失）。
   // 卡片自己的星标状态在组件内，页面不重渲染的话它会留在网格里直到下次跳转（2026-12-02 实测）。
@@ -67,25 +66,40 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
     : sector === 'all' ? all
       : all.filter((p) => p.sector === sector)).filter(hit);
 
-  // 只有「全部」且没在搜索时分精选 / 更多：搜索结果是一份平铺清单
-  const grouped = sector === 'all' && !query;
-  const featured = grouped ? base.filter((p) => p.featured) : [];
-  const rest = grouped ? base.filter((p) => !p.featured) : [...base];
-
-  // 精选补到双数：数据里 featured 是 5 条，从「更多」借第一条补齐（附件也是取前 6：2 大 + 4 小）
-  if (featured.length % 2 === 1 && rest.length > 0) featured.push(rest.shift());
-
-  // 精选顺序按「可行动性」：可认购 → 额度已满 → 其余档案（2026-12-05）。
-  // 头两张是大卡，让它先回答「现在能不能投」；同状态保持 rank 顺序（Array.sort 稳定）。
-  // 只在渲染层排序，不改 featured 字段——避免触发发布指纹。
+  // 平铺后的顺序保持原样：精选在前（内部按可行动性排序），其余按 rank。
+  // 前两张跨两列只发生在默认视图；切到赛道 / 已关注或搜索结果后全部等宽——
+  // 筛选结果里冒两张宽卡会被读成「这两条是精选」。
+  const browseAll = sector === 'all' && !query;
   const statusOrder = { open: 0, wait: 1, ended: 2 };
-  featured.sort((a, b) => statusOrder[projectStatusOf(a.id)] - statusOrder[projectStatusOf(b.id)]);
+  const list = browseAll
+    ? [
+      ...base
+        .filter((p) => p.featured)
+        .sort((a, b) => statusOrder[projectStatusOf(a.id)] - statusOrder[projectStatusOf(b.id)]),
+      ...base.filter((p) => !p.featured),
+    ]
+    : base;
+  const wideFirst = browseAll ? 2 : 0;
 
-  const restTitle = query
-    ? t('搜索结果')
-    : sector === 'all' ? t('更多项目')
-      : sector === 'saved' ? t('已关注')
-        : t(sector);
+  // 面板里的数量：始终按全部档案算，不受当前搜索/关注影响。
+  // 口径是「这个赛道有多少份档案」，不是「当前筛剩多少」。
+  const sectorCounts = {};
+  all.forEach((p) => {
+    sectorCounts[p.sector] = (sectorCounts[p.sector] || 0) + 1;
+  });
+  // 地图页下线（2026-12-06）后，抽屉是唯一的赛道面：按数量降序排，
+  // 「哪里项目多」由顺序 + 数字表达，不再为面积编码多开一页。
+  const sortedSectors = [...sectors].sort((a, b) => (sectorCounts[b] || 0) - (sectorCounts[a] || 0));
+
+  const sectorActive = sector !== 'all' && sector !== 'saved';
+  // 触发键只写当前值：默认「赛道」，选中后直接写赛道名。
+  // 不写「赛道 · 交易与金融」——320 下这串会让整行溢出（2026-12-06 实测）。
+  const sectorLabel = sectorActive ? t(sector) : t('赛道');
+
+  const pickSector = (key) => {
+    setSector(key);
+    setSheetOpen(false);
+  };
 
   const renderCard = (p, wide = false) => (
     <ProjectCard
@@ -118,14 +132,6 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
         />
 
         <div className="hb-body">
-          <button type="button" className="hb-entry" onClick={() => navigate('#sector-map')}>
-            <span className="hb-entry-main">
-              <b>{t('赛道地图')}</b>
-              <small>{t('{} 份档案按赛道聚合，先看分布再挑项目').replace('{}', all.length)}</small>
-            </span>
-            <ChevronRight size={16} className="hb-entry-go" aria-hidden="true" />
-          </button>
-
           <div className="hb-searchwrap">
             <div className="hb-quicksearch">
               <Search size={15} aria-hidden="true" />
@@ -151,20 +157,39 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
               ) : null}
             </div>
 
-            <HbChips
-              ariaLabel={t('项目赛道')}
-              value={sector}
-              onChange={setSector}
-              items={[
-                { key: 'all', label: t('全部') },
-                { key: 'saved', label: t('已关注') },
-                ...sectors.map((s) => ({ key: s, label: t(s) })),
-              ]}
-            />
+            <div className="hb-filterbar" role="group" aria-label={t('项目赛道')}>
+              <button
+                type="button"
+                aria-pressed={sector === 'all'}
+                className={`hb-chip${sector === 'all' ? ' is-on' : ''}`}
+                onClick={() => setSector('all')}
+              >
+                {t('全部')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={sector === 'saved'}
+                className={`hb-chip${sector === 'saved' ? ' is-on' : ''}`}
+                onClick={() => setSector('saved')}
+              >
+                {t('已关注')}
+              </button>
+              <button
+                type="button"
+                className={`hb-sectortrigger${sectorActive ? ' is-on' : ''}`}
+                aria-label={sectorActive ? `${t('赛道')}：${t(sector)}` : t('赛道')}
+                aria-haspopup="dialog"
+                aria-expanded={sheetOpen}
+                onClick={() => setSheetOpen(true)}
+              >
+                <span>{sectorLabel}</span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <div className="hb-subblock">
-            {base.length === 0 ? (
+            {list.length === 0 ? (
               query ? (
                 <HbEmpty title={t('没有找到相关项目')} hint={t('换个关键词，或清空赛道筛选再试')} />
               ) : sector === 'saved' ? (
@@ -174,26 +199,39 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
               )
             ) : (
               <>
-                {featured.length > 0 ? (
-                  <>
-                    <HbSectionHead title={t('精选项目')} meta={t('{} 个').replace('{}', featured.length)} />
-                    <div className="hb-wall">{featured.map((p, i) => renderCard(p, i < 2))}</div>
-                  </>
-                ) : null}
-
-                {rest.length > 0 ? (
-                  <>
-                    <HbSectionHead title={restTitle} meta={t('{} 个').replace('{}', rest.length)} />
-                    <div className="hb-wall">{rest.map((p) => renderCard(p))}</div>
-                  </>
-                ) : null}
-
+                <div className="hb-wall">{list.map((p, i) => renderCard(p, i < wideFirst))}</div>
                 <div className="hb-listend">— {t('到底了')} —</div>
               </>
             )}
           </div>
         </div>
       </div>
+
+      <HbSheet open={sheetOpen} title={t('选择赛道')} onClose={() => setSheetOpen(false)}>
+        <div className="hb-sectorgrid" role="group" aria-label={t('选择赛道')}>
+          <button
+            type="button"
+            className={sector === 'all' ? 'is-on' : ''}
+            aria-pressed={sector === 'all'}
+            onClick={() => pickSector('all')}
+          >
+            {t('全部赛道')}
+            <i>{all.length}</i>
+          </button>
+          {sortedSectors.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={sector === s ? 'is-on' : ''}
+              aria-pressed={sector === s}
+              onClick={() => pickSector(s)}
+            >
+              {t(s)}
+              <i>{sectorCounts[s] || 0}</i>
+            </button>
+          ))}
+        </div>
+      </HbSheet>
     </div>
   );
 }

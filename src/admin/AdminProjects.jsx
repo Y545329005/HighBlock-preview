@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Plus, Edit3, Trash2, Save, X, PlusCircle, Trash, ImageIcon, FileUp, Link2, TrendingUp, Calendar, FileText, Send, Undo2, EyeOff } from 'lucide-react';
-import { projects, events, subscriptions, getProjectById, projectStatusLabels, sectors, Storage, formatCurrency, getCurrencySymbol, getProjectHeroGradient, getProjectHeroEmoji, getProjectStageSlug, logAudit, upsertContent, canEditContent, getPublishRecord, getActiveApproval, contentBizBadge, unpublishContent, withdrawSubmission, submitForReview, projectQuestions, replyProjectQuestion } from '../mock/data';
+import { projects, events, subscriptions, getProjectById, projectStatusLabels, sectors, Storage, formatCurrency, getCurrencySymbol, getProjectHeroGradient, getProjectHeroEmoji, getProjectStageSlug, logAudit, upsertContent, canEditContent, getPublishRecord, getActiveApproval, contentBizBadge, unpublishContent, withdrawSubmission, submitForReview, projectQuestions, replyProjectQuestion, interests, testAccounts } from '../mock/data';
 
 const emptyProject = {
   id: '',
@@ -244,6 +244,12 @@ export default function AdminProjects({ admin = null }) {
   const detailQuestions = detailProject
     ? projectQuestions.filter((q) => q.projectId === detailProject.id)
     : [];
+  // 客户意向（2026-12-06）：无 offering 的档案在 APP 侧只能「登记认购意向」。
+  // 没有这一块，那个按钮就是新的黑洞（提交后全站无人读取）。
+  const detailIntents = detailProject
+    ? interests.filter((i) => i.projectId === detailProject.id)
+    : [];
+  const userNameOf = (uid) => Object.values(testAccounts).find((a) => a.id === uid)?.name || uid;
 
   const handleReplyQuestion = (qid) => {
     const text = String(replyDrafts[qid] || '').trim();
@@ -573,6 +579,25 @@ export default function AdminProjects({ admin = null }) {
                     <p className="text-body">{detailProject.description}</p>
                   </div>
                 )}
+
+                {/* 客户意向（2026-12-06）：认购意向 / 关注后续机会都落 interests。
+                    只读展示，不需要动作；没有这一块，APP 的「登记认购意向」就没有下落。 */}
+                <div className="card card-secondary">
+                  <div className="card-title">
+                    客户意向
+                    <span className="text-muted text-sm" style={{ marginLeft: 8 }}>
+                      {detailIntents.length} 条
+                    </span>
+                  </div>
+                  {detailIntents.length === 0 ? (
+                    <p className="text-muted text-sm">暂无客户意向。</p>
+                  ) : detailIntents.map((i) => (
+                    <div className="admin-question" key={`${i.userId}-${i.at}`}>
+                      <p className="admin-question-text">{userNameOf(i.userId)}</p>
+                      <div className="admin-question-meta">{i.at} · {i.type}</div>
+                    </div>
+                  ))}
+                </div>
 
                 {/* 客户提问（2026-12-03）：此前 APP 提交后全站无人读取，提交即黑洞。
                     回复写回同一条 projectQuestions，客户在项目「咨询」页看到。 */}

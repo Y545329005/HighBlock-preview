@@ -15,6 +15,7 @@ import { agreeDigitalAssets, cryptoModuleEnabled, hasAgreedDigitalAssets } from 
 import { digitalAssetTerms, providerName } from '../mock/services';
 import AgreeCheckbox from './AgreeCheckbox';
 import AgreementModal from './AgreementModal';
+import EnvSwitch from './EnvSwitch';
 
 // 文件名称按 id 取词典：这里必须是字面量 t(…) 调用，变量型 t(doc.name) 是 check:copy 的盲区
 function docName(id, t) {
@@ -44,6 +45,11 @@ export default function ServiceGate({ onClose, onAgreed }) {
     <>
       <div className="hb-svcgate-mask hb-gate" role="dialog" aria-modal="true" aria-label={t('开通数字资产账户')}>
         <div className="hb-svcgate">
+          {/* 开通确认也属于 Web3 环境：顶部保留同一枚环境胶囊（2026-12-06），
+              点「投资」等同关闭并回进入前那一页；× 仍保留为明确的取消。 */}
+          <div className="hb-svcgate-env">
+            <EnvSwitch active="web3" onInvest={onClose} onWeb3={() => {}} />
+          </div>
           <div className="hb-svcgate-head">
             <h2>{t('开通数字资产账户')}</h2>
             <button type="button" className="hb-svcgate-close" onClick={onClose} aria-label={t('关闭')}>×</button>

@@ -94,6 +94,11 @@ export default function App() {
       history.replaceState(null, '', '#projects');
       return parseHash('#projects');
     }
+    // 赛道地图下线（2026-12-06）：旧深链首帧落回项目列表，不闪空白页。
+    if (h.path === 'sector-map') {
+      history.replaceState(null, '', '#projects');
+      return parseHash('#projects');
+    }
     // 整体隐藏的功能（2026-12-05）：首帧直入深链也要在渲染前落地，
     // 否则会先闪一帧被隐藏页面再被 resolveGate 重定向。落点由 features.redirectTo 决定。
     const hiddenTo = hiddenRedirectForAppPath(h.path);
@@ -143,6 +148,14 @@ export default function App() {
       const newHash = parseHash(window.location.hash);
       const newFull = newHash.full || 'projects';
       const prevFull = lastHashRef.current;
+      // 赛道地图下线（2026-12-06）：运行期旧深链同样落回项目列表。
+      // replaceState 不触发 hashchange，所以这里手动 setHash。
+      if (newHash.path === 'sector-map') {
+        history.replaceState(null, '', '#projects');
+        setHash(parseHash('#projects'));
+        lastHashRef.current = 'projects';
+        return;
+      }
       setHash(newHash);
       if (newFull !== prevFull) {
         const stack = navStackRef.current;

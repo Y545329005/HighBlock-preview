@@ -6,6 +6,7 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { CryptoAssetIcon, fmtCryptoExact, fmtTimeLeft } from '../components/CryptoBits';
+import EnvSwitch from '../components/EnvSwitch';
 import { providerName } from '../mock/services';
 import { HbButton, HbEmpty } from '../ui/components';
 import '../ui/tokens.css';
@@ -68,12 +69,18 @@ export default function CryptoWallet({ navigate, goBack }) {
 
   return (
     <div className="hb-app">
-      <div className="hb-detailbar hb-detailbar--center">
-        <button className="hb-back" onClick={() => goBack('#asset')} aria-label={t('返回')}><ArrowLeft size={20} /></button>
-        <span className="hb-detailbar-title">{t('数字资产')}</span>
-      </div>
-
       <div className="hb-page">
+        {/* 托管根页与探索共用同一枚环境胶囊（2026-12-06）：Web3 选中、没有返回箭头；
+            点「投资」走导航栈回进入前那一页，深链才落 #projects。 */}
+        <div className="hb-envhead">
+          <EnvSwitch
+            active="web3"
+            onInvest={() => goBack('#projects')}
+            onWeb3={() => {}}
+          />
+        </div>
+        <h1 className="hb-display hb-cw-title">{t('数字资产')}</h1>
+
         <div className="hb-cw-hero">
           <div className="hb-cw-hero-top">
             <span className="hb-cw-hero-label">{t('总估值 · 折合 HKD')}</span>

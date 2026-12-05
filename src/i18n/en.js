@@ -1162,7 +1162,6 @@ export const en = {
   '全部路演': 'All roadshows',
   '全部项目': 'All projects',
   '限时路演': 'Upcoming Roadshows',
-  '精选项目': 'Featured Projects',
   '暂无在募项目': 'No open offerings',
   '客服': 'Support',
   '通知': 'Notifications',
@@ -2880,14 +2879,15 @@ export const en = {
   '已加入关注': 'Added to saved',
   '已取消关注': 'Removed from saved',
   '取消关注': 'Remove from saved',
-  '更多项目': 'More projects',
   '个过往项目': 'past projects',
   '项目档案': 'Projects',
+  // Project sector sheet (2026-12-05)
+  '选择赛道': 'Choose a sector',
+  '全部赛道': 'All sectors',
   '已关注': 'Saved',
   // 探索页快捷搜索（2026-12-02）
   '搜索项目、赛道或关键词': 'Search projects, sectors or keywords',
   '搜索项目': 'Search projects',
-  '搜索结果': 'Results',
   '没有找到相关项目': 'No matching projects',
   '换个关键词，或清空赛道筛选再试': 'Try another keyword, or clear the sector filter',
   '清除搜索': 'Clear search',
@@ -2930,6 +2930,11 @@ export const en = {
   '申请查看': 'Request access',
   '申请查看资料': 'Request materials',
   '申请用途': 'Purpose',
+  // Subscription intent (2026-12-06): archives without an offering collect intent only
+  '认购意向': 'Subscription intent',
+  '登记认购意向': 'Register subscription intent',
+  '已登记认购意向': 'Subscription intent registered',
+  '登记后，额度确认时会优先通知您。': 'We will notify you first when an allocation becomes available.',
   '登记关注意向': 'Register interest',
   '相关项目': 'Related projects',
   '确认意向': 'Confirm interest',
@@ -3035,7 +3040,7 @@ export const en = {
   '开启专属投研与咨询': 'Your private research and advisory',
   '登录后登记意向': 'Sign in to register interest',
   // Discover header consult pill (2026-12-02)
-  '立即咨询': 'Enquire now',
+  '立即咨询': 'Enquire',
   // Invest page guest preview image (2026-12-02)
   // Invest guest page (2026-12-02): static DOM page
   '投资全球头部企业': 'Invest in\nthe world’s\nleading companies',
@@ -3280,8 +3285,6 @@ export const en = {
   '设置交易密码': 'Set trading password',
   '额度意向': 'Allocation interest',
   // ---- New modules (2026-12-05) ----
-  '赛道地图': 'Sector map',
-  '{} 个赛道': '{} sectors',
   '共 {} 份档案，色块面积代表项目数量': '{} profiles — tile area shows the number of projects',
   '暂无项目档案': 'No project profiles yet',
   '项目数量越多，色块越大': 'Larger tile, more projects',
@@ -3490,7 +3493,6 @@ export const en = {
   '本文只陈述公开资料与判断依据，不构成投资建议，也不代表任何产品的要约或招揽。': 'This article sets out public information and reasoning only; it is not investment advice or an offer or solicitation.',
   '相关赛道': 'Related sectors',
   '没有找到这个赛道。': 'This sector could not be found.',
-  '返回赛道地图': 'Back to sector map',
   '赛道档案': 'Sector profiles',
   '收录 {} 个项目，覆盖 {} 个地区': '{} projects across {} regions',
   '阶段以 {} 为主': 'Mostly at {} stage',
