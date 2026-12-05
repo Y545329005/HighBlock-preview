@@ -30,6 +30,7 @@ const MENU_ICONS = {
   registrations: ClipboardCheck,
   projects: FolderKanban,
   subscriptions: ClipboardList,
+  'project-orders': ClipboardCheck, // 项目认购：签名与确权（2026-12-05）
   publish: Send, // 发布审批（2026-11-27 本地闭环：法务审阅 → RO 签发即发布）
   'fund-products': PackageOpen, // 基金产品维护（条款/文件/净值）
   'fund-trades': Coins,   // 基金交易确认（2026-10-28 一期闭环；2026-11-17 特殊申购并入为第 3 签）

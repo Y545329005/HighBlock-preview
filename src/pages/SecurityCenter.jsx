@@ -6,7 +6,7 @@ import GaSetupFlow from '../components/GaSetupFlow';
 import {
   currentUser, getUserSecurity, listPasskeys, addPasskey, removePasskey,
   resolveSensitiveFactors, consumeAuthToken, isKyc1, getFreezeState,
-  requestGaReset, changeUserPassword,
+  requestGaReset, changeUserPassword, getTradePinState, setTradePin,
 } from '../mock/data';
 
 // 安全中心（2026-09-22 · 复刻规格 5.2/5.3：安全项生命周期管理）
@@ -25,6 +25,12 @@ export default function SecurityCenter({ navigate, goBack, setToast, setIsLogged
   const [pwdForm, setPwdForm] = useState({ p1: '', p2: '' });
   const [gaResetRisk, setGaResetRisk] = useState(false);
   const [pkRemoveRisk, setPkRemoveRisk] = useState(null);
+  // 交易密码（2026-12-05 · 项目线上认购）：设置 / 修改，6 位数字
+  const [tradeOpen, setTradeOpen] = useState(false);
+  const [tradePin, setTradePinValue] = useState('');
+  const [tradePin2, setTradePin2] = useState('');
+  const [tradeMsg, setTradeMsg] = useState('');
+  const tradePinState = getTradePinState();
   // （2026-10-15）tick/refresh 已随「操作后 toast 留原页」模式一并移除：
   // 改密/MFA 变更现全部改道强制重登页（UC 事件④⑤），无「留原页读新状态」场景
 
@@ -196,6 +202,67 @@ export default function SecurityCenter({ navigate, goBack, setToast, setIsLogged
       </div>
 
       </>)}
+
+      {/* 交易密码（2026-12-05 · 项目线上认购） */}
+      <div className="card card-secondary">
+        <h2 className="card-title">{t('交易密码')}</h2>
+        <div className="settings-status-row">
+          <div className="settings-status-icon verified"><KeyRound size={18} /></div>
+          <div className="settings-status-body">
+            <strong>{tradePinState.set ? t('已设置交易密码') : t('尚未设置交易密码')}</strong>
+            <span className="text-muted text-sm">{t('用于项目认购签署，6 位数字；未设置时使用默认密码 123456')}</span>
+          </div>
+        </div>
+        {tradeOpen ? (
+          <div className="sc-trade-form">
+            <input
+              className="form-input"
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder={t('输入 6 位数字')}
+              value={tradePin}
+              onChange={(e) => setTradePinValue(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            />
+            <input
+              className="form-input"
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder={t('再次输入')}
+              value={tradePin2}
+              onChange={(e) => setTradePin2(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            />
+            {tradeMsg ? <p className="text-muted text-sm">{tradeMsg}</p> : null}
+            <div className="sc-trade-actions">
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => { setTradeOpen(false); setTradePinValue(''); setTradePin2(''); setTradeMsg(''); }}
+              >
+                {t('取消')}
+              </button>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  if (tradePin.length !== 6) { setTradeMsg(t('请输入 6 位数字')); return; }
+                  if (tradePin !== tradePin2) { setTradeMsg(t('两次输入的密码不一致')); return; }
+                  const res = setTradePin(tradePin);
+                  if (!res.ok) { setTradeMsg(t('设置失败，请重试')); return; }
+                  setTradeOpen(false);
+                  setTradePinValue(''); setTradePin2(''); setTradeMsg('');
+                  setToast?.(t('交易密码已更新'));
+                }}
+              >
+                {t('保存')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn btn-secondary btn-sm settings-pi-action" onClick={() => setTradeOpen(true)}>
+            {tradePinState.set ? t('修改交易密码') : t('设置交易密码')}
+          </button>
+        )}
+      </div>
 
       {/* 修改密码 */}
       <div className="card card-secondary">

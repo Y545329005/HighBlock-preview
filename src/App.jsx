@@ -28,6 +28,7 @@ const AdminEvents = lazy(() => import('./admin/AdminEvents'));
 const AdminRegistrations = lazy(() => import('./admin/AdminRegistrations'));
 const AdminMyClients = lazy(() => import('./admin/AdminMyClients'));
 const AdminSubscriptions = lazy(() => import('./admin/AdminSubscriptions'));
+const AdminProjectOrders = lazy(() => import('./admin/AdminProjectOrders'));
 const AdminFundProducts = lazy(() => import('./admin/AdminFundProducts'));
 const AdminFundTrades = lazy(() => import('./admin/AdminFundTrades'));
 // 委托业务合并页（2026-11-17 IA 收敛）：4 个独立后台页收成 AdminMandate 一页三签，
@@ -410,6 +411,9 @@ export default function App() {
             {effectiveSub === 'registrations' && <AdminRegistrations admin={adminUser} />}
             {effectiveSub === 'my-clients' && <AdminMyClients navigate={navigate} detailId={hash.param2} admin={adminUser} />}
             {effectiveSub === 'subscriptions' && <AdminSubscriptions navigate={navigate} detailId={hash.param2} admin={adminUser} />}
+            {/* 项目认购（2026-12-05）：与问卷记录分开——有签名、有在途金额、有确权/退款两条终态。
+                渲染分支必须把 navigate/detailId 传全，否则点行只改 hash、抽屉永远打不开（10-28 教训） */}
+            {effectiveSub === 'project-orders' && <AdminProjectOrders navigate={navigate} detailId={hash.param2} admin={adminUser} />}
             {/* 基金产品：抽屉走 param2（#admin/fund-products/{id}）。
                 2026-10-28 教训：渲染分支必须把 navigate/detailId 传全——少传不报错、功能静默失效 */}
             {effectiveSub === 'fund-products' && <AdminFundProducts admin={adminUser} detailId={hash.param2} navigate={navigate} />}

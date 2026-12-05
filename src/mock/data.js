@@ -864,6 +864,137 @@ export function addInterest(projectId, type, userId = myUid()) {
   return rec;
 }
 
+// ── 项目线上认购：读取与状态流转（2026-12-05）─────────────────────────────
+const PROJECT_ORDER_ACTIVE = ['signed', 'frozen', 'pending_confirm'];
+
+export function getProjectOffering(projectId) {
+  return projectOfferings.find((o) => o.projectId === projectId) || null;
+}
+
+export function getProjectOrders(userId = myUid()) {
+  return projectOrders.filter((o) => o.userId === userId);
+}
+
+/** 该项目最近一笔仍有效的订单（已确认 / 已退款 / 已撤销都不算「进行中」）。 */
+export function getActiveProjectOrder(projectId, userId = myUid()) {
+  return projectOrders.find((o) => o.userId === userId && o.projectId === projectId
+    && PROJECT_ORDER_ACTIVE.includes(o.status)) || null;
+}
+
+/** 在途认购金额（按币种）：签约后到确权前占用可用余额。 */
+export function getProjectFundsInFlight(userId = myUid()) {
+  const out = { HKD: 0, USD: 0, CNY: 0 };
+  projectOrders.forEach((o) => {
+    if (o.userId !== userId || !PROJECT_ORDER_ACTIVE.includes(o.status)) return;
+    const c = o.currency || 'USD';
+    if (out[c] == null) out[c] = 0;
+    out[c] += Number(o.amount) || 0;
+  });
+  return out;
+}
+
+/** 可用余额 = 余额 − 已冻结 − 认购在途。币种键小写对齐 wallet。 */
+export function getAvailableBalance(currency = 'HKD', userId = myUid()) {
+  const key = String(currency).toLowerCase();
+  const acct = wallet[key] || { balance: 0, frozen: 0 };
+  const inFlight = getProjectFundsInFlight(userId)[currency] || 0;
+  return Math.max(0, (acct.balance || 0) - (acct.frozen || 0) - inFlight);
+}
+
+/**
+ * 提交认购：签约 + 冻结一步完成，订单直接进 pending_confirm（待定价确权）。
+ * 校验顺序 = 能不能买 → 金额合不合规 → 签名/密码 → 重复单 → 余额，
+ * 与附件一致；返回 { ok, order | error } 让页面先看结果再显示成功态。
+ */
+export function submitProjectOrder({ projectId, amount, signature, pin, userId = myUid() }) {
+  const offering = getProjectOffering(projectId);
+  if (!offering || offering.status !== 'open') return { ok: false, error: '该项目当前未开放认购' };
+  if (!getLiveProjectById(projectId)) return { ok: false, error: '项目已下架' };
+  const amt = Number(amount);
+  if (!amt || amt < offering.minAmount) {
+    return { ok: false, error: `认购金额不能低于 ${Number(offering.minAmount).toLocaleString()}` };
+  }
+  if (offering.increment && amt % offering.increment !== 0) {
+    return { ok: false, error: `认购金额须为 ${Number(offering.increment).toLocaleString()} 的整数倍` };
+  }
+  if (!signature) return { ok: false, error: '请先完成手写签名' };
+  if (!verifyTradePin(pin, userId)) return { ok: false, error: '交易密码不正确' };
+  if (getActiveProjectOrder(projectId, userId)) return { ok: false, error: '该项目已有进行中的认购订单' };
+  if (getAvailableBalance(offering.currency, userId) < amt) return { ok: false, error: '可用余额不足' };
+  const now = formatNow();
+  const rec = {
+    id: genOrderNo('PO', now),
+    userId,
+    userName: currentUser.name,
+    projectId,
+    amount: amt,
+    currency: offering.currency,
+    status: 'pending_confirm',
+    signedAt: now,
+    frozenAt: now,
+    confirmedAt: null,
+    refundedAt: null,
+    cancelledAt: null,
+    signature,
+    agreementVersion: 'v1.0',
+    riskLevel: offering.riskLevel,
+    nav: offering.nav || 1,
+  };
+  projectOrders.unshift(rec);
+  Storage.save();
+  return { ok: true, order: rec };
+}
+
+/** 确权（后台 / 演示）：扣款 + 生成持仓。余额不足时拒绝，不做半截。 */
+export function confirmProjectOrder(orderId) {
+  const o = projectOrders.find((x) => x.id === orderId);
+  if (!o || o.status !== 'pending_confirm') return { ok: false, error: '订单状态不允许确权' };
+  const key = String(o.currency || 'USD').toLowerCase();
+  const acct = wallet[key];
+  if (!acct || (acct.balance || 0) < o.amount) return { ok: false, error: '账户余额不足，无法完成扣款' };
+  acct.balance -= o.amount;
+  o.status = 'confirmed';
+  o.confirmedAt = formatNow();
+  const project = getLiveProjectById(o.projectId);
+  const nav = o.nav || 1;
+  const holding = {
+    id: `PH${String(Date.now()).slice(-8)}`,
+    userId: o.userId,
+    projectId: o.projectId,
+    projectName: project ? projectTitle(project, 'zh-HK') : o.projectId,
+    shares: Number((o.amount / nav).toFixed(2)),
+    costBasis: o.amount,
+    currentValue: o.amount,
+    lastUpdated: new Date().toISOString().slice(0, 10),
+    return: 0,
+    dividendReceived: 0,
+  };
+  holdings.unshift(holding);
+  Storage.save();
+  return { ok: true, holding };
+}
+
+/** 未获配退款：资金从未扣走，这里只改订单状态并解冻额度。 */
+export function refundProjectOrder(orderId) {
+  const o = projectOrders.find((x) => x.id === orderId);
+  if (!o || o.status !== 'pending_confirm') return { ok: false, error: '订单状态不允许退款' };
+  o.status = 'refunded';
+  o.refundedAt = formatNow();
+  Storage.save();
+  return { ok: true };
+}
+
+/** 用户撤销：只允许在待确权阶段。 */
+export function cancelProjectOrder(orderId, userId = myUid()) {
+  const o = projectOrders.find((x) => x.id === orderId);
+  if (!o || o.userId !== userId) return { ok: false, error: '订单不存在' };
+  if (o.status !== 'pending_confirm') return { ok: false, error: '该订单当前不可撤销' };
+  o.status = 'cancelled';
+  o.cancelledAt = formatNow();
+  Storage.save();
+  return { ok: true };
+}
+
 export function getMaterialRequest(projectId, type, userId = myUid()) {
   return materialRequests.find((r) => r.userId === userId && r.projectId === projectId && r.type === type) || null;
 }
@@ -3928,6 +4059,83 @@ export const events = [
     speaker: 'HighBlock 研究院 · 首席策略师',
     capacity: 120,
     registered: 126,
+  },
+];
+
+// ── 项目线上认购（2026-12-05）─────────────────────────────────────────────
+// 项目档案（projects）保持「投研档案 + 咨询由头」不变；「开放认购」是独立的
+// 业务事件，另开 projectOfferings：有记录且 open → 线上认购，wait → 额度意向，
+// 无记录 → 咨询 / 已结束。这样 72 条档案的发布指纹不受影响（教训十三）。
+export const projectOfferings = [
+  {
+    projectId: 'p2',
+    status: 'open',
+    currency: 'USD',
+    minAmount: 50000,
+    increment: 10000,
+    nav: 1,                 // 认购成本净值：份额 = 金额 / nav
+    shareClass: 'SPV 份额',
+    type: 'SPV 直接持股',
+    structure: '开曼 SPV · 单一项目',
+    entryFee: '2%（认购时）',
+    exitFee: '无',
+    riskLevel: '高风险',     // 与 getSuitability 的 riskRankOf 对齐
+    openUntil: '2026-12-31',
+  },
+  {
+    projectId: 'p10',
+    status: 'wait',          // 本轮额度已满，仍可登记意向
+    currency: 'USD',
+    minAmount: 100000,
+    increment: 10000,
+    nav: 1,
+    shareClass: 'SPV 份额',
+    type: 'SPV 直接持股',
+    structure: '开曼 SPV · 单一项目',
+    entryFee: '2%（认购时）',
+    exitFee: '无',
+    riskLevel: '高风险',
+    openUntil: null,
+  },
+  {
+    projectId: 'p4',
+    status: 'wait',
+    currency: 'USD',
+    minAmount: 100000,
+    increment: 10000,
+    nav: 1,
+    shareClass: 'SPV 份额',
+    type: 'SPV 直接持股',
+    structure: '开曼 SPV · 单一项目',
+    entryFee: '2%（认购时）',
+    exitFee: '无',
+    riskLevel: '高风险',
+    openUntil: null,
+  },
+];
+
+// 认购订单：signed → frozen → pending_confirm → confirmed / refunded；cancelled = 用户撤销。
+// 资金口径沿用基金申购：签约即占用可用余额，确认才扣款，退款只是解冻——
+// 不落 wallet.frozen，避免与基金/换汇两个冻结位打架。
+// 种子只留一条「待定价确权」，让订单卡与步骤条在默认演示里就有内容。
+export const projectOrders = [
+  {
+    id: 'PO20261201-0001',
+    userId: 'u1',
+    userName: '张三',
+    projectId: 'p10',
+    amount: 50000,
+    currency: 'USD',
+    status: 'pending_confirm',
+    signedAt: '2026-12-01 10:20',
+    frozenAt: '2026-12-01 10:20',
+    confirmedAt: null,
+    refundedAt: null,
+    cancelledAt: null,
+    signature: null,          // 种子没有签名图，详情页按「已签署（演示）」处理
+    agreementVersion: 'v1.0',
+    riskLevel: '高风险',
+    nav: 1,
   },
 ];
 
@@ -7485,6 +7693,9 @@ export const ADMIN_MENUS = [
   // 资金/交易监控/投后 10 模块保持摘除（funds/transactions/transaction-monitor/large-tx/
   // anomaly/str/edd/spvs/dividends/exits）——2026-10-22 RO 整改：SPV 概念整体移除。
   { key: 'subscriptions', label: '问卷记录', hash: '#admin/subscriptions', group: '资讯业务' },
+  // 项目认购（2026-12-05 · 项目线上认购）：问卷是意向、认购是订单，两张表两个工作面，
+  // 状态与金额口径都不同（问卷没有资金，订单有在途/扣款/退款），不并入问卷记录。
+  { key: 'project-orders', label: '项目认购', hash: '#admin/project-orders', group: '资讯业务' },
   // 发布审批（2026-11-27 本地闭环）：外发内容审批单流水（项目+路演共用一个审批域）。
   // 提交/撤销在 projects/events 页；审批动作（法务/RO）与发布/回滚在本页抽屉。
   // 2026-11-24 并入「资讯业务」组：审批对象本就是本组的路演与项目，不再独立成组。
@@ -7527,8 +7738,8 @@ export const roleMenuKeys = {
   // 超级管理员 = 最高权限：全部菜单（2026-08-15 用户确认"所有页面所有功能都有"——my-clients 原 advisor 专属，补上）；锁定不可编辑
   // 2026-10-16 口径修订：问卷记录恢复（意向收集链），其余资金/交易/投后 10 key 保持摘除
   // 2026-11-17 IA 收敛：mandate-* 四 key + special-subs → mandate / fund-trades
-  super: ['kyc', 'pi', 'users', 'my-clients', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'config'],
-  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'config'],
+  super: ['kyc', 'pi', 'users', 'my-clients', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'config', 'project-orders'],
+  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'config', 'project-orders'],
   // 法务 / RO（2026-11-27 本地闭环）：各限审本节点（legal=节点1 审阅、ro=节点2 签发即发布），
   // 审批动作在发布审批页抽屉；提交/撤销/编辑仍归 ops/super
   legal: ['publish'],
@@ -7536,7 +7747,7 @@ export const roleMenuKeys = {
   // 合规角色：KYC审核 + PI认证 + 用户管理 + 问卷记录 + 审计日志（交易监控类 7 key 随资金流下线摘除）
   // 2026-11-13：委托协议归合规（协议档案由合规登记、super 复核）+ 委托账户授权复核（Maker-Checker 的 Checker）
   // 2026-11-17：委托域收成一页（mandate），协议台账在账户签内，合规仍管登记与授权复核
-  compliance: ['kyc', 'pi', 'users', 'subscriptions', 'mandate', 'audit'],
+  compliance: ['kyc', 'pi', 'users', 'subscriptions', 'mandate', 'audit', 'project-orders'],
   // 客服：看问卷 + 客户账户 + 通知触达（主动）+ 客户消息（响应式 1v1 咨询，2026-08-24）；不跟进线索（线索是顾问的职责）
   service: ['subscriptions', 'users', 'broadcast', 'messages'],
   // 财务专员：资金核销（充值到账/提现打款/换汇确认）+ 基金交易确认（2026-10-28 一期闭环恢复）
@@ -7558,7 +7769,7 @@ export const roleMenuKeys = {
 // 2026-11-20：key 升 v9（发布审批 publish 菜单 + legal/ro 新角色默认表，同源原因）。
 // 与 v1→v2、v2→v3、v3→v4 同源：getRoleMenuKeys 只做 VALID 过滤、不补默认值，
 // 老浏览器里存过的覆盖表不含新 key，不升版新菜单会整片消失。
-const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v9';
+const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v10'; // v10：新增 project-orders（2026-12-05）
 function getRoleMenuOverrides() {
   try {
     const raw = localStorage.getItem(ROLE_MENUS_KEY);
@@ -10988,6 +11199,27 @@ function saveUserSecurity(userId, sec) {
   persistSecurityStore();
   Storage.save(); // 双通道同步：主快照也含 userSecurityStore（L7378），漏写会被旧快照在刷新时回滚
 }
+// ── 交易密码（2026-12-05 · 项目线上认购）──────────────────────────────────
+// 6 位数字，存 userSecurityStore（随主快照同步，见 saveUserSecurity）。
+// 原型存明文；真实环境必须服务端校验 + 哈希，不能沿用这份实现。
+export const DEFAULT_TRADE_PIN = '123456';
+export function getTradePinState(userId) {
+  const sec = getUserSecurity(userId);
+  return { set: !!sec.tradePin?.value, setAt: sec.tradePin?.setAt || null };
+}
+export function setTradePin(pin, userId) {
+  const uid = userId || currentUser.id;
+  const v = String(pin || '').trim();
+  if (!/^\d{6}$/.test(v)) return { ok: false, error: '交易密码须为 6 位数字' };
+  const sec = getUserSecurity(uid);
+  saveUserSecurity(uid, { ...sec, tradePin: { value: v, setAt: formatNow() } });
+  return { ok: true };
+}
+export function verifyTradePin(pin, userId) {
+  const sec = getUserSecurity(userId);
+  const stored = sec.tradePin?.value || DEFAULT_TRADE_PIN;  // 未设置时走演示默认值
+  return String(pin || '') === stored;
+}
 
 // 是否有任一 2FA 因子（决定登录是否强制 2FA / 资金流是否放行）
 export function hasAnyFactor(userId) {
@@ -12806,6 +13038,10 @@ export const Storage = {
         interests: interests,
         materialRequests: materialRequests,
         projectQuestions: projectQuestions,
+        // 项目线上认购（2026-12-05）：配置表按 projectId 合并、订单按 id 合并，
+        // 旧快照缺 key 时保留代码种子，故不需要升 STATE_VERSION。
+        projectOfferings: projectOfferings,
+        projectOrders: projectOrders,
         // 立即咨询留资（2026-12-02）：同一追加型策略
         consultLeads: consultLeads,
         publishRecords: publishRecords,
@@ -12894,6 +13130,10 @@ export const Storage = {
       mergeActionArray(interests, 'interests', (r) => `${r.userId}|${r.projectId}`);
       mergeActionArray(materialRequests, 'materialRequests', (r) => `${r.userId}|${r.projectId}|${r.type}`);
       mergeActionArray(projectQuestions, 'projectQuestions', (r) => r.id);
+      // 项目线上认购（2026-12-05）：配置按 projectId、订单按 id。
+      // 订单没有删除入口，复活已删数据不成问题；同 id 用快照版（用户确权/撤销后的状态）。
+      mergeActionArray(projectOfferings, 'projectOfferings', (r) => r.projectId);
+      mergeActionArray(projectOrders, 'projectOrders', (r) => r.id);
       // subscriptions：替换引用（保留 mock 默认值作为 fallback）
       // resetTarget 时跳过该 subscription，恢复时它留在 mock 初始状态（allocated）
       if (Array.isArray(data.subscriptions)) {

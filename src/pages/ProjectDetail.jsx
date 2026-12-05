@@ -21,8 +21,18 @@ import {
   subscriptions,
   currentUser,
   getInvestorNo,
+  getProjectOffering,
+  getActiveProjectOrder,
+  getAvailableBalance,
+  getTradePinState,
+  submitProjectOrder,
+  cancelProjectOrder,
+  confirmProjectOrder,
+  refundProjectOrder,
+  formatExactAmount,
 } from '../mock/data';
 import AccountManager from '../components/AccountManager';
+import SignaturePad from '../components/SignaturePad';
 import PiLock, { usePiGate } from '../components/PiLock';
 import FundingChart from '../components/FundingChart';
 import ProjectCard, { SECTOR_CODES } from '../components/ProjectCard';
@@ -98,6 +108,13 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const [question, setQuestion] = useState('');
   const [requestType, setRequestType] = useState(null);
   const [requestNote, setRequestNote] = useState('');
+  // 线上认购（2026-12-05）：金额、签名、交易密码、提交中与错误
+  const [signOpen, setSignOpen] = useState(false);
+  const [signAmount, setSignAmount] = useState('');
+  const [signature, setSignature] = useState(null);
+  const [tradePin, setTradePinValue] = useState('');
+  const [signError, setSignError] = useState('');
+  const [orderBusy, setOrderBusy] = useState(false);
   // 游客态（2026-12-02）：收藏 / 对比都属于用户，未登录一律按空处理
   const [saved, setSaved] = useState(() => isLoggedIn && isProjectFavorite(id));
   const [compared, setCompared] = useState(() => isLoggedIn && isCompared(id));
@@ -233,6 +250,127 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const allocLabel = allocStatus === 'available' ? t('有可供份额') : allocStatus === 'unavailable' ? t('暂无可供份额') : t('库存待确认');
   const allocTone = allocStatus === 'available' ? 'ok' : 'plain';
 
+  // ── 线上认购（2026-12-05）───────────────────────────────────────────────
+  // offering 是独立的「开放认购」事件（data.js projectOfferings），不写进 projects，
+  // 所以 72 条档案的发布指纹不受影响。
+  const offering = getProjectOffering(id);
+  const offeringOpen = offering?.status === 'open';
+  const offeringWait = offering?.status === 'wait';
+  // 游客不读订单与余额：currentUser 是模块单例（默认 u1），不守会把演示账户的订单当成游客的
+  const activeOrder = isLoggedIn ? getActiveProjectOrder(id) : null;
+  const pinState = isLoggedIn ? getTradePinState() : { set: false };
+  const availableForOffering = offering && isLoggedIn
+    ? getAvailableBalance(offering.currency)
+    : 0;
+  const ccySymbol = offering?.currency === 'USD' ? '$' : offering?.currency === 'CNY' ? '¥' : 'HK$';
+  // 页签名称跟状态走：开放 → 认购；额度已满 → 额度意向；无 offering → 咨询（档案态的旧口径）
+  const consultTabLabel = offeringOpen ? '认购' : offeringWait ? '额度意向' : '咨询';
+  // 顶栏状态是可行动性信息：开放认购时「已结束」会与页面动作矛盾，按 offering 覆盖
+  const effectiveStatusTag = offeringOpen ? t('开放认购') : offeringWait ? t('额度已满') : statusTag;
+  const effectiveStatusTone = offeringOpen ? 'gold' : offeringWait ? 'warn' : statusTone;
+  const ORDER_STEPS = ['已签约', '资金冻结', '待定价确权', '持仓生效'];
+  const orderStep = (o) => (
+    o.status === 'confirmed' ? 4 : o.status === 'pending_confirm' ? 3 : o.status === 'frozen' ? 2 : 1
+  );
+  const orderStatusLabel = (o) => ({
+    pending_confirm: t('待定价确权'),
+    confirmed: t('已确权'),
+    refunded: t('未获配 · 已退款'),
+    cancelled: t('已撤销'),
+  }[o.status] || t('处理中'));
+
+  const openSign = () => {
+    const amt = Number(signAmount || offering?.minAmount || 0);
+    if (!amt || amt < offering.minAmount) { setToast?.(t('认购金额不能低于起投金额')); return; }
+    if (offering.increment && amt % offering.increment !== 0) { setToast?.(t('认购金额须为递增单位的整数倍')); return; }
+    if (availableForOffering < amt) { setToast?.(t('可用余额不足')); return; }
+    setSignError('');
+    setSignature(null);
+    setTradePinValue('');
+    setSignOpen(true);
+  };
+  const closeSign = () => {
+    setSignOpen(false);
+    setSignError('');
+    setSignature(null);
+    setTradePinValue('');
+  };
+  const doSubmitOrder = () => {
+    const amt = Number(signAmount || offering.minAmount);
+    if (!amt || amt < offering.minAmount) { setSignError(t('认购金额不能低于起投金额')); return; }
+    if (offering.increment && amt % offering.increment !== 0) { setSignError(t('认购金额须为递增单位的整数倍')); return; }
+    if (!signature) { setSignError(t('请先完成手写签名')); return; }
+    if (String(tradePin).length !== 6) { setSignError(t('请输入 6 位交易密码')); return; }
+    if (availableForOffering < amt) { setSignError(t('可用余额不足')); return; }
+    const res = submitProjectOrder({ projectId: id, amount: amt, signature, pin: tradePin });
+    if (!res.ok) { setSignError(res.error); return; }
+    closeSign();
+    setToast?.(t('已提交认购，等待定价确权'));
+    setTick((n) => n + 1);
+  };
+  const onConfirmOrder = (orderId) => {
+    if (orderBusy) return;
+    setOrderBusy(true);
+    const res = confirmProjectOrder(orderId);
+    setOrderBusy(false);
+    if (!res.ok) { setToast?.(res.error); return; }
+    setToast?.(t('已确权，份额已计入持仓'));
+    setTick((n) => n + 1);
+  };
+  const onRefundOrder = (orderId) => {
+    if (orderBusy) return;
+    setOrderBusy(true);
+    const res = refundProjectOrder(orderId);
+    setOrderBusy(false);
+    if (!res.ok) { setToast?.(res.error); return; }
+    setToast?.(t('已标记未获配，额度已解冻'));
+    setTick((n) => n + 1);
+  };
+  const onCancelOrder = (orderId) => {
+    if (orderBusy) return;
+    setOrderBusy(true);
+    const res = cancelProjectOrder(orderId);
+    setOrderBusy(false);
+    if (!res.ok) { setToast?.(res.error); return; }
+    setToast?.(t('已撤销认购'));
+    setTick((n) => n + 1);
+  };
+
+  // 订单卡：进行中与已结束共用一套，区别在动作区（只有待确权能撤销/确权/退款）
+  const OrderCard = ({ order, compact = false }) => {
+    const step = orderStep(order);
+    return (
+      <div className="hb-order">
+        <div className="hb-order-head">
+          <span className="hb-order-id">{order.id}</span>
+          <HbPill tone={order.status === 'confirmed' ? 'ok' : order.status === 'cancelled' || order.status === 'refunded' ? 'plain' : 'gold'}>
+            {orderStatusLabel(order)}
+          </HbPill>
+        </div>
+        <div className="hb-order-meta">{order.signedAt} · {ccySymbol}{formatExactAmount(order.amount)}</div>
+        {!compact ? (
+          <>
+            <div className="hb-osteps" aria-hidden="true">
+              {ORDER_STEPS.map((s, i) => (
+                <div key={s} className={`hb-ostep${i + 1 < step ? ' is-done' : i + 1 === step ? ' is-now' : ''}`}>
+                  <div className="hb-ostep-bar" />
+                  <span className="hb-ostep-txt">{t(s)}</span>
+                </div>
+              ))}
+            </div>
+            {order.status === 'pending_confirm' ? (
+              <div className="hb-order-actions">
+                <button type="button" className="hb-order-act" onClick={() => onCancelOrder(order.id)}>{t('撤销认购')}</button>
+                <button type="button" className="hb-order-act" onClick={() => onRefundOrder(order.id)}>{t('标记未获配')}</button>
+                <button type="button" className="hb-order-act is-primary" onClick={() => onConfirmOrder(order.id)}>{t('确权生效')}</button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    );
+  };
+
   const currencyName = (CURRENCY_NAME[d.funding?.[0]?.currency] || CURRENCY_NAME.USD)[lang === 'en' ? 'en' : 'zh'];
 
   const onSave = () => {
@@ -316,7 +454,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
             这一层只留返回与状态，位置感由封面大标题承担。 */}
         {/* 状态进吸顶顶栏：它回答「现在还能不能行动」，必须一直在（与路演详情同构） */}
         <div className="hb-pills">
-          <HbPill tone={statusTone}>{statusTag}</HbPill>
+          <HbPill tone={effectiveStatusTone}>{effectiveStatusTag}</HbPill>
         </div>
       </div>
 
@@ -360,7 +498,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           ariaLabel={name}
           value={tab}
           onChange={setTab}
-          items={TABS.map((x) => ({ key: x.key, label: t(x.label) }))}
+          items={TABS.map((x) => ({ key: x.key, label: t(x.key === 'consult' ? consultTabLabel : x.label) }))}
         />
 
         <div className="hb-subblock">
@@ -601,6 +739,97 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
 
           {tab === 'consult' ? (
             <>
+              {/* 线上认购（2026-12-05）：有 offering 的项目走认购/意向，
+                  没有 offering 的档案（72 条里的绝大多数）保留原咨询口径。 */}
+              {offering ? (
+                <>
+                  <h2 className="hb-h2 hb-h2--lead">{t('份额供应')}</h2>
+                  <PiLock navigate={navigate} locked={!isLoggedIn}>
+                    <div className="hb-ctastatus">
+                      <div className="hb-ctastatus-head">
+                        <HbPill tone={offeringOpen ? 'ok' : 'gold'}>
+                          {offeringOpen ? t('开放认购') : t('本轮额度已满')}
+                        </HbPill>
+                      </div>
+                      <p className="hb-small" style={{ margin: '8px 0 0' }}>
+                        {offeringOpen
+                          ? t('可线上提交认购，签署后资金即时冻结，待管理人定价确权')
+                          : t('本轮额度已满，可登记意向，额度释放时优先通知')}
+                      </p>
+                    </div>
+                    <HbProfileRows
+                      items={[
+                        { label: t('项目类型'), value: t(offering.type) },
+                        { label: t('持有结构'), value: t(offering.structure) },
+                        { label: t('前端费用'), value: t(offering.entryFee) },
+                        { label: t('退出费用'), value: t(offering.exitFee) },
+                        { label: t('风险等级'), value: t(offering.riskLevel) },
+                      ]}
+                    />
+                  </PiLock>
+
+                  {/* 三道门与附件一致：未登录只给登录；未认证只给认证；
+                      过了两道门才出现金额与签约。 */}
+                  {!isLoggedIn ? (
+                    <HbButton block onClick={() => navigate(`#login?from=${encodeURIComponent(`#project/${id}`)}`)}>
+                      {t('登录后认购')}
+                    </HbButton>
+                  ) : gate.locked ? (
+                    <HbButton block onClick={() => navigate(gate.target)}>
+                      {t('完成 PI 认证后可认购')}
+                    </HbButton>
+                  ) : offeringOpen ? (
+                    <>
+                      <div className="hb-poffer-facts">
+                        <div className="hb-poffer-fact">
+                          <span className="hb-poffer-fact-k">{t('可用余额')}</span>
+                          <span className="hb-poffer-fact-v">{ccySymbol}{formatExactAmount(availableForOffering)}</span>
+                        </div>
+                        <div className="hb-poffer-fact">
+                          <span className="hb-poffer-fact-k">{t('起投金额')}</span>
+                          <span className="hb-poffer-fact-v">{ccySymbol}{formatExactAmount(offering.minAmount)}</span>
+                        </div>
+                        <div className="hb-poffer-fact">
+                          <span className="hb-poffer-fact-k">{t('扣款账户')}</span>
+                          <span className="hb-poffer-fact-v">{offering.currency === 'USD' ? t('美元账户') : t('港币账户')}</span>
+                        </div>
+                      </div>
+                      <label className="hb-field">
+                        <span>{t('认购金额')}</span>
+                        <div className="hb-poffer-amt">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            value={signAmount}
+                            onChange={(e) => setSignAmount(e.target.value)}
+                            placeholder={String(offering.minAmount)}
+                            aria-label={t('认购金额')}
+                          />
+                          <span>{offering.currency}</span>
+                        </div>
+                      </label>
+                      <p className="hb-poffer-hint">
+                        {t('认购金额须为 {n} 的整数倍；签署后资金冻结，未获配将全额退回').replace('{n}', Number(offering.increment).toLocaleString())}
+                      </p>
+                      <div style={{ marginTop: 'var(--hb-s4)' }}>
+                        <HbButton block onClick={openSign}>{t('下一步：签署协议并冻结')}</HbButton>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="hb-p">{t('额度释放时优先通知已登记意向的客户。')}</p>
+                      <HbButton block onClick={() => setInterestOpen(true)}>
+                        {interest ? t('更新额度意向') : t('登记额度意向')}
+                      </HbButton>
+                    </>
+                  )}
+
+                  {activeOrder ? <OrderCard order={activeOrder} /> : null}
+                </>
+              ) : null}
+
+              {!offering ? (
+              <>
               <h2 className="hb-h2 hb-h2--lead">{t('份额供应')}</h2>
               {/* 资格内容（2026-12-03）：份额供应与费用/持有结构属于产品条款，游客不可见——
                   平台不募集不销售，把这些结构公开摆在游客面前容易被读成招揽。
@@ -701,6 +930,8 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                     {t('查看咨询记录 ›')}
                   </HbButton>
                 </div>
+              ) : null}
+              </>
               ) : null}
 
             </>
@@ -821,6 +1052,55 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           />
         </label>
         <HbButton block onClick={submitRequest}>{t('提交申请')}</HbButton>
+      </HbSheet>
+
+      {/* 电子签约（2026-12-05 · 照附件）：协议摘要 → 手写签名 → 6 位交易密码 →
+          确认冻结。签名与密码缺一不可，提交前逐项校验。 */}
+      <HbSheet open={signOpen} title={t('电子签约')} onClose={closeSign}>
+        <div className="hb-ctastatus" style={{ margin: '0 0 var(--hb-s4)' }}>
+          <div className="hb-ctastatus-head">
+            <strong>{name}</strong>
+          </div>
+          <div className="hb-order-row">
+            <span>{t('认购金额')}</span>
+            <strong>{ccySymbol}{formatExactAmount(Number(signAmount || offering?.minAmount || 0))}</strong>
+          </div>
+          <div className="hb-order-row">
+            <span>{t('份额类别')}</span>
+            <strong>{t(offering?.shareClass || 'SPV 份额')}</strong>
+          </div>
+          <div className="hb-order-row">
+            <span>{t('扣款方式')}</span>
+            <strong>{t('可用余额即时冻结')}</strong>
+          </div>
+          <div className="hb-order-row">
+            <span>{t('签署人')}</span>
+            <strong>{currentUser.name}</strong>
+          </div>
+        </div>
+
+        <SignaturePad onChange={setSignature} />
+
+        <label className="hb-field" style={{ marginTop: 'var(--hb-s4)' }}>
+          <span>{t('6 位交易密码')}</span>
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={6}
+            value={tradePin}
+            onChange={(e) => setTradePinValue(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder={t('请输入交易密码')}
+            aria-label={t('6 位交易密码')}
+          />
+        </label>
+        {!pinState.set ? (
+          <p className="hb-poffer-hint">{t('首次使用默认交易密码 123456，可在安全中心修改')}</p>
+        ) : null}
+        {signError ? <p className="hb-poffer-error">{signError}</p> : null}
+
+        <div style={{ marginTop: 'var(--hb-s4)' }}>
+          <HbButton block onClick={doSubmitOrder}>{t('确认签署并冻结')}</HbButton>
+        </div>
       </HbSheet>
 
     </div>

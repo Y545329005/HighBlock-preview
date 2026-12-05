@@ -4074,6 +4074,19 @@ input, select, textarea {
   width: 100%;
 }
 
+/* 交易密码表单（2026-12-05 · 项目线上认购）：两枚 6 位输入 + 取消/保存 */
+.sc-trade-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.sc-trade-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
 .settings-security {
   margin-bottom: var(--space-3);
   border-radius: var(--radius-lg);

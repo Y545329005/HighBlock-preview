@@ -781,6 +781,33 @@
   padding-top: var(--space-4);
 }
 
+/* 项目认购抽屉（2026-12-05 · 项目线上认购） */
+.admin-kv {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 10px 12px;
+  margin-bottom: var(--space-5);
+  font-size: var(--text-sm);
+}
+.admin-kv > span { color: var(--text-tertiary); }
+.admin-kv > strong { color: var(--text); font-weight: 600; }
+.admin-drawer-subtitle {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.admin-sig-img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: #fff;
+}
+.admin-ok-badge { color: var(--success-text); font-weight: 600; }
+.admin-muted-badge { color: var(--text-tertiary); font-weight: 600; }
+
 
 /* ---- 表单补充组件（披露文档列表） ---- */
 .admin-doc-list {

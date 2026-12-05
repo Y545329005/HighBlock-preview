@@ -7,6 +7,7 @@ import {
   getLiveProjectById,
   getProjectPortfolio,
   getProjectDividends,
+  getProjectOrders,
   projectTitle,
   subscriptionStatusLabels,
   subscriptions,
@@ -51,7 +52,14 @@ export default function Invest({ navigate, isLoggedIn = true }) {
     .slice()
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 
-  const empty = pf.rows.length === 0 && records.length === 0;
+  // 认购处理中（2026-12-05）：已签约 / 已冻结、但还没确权的项目订单。
+  // 它是「钱」，不是「咨询」，所以排在持仓之前；确权后自动转到项目持仓段。
+  const inFlightOrders = getProjectOrders()
+    .filter((o) => o.status === 'pending_confirm')
+    .slice()
+    .sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)));
+
+  const empty = pf.rows.length === 0 && records.length === 0 && inFlightOrders.length === 0;
 
   return (
     <div className="hb-app">
@@ -77,6 +85,31 @@ export default function Invest({ navigate, isLoggedIn = true }) {
             </>
           ) : (
             <>
+              {inFlightOrders.length > 0 ? (
+                <>
+                  <h2 className="hb-h2 hb-sec-h">
+                    {t('认购处理中')}
+                    <em>{inFlightOrders.length}</em>
+                  </h2>
+                  <div className="hb-sublist">
+                    {inFlightOrders.map((o) => {
+                      const project = getLiveProjectById(o.projectId);
+                      const name = project ? projectTitle(project, lang) : o.projectId;
+                      return (
+                        <HbRow
+                          key={o.id}
+                          label={name}
+                          sub={`${o.id} · ${t('待定价确权')}`}
+                          value={`${o.currency === 'USD' ? '$' : 'HK$'}${formatExactAmount(o.amount)}`}
+                          onClick={() => navigate(`#project/${o.projectId}`)}
+                          chevron
+                        />
+                      );
+                    })}
+                  </div>
+                </>
+              ) : null}
+
               {pf.rows.length > 0 ? (
                 <>
                   <section className="hb-pfolio" aria-label={t('投资市值（HKD）')}>
