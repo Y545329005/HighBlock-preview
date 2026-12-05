@@ -3551,7 +3551,7 @@ export const en = {
   '分红来自项目层面的分配，不由本平台保证；本单不构成投资建议或收益承诺。': 'Distributions come from the underlying project and are not guaranteed by the platform; this notice is not investment advice or a promise of return.',
   // ---- Portfolio briefing (2026-12-05) ----
   '投后简报': 'Portfolio briefing',
-  '持仓、收益来源与本期事件': 'Holdings, return sources and events',
+  '持仓、收益来源与本期事件': 'Holdings, returns and events',
   '数据截至': 'Data as of',
   '数据截至最新估值日': 'Data as of the latest valuation',
   '收益来源': 'Where returns come from',
@@ -3684,6 +3684,6 @@ export const en = {
   '净额': 'Net',
   '笔项目': 'projects',
   '只基金': 'funds',
-  '提交过的问卷与跟进状态': 'Submitted questionnaires and follow-up status',
+  '提交过的问卷与跟进状态': 'Questionnaires and status',
   '足迹': 'Activity',
 };

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLang } from '../i18n';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, NotebookText, MessageCircle, Target } from 'lucide-react';
 import {
   getLiveProjectById,
   getProjectPortfolio,
@@ -8,10 +8,11 @@ import {
   getMyExitProgress,
   getFundPortfolio,
   formatExactAmount,
+  formatMoney,
   formatShares,
   projectTitle,
 } from '../mock/data';
-import { HbButton, HbEmpty, HbPill, HbList, HbRow, HbSectionHead } from '../ui/components';
+import { HbButton, HbEmpty, HbPill } from '../ui/components';
 import InvestGuest from './InvestGuest';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -118,12 +119,14 @@ export default function Invest({ navigate, isLoggedIn = true }) {
             </>
           ) : (
             <>
-              <section className="hb-invest-mast" aria-label={t('持仓市值（HKD）')}>
+              {/* 持仓市值卡（2026-12-06）：材质复用 .hb-pfolio（基金首页 / 持仓详情同一块深蓝），
+                  财富页与它的两个下钻页同一张「钱的面」；金额字号在本页放大到 32px。 */}
+              <section className="hb-pfolio hb-invest-mast" aria-label={t('持仓市值（HKD）')}>
                 <div className="hb-invest-mast-rule" aria-hidden="true" />
-                <div className="hb-invest-mast-k">{t('持仓市值（HKD）')}</div>
-                <div className="hb-invest-mast-v">{formatExactAmount(holdValue)}</div>
-                <div className={`hb-invest-mast-pnl${holdPnl < 0 ? ' is-down' : ''}`}>
-                  <b>{sign(holdPnl)}{formatExactAmount(Math.abs(holdPnl))}</b>
+                <div className="hb-pfolio-k">{t('持仓市值（HKD）')}</div>
+                <div className="hb-pfolio-v">{formatMoney(holdValue)}</div>
+                <div className={`hb-pfolio-pnl${holdPnl < 0 ? ' is-down' : ''}`}>
+                  <strong>{sign(holdPnl)}{formatMoney(Math.abs(holdPnl))}</strong>
                   <span>{sign(holdPct)}{Math.abs(holdPct).toFixed(2)}%</span>
                 </div>
               </section>
@@ -176,7 +179,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                   <div className="hb-invest-sec">
                     <h2>{t('项目持仓')}</h2>
                     <span className="hb-invest-sec-sum">
-                      {t('市值')} <b>{formatExactAmount(pf.value)}</b>
+                      {t('市值')} <b>{formatMoney(pf.value)}</b>
                     </span>
                   </div>
                   <div className="hb-invest-rows">
@@ -207,8 +210,8 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                           name={name}
                           pill={exiting ? <HbPill tone="gold">{t('退出中')}</HbPill> : null}
                           meta={`${formatShares(h.shares)} ${t('份')}`}
-                          value={formatExactAmount(h.currentValue)}
-                          pnl={`${sign(pnl)}${formatExactAmount(Math.abs(pnl))} (${sign(pct)}${Math.abs(pct).toFixed(2)}%)`}
+                          value={formatMoney(h.currentValue)}
+                          pnl={`${sign(pnl)}${formatMoney(Math.abs(pnl))} (${sign(pct)}${Math.abs(pct).toFixed(2)}%)`}
                           pnlDown={pnl < 0}
                           date={`${t('估值')} ${h.lastUpdated ? md(h.lastUpdated) : t('待公布')}`}
                           onOpen={() => navigate(`#holding/${h.projectId}`)}
@@ -247,8 +250,8 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                           )}
                           name={name}
                           meta={`${formatShares(row.shares)} ${t('份')}`}
-                          value={formatExactAmount(row.marketValue)}
-                          pnl={`${sign(row.pnl)}${formatExactAmount(Math.abs(row.pnl))} (${sign(pct)}${Math.abs(pct).toFixed(2)}%)`}
+                          value={formatMoney(row.marketValue)}
+                          pnl={`${sign(row.pnl)}${formatMoney(Math.abs(row.pnl))} (${sign(pct)}${Math.abs(pct).toFixed(2)}%)`}
                           pnlDown={row.pnl < 0}
                           date={`${t('净值')} ${row.navDate ? md(row.navDate) : t('待公布')}`}
                           onOpen={() => navigate(`#fund/${row.fundId}`)}
@@ -279,7 +282,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                       {doneExits.map((e) => (
                         <div className="hb-history-row" key={e.id}>
                           <span>{e.projectName}</span>
-                          <span>{t('已退出')} · {t('净额')} HK${formatExactAmount(e.netAmount)}</span>
+                          <span>{t('已退出')} · {t('净额')} HK${formatMoney(e.netAmount)}</span>
                         </div>
                       ))}
                       {closed.map((o) => {
@@ -304,31 +307,38 @@ export default function Invest({ navigate, isLoggedIn = true }) {
             </>
           )}
 
-          {/* 服务（2026-12-05）：「专属服务」目录页下线后，四个入口回到财富域——
-              简报是持仓的聚合叙述（有持仓才出），咨询是过程记录，规划是持仓派生的测算。 */}
-          <HbSectionHead title={t('服务')} meta={`${hasHoldings ? 3 : 2} ${t('项')}`} />
-          <HbList>
+          {/* 服务（2026-12-06）：三个入口改宫格——列表行是「设置清单」的语言，
+              三个并列入口读起来却像有先后；宫格与资金页的入口格同构，
+              图标色按功能归类（靛 = 报告 / 蓝 = 记录 / 天蓝 = 时间）。
+              计数「3 项」不再写：宫格本身可数，且有无持仓会在 3 / 2 之间变。 */}
+          <div className="hb-invest-sec">
+            <h2>{t('服务')}</h2>
+          </div>
+          <div className={`hb-svc-grid${hasHoldings ? '' : ' is-two'}`}>
             {hasHoldings ? (
-              <HbRow
-                label={t('投后简报')}
-                sub={t('持仓、收益来源与本期事件')}
-                chevron
-                onClick={() => navigate('#briefing')}
-              />
+              <button type="button" className="hb-svc-tile" onClick={() => navigate('#briefing')}>
+                <span className="hb-svc-ico hb-svc-ico--indigo" aria-hidden="true"><NotebookText size={19} /></span>
+                <span className="hb-svc-tx">
+                  <span className="hb-svc-t">{t('投后简报')}</span>
+                  <span className="hb-svc-s">{t('持仓、收益来源与本期事件')}</span>
+                </span>
+              </button>
             ) : null}
-            <HbRow
-              label={t('咨询记录')}
-              sub={t('提交过的问卷与跟进状态')}
-              chevron
-              onClick={() => navigate('#inquiries')}
-            />
-            <HbRow
-              label={t('财富规划')}
-              sub={t('目标缺口与压力测试')}
-              chevron
-              onClick={() => navigate('#planning')}
-            />
-          </HbList>
+            <button type="button" className="hb-svc-tile" onClick={() => navigate('#inquiries')}>
+              <span className="hb-svc-ico hb-svc-ico--blue" aria-hidden="true"><MessageCircle size={19} /></span>
+              <span className="hb-svc-tx">
+                <span className="hb-svc-t">{t('咨询记录')}</span>
+                <span className="hb-svc-s">{t('提交过的问卷与跟进状态')}</span>
+              </span>
+            </button>
+            <button type="button" className="hb-svc-tile" onClick={() => navigate('#planning')}>
+              <span className="hb-svc-ico hb-svc-ico--sky" aria-hidden="true"><Target size={19} /></span>
+              <span className="hb-svc-tx">
+                <span className="hb-svc-t">{t('财富规划')}</span>
+                <span className="hb-svc-s">{t('目标缺口与压力测试')}</span>
+              </span>
+            </button>
+          </div>
 
           <p className="hb-small hb-pfolio-foot">
             {t('持仓为管理人确认后回显，份额与估值以其数值为准；本页不含买卖与出入金')}

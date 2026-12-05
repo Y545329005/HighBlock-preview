@@ -674,8 +674,40 @@
 /* 持仓行整行可点（2026-12-05）：按钮语义放在 role=button 的 div 上 */
 .hb-phold[role="button"]:active { background: var(--hb-panel); }
 /* --------------------------------- 12 服务 -------------------------------- */
-/* 「专属服务」页已下线（2026-12-05）：.hb-svc-sum / .hb-svc-ico / .hb-svc-date
-   随页面一并删除；.hb-svc-adv 仍被简报 / 规划 / 缴款计划三页复用，保留。 */
+/* 2026-12-05 下线「专属服务」页时，.hb-svc-sum / .hb-svc-date 被一并删掉，
+   但简报（Briefing）/ 缴款计划（PaymentPlan）/ 财富规划（Planning）三页仍在用，
+   三个汇总块因此裸奔了两轮（构建与类名差集都扫不到）。2026-12-06 原样恢复：
+   这三个类是「页首汇总卡」的语言——panel 底 + 发丝边 + 标签/大数/次行。
+   .hb-svc-ico 确认零引用，不恢复。 */
+.hb-svc-sum {
+  margin-top: var(--hb-s3);
+  padding: var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: var(--hb-panel);
+}
+.hb-svc-sum-k { font-size: var(--hb-text-xs); color: var(--hb-muted); }
+.hb-svc-sum-v {
+  margin-top: 2px;
+  font-size: var(--hb-display-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.hb-svc-sum-v em {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: var(--hb-text-sm);
+  font-weight: 400;
+  color: var(--hb-muted);
+}
+.hb-svc-sum-s { margin-top: 4px; font-size: var(--hb-text-2xs); color: var(--hb-muted); line-height: 1.5; }
+.hb-svc-date {
+  flex: none;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
 .hb-svc-adv {
   display: flex;
   align-items: center;
@@ -877,47 +909,98 @@
 .hb-invest-tool:active { background: var(--hb-panel); }
 .hb-invest-tool svg { color: var(--hb-muted); flex: none; }
 
-.hb-invest-mast { margin: 0; }
+/* 持仓市值卡（2026-12-06）：材质复用 .hb-pfolio（基金首页 / 持仓详情同一块深蓝），
+   财富页与两个下钻页同一张「钱的面」；本页只覆盖圆角与金额字号。
+   深底涨跌另配一档：#0f7a3d 在 #0b1f42 上过不了对比，跌用 #f2a5a5（与 .hb-pfolio 同源）。 */
+.hb-invest-mast {
+  margin: var(--hb-s3) 0 0;
+  border-radius: var(--hb-r4);
+}
+.hb-invest-mast .hb-pfolio-v { font-size: 32px; }
+.hb-invest-mast .hb-pfolio-pnl.is-down strong,
+.hb-invest-mast .hb-pfolio-pnl.is-down span { color: #f2a5a5; }
 .hb-invest-mast-rule {
   width: 26px;
   height: 2px;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
   background: var(--hb-gold);
 }
-.hb-invest-mast-k {
-  font-size: var(--hb-text-xs);
-  letter-spacing: .04em;
-  color: var(--hb-muted);
-}
-.hb-invest-mast-v {
-  margin-top: 5px;
-  font-size: clamp(29px, 9.5vw, 37px);
-  font-weight: 700;
-  letter-spacing: var(--hb-tracking-display);
-  line-height: 1.1;
-  color: var(--hb-text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.hb-invest-mast-pnl {
-  display: flex;
-  align-items: baseline;
+
+/* 服务入口宫格（2026-12-06）：与资金页的入口格同构（40px 软底图标 + 12/700 标题 + 副行）。
+   图标色按功能归类：靛 = 报告 / 存档，蓝 = 记录，天蓝 = 时间 / 前瞻；
+   金色不进这一区（只留卡顶那条品牌细线）。无持仓时只有两项，切两列不留空格。 */
+.hb-svc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 6px;
+  margin-top: var(--hb-s2);
 }
-.hb-invest-mast-pnl b {
-  font-size: var(--hb-text-base);
-  font-weight: 700;
-  color: var(--hb-success-text);
-  font-variant-numeric: tabular-nums;
+.hb-svc-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hb-svc-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  appearance: none;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r2);
+  padding: 12px 8px 11px;
+  background: var(--hb-bg);
+  font: inherit;
+  color: var(--hb-text);
+  text-align: center;
 }
-.hb-invest-mast-pnl span {
+.hb-svc-tile:active { background: var(--hb-panel); }
+.hb-svc-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hb-r2);
+  flex: none;
+}
+.hb-svc-ico--indigo { background: var(--hb-data-indigo-soft); color: var(--hb-data-indigo); }
+.hb-svc-ico--blue { background: var(--hb-data-blue-soft); color: var(--hb-data-blue); }
+.hb-svc-ico--sky { background: var(--hb-data-sky-soft); color: var(--hb-data-sky); }
+.hb-svc-tx {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.hb-svc-t {
   font-size: var(--hb-text-xs);
-  color: var(--hb-success-text);
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.3;
 }
-.hb-invest-mast-pnl.is-down b,
-.hb-invest-mast-pnl.is-down span { color: var(--hb-danger); }
+.hb-svc-s {
+  font-size: var(--hb-text-xs);
+  line-height: 1.35;
+  color: var(--hb-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* 320：三列只剩 85px，英文单词（Questionnaires）会顶到边框、副行被迫折到 3 行以上。
+   改成「简报跨两列 + 另两项半格」，格子回到 132px，说明照常读完。 */
+@media (max-width: 360px) {
+  .hb-svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hb-svc-grid:not(.is-two) > .hb-svc-tile:first-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    text-align: left;
+  }
+  .hb-svc-grid:not(.is-two) > .hb-svc-tile:first-child .hb-svc-tx {
+    align-items: flex-start;
+    flex: 1;
+  }
+  .hb-svc-grid:not(.is-two) > .hb-svc-tile:first-child .hb-svc-s { text-align: left; }
+}
 
 /* 待处理：灰底 + 3px 金线，照探索页的专业投资者提示块 */
 .hb-invest-pend {
