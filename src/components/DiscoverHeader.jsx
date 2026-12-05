@@ -1,5 +1,5 @@
 // 探索页头（2026-12-01 壳层）：大标题 + 段切换，整体吸顶。
-// 两个段（项目 / 路演）共用同一块头和同一组右上角动作，切换时页头高度不变——
+// 三个段（项目 / 路演 / 研究）共用同一块头和同一组右上角动作，切换时页头高度不变——
 // 高度不一致会让整页内容上下跳一下（项目段原来少了 40px 高的搜索按钮）。
 //
 // 右上角动作：登录态是消息铃铛；游客是「立即咨询」胶囊；embed 由调用方传右侧动作。
@@ -43,7 +43,7 @@ function GuestConsult() {
     </div>
   );
 }
-export default function DiscoverHeader({ navigate, current, count, right, isLoggedIn = true, showMe = true }) {
+export default function DiscoverHeader({ navigate, current, count, countLabel, right, isLoggedIn = true, showMe = true }) {
   const { t } = useLang();
   const headRef = useRef(null);
 
@@ -113,7 +113,7 @@ export default function DiscoverHeader({ navigate, current, count, right, isLogg
           {count != null ? (
             <div className="hb-disc-stat">
               <b>{count}</b>
-              <span>{t('个过往项目')}</span>
+              <span>{countLabel || t('个过往项目')}</span>
             </div>
           ) : null}
         </div>
@@ -126,9 +126,10 @@ export default function DiscoverHeader({ navigate, current, count, right, isLogg
           value={current}
           onChange={(key) => navigate(`#${key}`)}
           items={[
-            // 页签文案与「路演」对齐用两个字：项目 / 路演
+            // 页签文案与「路演」对齐用两个字：项目 / 路演 / 研究
             { key: 'projects', label: t('项目档案') },
             { key: 'events', label: t('路演') },
+            { key: 'insights', label: t('研究') },
           ]}
         />
       </div>

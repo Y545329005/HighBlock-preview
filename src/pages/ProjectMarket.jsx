@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import {
   getLiveProjects,
   getFavoriteProjects,
@@ -7,11 +7,13 @@ import {
   sectors,
 } from '../mock/data';
 import { useLang } from '../i18n';
+import { takeSectorFilter } from '../lib/sectorFilter';
 import DiscoverHeader from '../components/DiscoverHeader';
 import ProjectCard from '../components/ProjectCard';
 import { HbChips, HbEmpty, HbNote, HbSectionHead } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
+import '../ui/modules.css';
 
 // 项目市场（2026-12-01 · 72 条项目档案；2026-12-02 逐屏反馈后三稿）
 //
@@ -28,7 +30,12 @@ import '../ui/kit.css';
 
 export default function ProjectMarket({ navigate, embed = false, goBack, setToast, isLoggedIn = true }) {
   const { t, lang } = useLang();
-  const [sector, setSector] = useState('all');
+  // 赛道入口交接（2026-12-05）：从赛道地图过来时带着赛道值，读一次即清；
+  // 值不在 sectors 里（旧值 / 手改）就落回全部，不让列表空着。
+  const [sector, setSector] = useState(() => {
+    const v = takeSectorFilter();
+    return v && sectors.includes(v) ? v : 'all';
+  });
   // 页内搜索（2026-12-02 反馈）：72 条已经要滚 8 屏，档案只会更多。
   // 搜索框与筹码一起吸顶，滚到任何位置都能直接筛。
   const [q, setQ] = useState('');
@@ -107,6 +114,14 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
           <HbNote sub={t('过往项目资料仅供参考，不构成任何投资产品的要约、招揽或投资建议。过往项目并不表示现时可供认购。')}>
             {t('本页仅限专业投资者参阅')}
           </HbNote>
+
+          <button type="button" className="hb-entry" onClick={() => navigate('#sector-map')}>
+            <span className="hb-entry-main">
+              <b>{t('赛道地图')}</b>
+              <small>{t('{} 份档案按赛道聚合，先看分布再挑项目').replace('{}', all.length)}</small>
+            </span>
+            <ChevronRight size={16} className="hb-entry-go" aria-hidden="true" />
+          </button>
 
           <div className="hb-searchwrap">
             <div className="hb-quicksearch">

@@ -79,6 +79,7 @@ export const BROWSE_PATHS = new Set([
   'events', 'event',
   'projects', 'project', 'favorites', 'compare', 'history', 'my-events',
   'search', 'invest', 'my-subscription',
+  'insights', 'insight', 'sector',
   'about', 'notifications',
 ]);
 
@@ -96,6 +97,8 @@ export function isSoftGateOpen() {
 export const PUBLIC_PATHS = new Set([
   'events', 'event', 'projects', 'project', 'about',
   'profile', 'invest', 'settings',
+  // 研究（2026-12-05）：赛道简报与观点是公开研究内容，游客可读；动作层仍由详情页拦截
+  'insights', 'insight', 'sector',
   // consult（2026-12-02）：立即咨询留资页。游客是它的主要入口（探索页头胶囊），
   // 登录态也要能进——未认证用户同样可以问询，所以它同时在 COMPLIANCE_PATHS 里
   'consult',

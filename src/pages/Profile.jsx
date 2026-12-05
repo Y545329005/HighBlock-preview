@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { Settings, Info, Copy, User, LogOut, HelpCircle, UserPlus, ArrowLeft } from 'lucide-react';
+import { Settings, Info, Copy, User, LogOut, HelpCircle, UserPlus, ArrowLeft, CalendarDays, FolderOpen, Footprints, Calculator, ListTodo } from 'lucide-react';
 import {
   currentUser,
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getCompareProjects, getInvestorNo,
   getRiskAssessment,
 } from '../mock/data';
 import { kycMetaOf, piMetaOf, piStateOf } from '../lib/accountStatus';
+import { buildTasks } from '../lib/tasks';
 import AccountManager from '../components/AccountManager';
 import { maskEmail, copyText } from '../lib';
 import { useLang } from '../i18n';
 import { HbList, HbRow, HbSheet, HbButton } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
+import '../ui/modules.css';
 
 // 我的（2026-12-01 按稿重做）：一级导航第三格。
 // 2026-12-02 竞品吸收：① KYC/PI 状态从徽章簇收进账户列表行（行尾状态文字，状态即入口）；
@@ -133,6 +135,17 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
     { icon: Settings, label: '设定', hash: '#settings' },
     { icon: Info, label: '关于', hash: '#about' },
   ];
+  // 工具（2026-12-05）：四个新模块都不是「账户事实」，与上面的菜单分一组，
+  // 避免把日历/文件混进认证与设置里。入口只此一处，底栏不改。
+  // 待办放第一行并带角标：它是这一组里唯一「每次打开都可能用」的页面。
+  const taskCount = buildTasks(t, lang).length;
+  const toolItems = [
+    { icon: ListTodo, label: '待办中心', hash: '#tasks', badge: taskCount },
+    { icon: CalendarDays, label: '投资日历', hash: '#calendar' },
+    { icon: FolderOpen, label: '文件中心', hash: '#documents' },
+    { icon: Footprints, label: '年度投资足迹', hash: '#annual-review' },
+    { icon: Calculator, label: '投资计算器', hash: '#fee-calculator' },
+  ];
 
   return (
     <div className="hb-app">
@@ -199,7 +212,7 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
           />
           {/* 客户经理（2026-12-02 二次反馈）：从独立区块降为普通一行——
               它是「找人」不是第二主功能；位置与文字保留，重量交给同构行式 */}
-          <AccountManager onEscalate={() => navigate('#support')} compact />
+          <AccountManager onEscalate={() => navigate('#support')} onOpen={() => navigate('#advisor')} compact />
           {menuItems.map(({ icon: Icon, ...item }) => {
             const clickable = Boolean(item.hash);
             return (
@@ -224,6 +237,23 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
             );
           })}
         </HbList>
+
+        {/* 工具（2026-12-05）：年度足迹 / 文件中心 / 日历 / 计算器 */}
+        <div style={{ marginTop: 'var(--hb-s5)' }}>
+          <HbList plain>
+            {toolItems.map(({ icon: Icon, ...item }) => (
+              <HbRow
+                key={item.label}
+                icon={<Icon size={16} aria-hidden="true" />}
+                label={t(item.label)}
+                value={item.badge > 0 ? <span className="hb-count">{item.badge}</span> : null}
+                chevron
+                onClick={() => navigate(item.hash)}
+                ariaLabel={t(item.label)}
+              />
+            ))}
+          </HbList>
+        </div>
 
         <div style={{ marginTop: 'var(--hb-s5)' }}>
           {/* 高危动作：整组独立、离账户菜单一段，标红，避免误触相邻行 */}

@@ -299,6 +299,18 @@ export default function FundDetail({ id, navigate, goBack }) {
           </div>
         </dl>
 
+        {/* 投资计算器（2026-12-05）：费率在这里只列数值，回本门槛需要算——
+            独立页承接四则运算，不把计算逻辑塞进产品档案。 */}
+        <button
+          type="button"
+          className="btn-link"
+          style={{ marginTop: 'var(--space-3)' }}
+          onClick={() => navigate('#fee-calculator')}
+        >
+          {t('算一算费用与回本门槛')}
+          <ChevronRight size={14} aria-hidden="true" />
+        </button>
+
         {termsOpen && (
           <div className="p-fund-detail-more">
             <dl className="p-fund-detail-rows">

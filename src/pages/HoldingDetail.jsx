@@ -1,0 +1,163 @@
+import { ArrowLeft } from 'lucide-react';
+import {
+  getProjectPortfolio, getLiveProjectById, projectTitle, contentText,
+  getProjectDividends, formatExactAmount, formatShares,
+} from '../mock/data';
+import { updatesForProject } from '../mock/projectUpdates';
+import { useLang } from '../i18n';
+import { HbButton } from '../ui/components';
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/modules.css';
+
+// 持仓详情（2026-12-05）
+//
+// 补的是一个真实断点：投资页的持仓行原先点「档案 ›」落到项目营销页，
+// 用户看不到「我在这家投了多少、现在值多少、分过多少红」。这一页把持仓事实、
+// 里程碑与档案入口收在一起；项目档案降为次级入口。
+//
+// 时间线三类来源：运营条目（mock/projectUpdates）、分红记录、估值日。
+const TYPE_LABEL = {
+  business: '业务进展',
+  product: '产品进展',
+  listing: '上市计划',
+  dividend: '分红发放',
+  valuation: '估值更新',
+};
+
+export default function HoldingDetail({ id, navigate, goBack }) {
+  const { t, lang } = useLang();
+  const pf = getProjectPortfolio();
+  const holding = pf.rows.find((r) => r.projectId === id);
+  const project = getLiveProjectById(id);
+
+  if (!holding) {
+    return (
+      <div className="hb-app">
+        <div className="hb-page">
+          <div className="hb-detailbar" style={{ padding: '0 0 10px' }}>
+            <div className="hb-titlegroup">
+              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#invest')}>
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="hb-display" style={{ fontSize: 'var(--hb-display-sm)', margin: 0 }}>
+                {t('持仓详情')}
+              </h1>
+            </div>
+          </div>
+          <p className="hb-meta-line">{t('没有找到这笔持仓。')}</p>
+          <HbButton variant="outline" onClick={() => navigate('#invest')}>{t('返回我的投资')}</HbButton>
+        </div>
+      </div>
+    );
+  }
+
+  const name = project ? projectTitle(project, lang) : holding.projectName;
+  const cost = Number(holding.costBasis) || 0;
+  const value = Number(holding.currentValue) || 0;
+  const dividend = Number(holding.dividendReceived) || 0;
+  // 累计收益 = 未实现 + 已实现（分红）：与投资页 hero 同口径，避免同一持仓两处收益对不上。
+  const pnl = value - cost + dividend;
+  const pct = cost > 0 ? (pnl / cost) * 100 : 0;
+  const sign = (n) => (n > 0 ? '+' : n < 0 ? '-' : '');
+
+  const dividends = getProjectDividends().filter((d) => d.projectId === id);
+  const updates = updatesForProject(id);
+
+  const entries = [
+    ...updates.map((u) => ({
+      date: u.date,
+      type: u.type,
+      title: contentText(u.title, lang),
+      body: contentText(u.body, lang),
+    })),
+    ...dividends.map((d) => ({
+      date: d.payDate,
+      type: 'dividend',
+      title: t('分红'),
+      body: `HK$ ${formatExactAmount(d.amount)} · ${t(d.status === 'paid' ? '已发放' : '待发放')}`,
+    })),
+    {
+      date: holding.lastUpdated,
+      type: 'valuation',
+      title: t('估值更新'),
+      body: `${t('持仓市值')} HK$ ${formatExactAmount(value)}`,
+    },
+  ]
+    .filter((e) => e.date)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+  return (
+    <div className="hb-app">
+      <div className="hb-page">
+        <div className="hb-sticky">
+          <div className="hb-detailbar" style={{ padding: '0 0 10px' }}>
+            <div className="hb-titlegroup">
+              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#invest')}>
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="hb-display" style={{ fontSize: 'var(--hb-display-sm)', margin: 0 }}>
+                {t('持仓详情')}
+              </h1>
+            </div>
+            <span className="hb-small hb-detailbar-end">{formatShares(holding.shares)} {t('份')}</span>
+          </div>
+        </div>
+
+        <div className="hb-body">
+          <p className="hb-eyebrow hb-eyebrow--gold">{t('项目持仓')}</p>
+          <h2 className="hb-subtitle" style={{ marginBottom: 'var(--hb-s3)' }}>{name}</h2>
+
+          <section className="hb-pfolio" aria-label={t('持仓市值')}>
+            <div className="hb-pfolio-k">{t('持仓市值')}</div>
+            <div className="hb-pfolio-v">{formatExactAmount(value)}</div>
+            <div className="hb-pfolio-pnl">
+              <strong className={pnl < 0 ? 'hb-amount-neg' : 'hb-amount-pos'}>
+                {sign(pnl)}{formatExactAmount(Math.abs(pnl))}
+              </strong>
+              <span>{t('累计收益')} · {sign(pct)}{Math.abs(pct).toFixed(2)}%</span>
+            </div>
+            <div className="hb-pfolio-cost">
+              {t('投入成本')} <em>{formatExactAmount(cost)}</em>
+            </div>
+          </section>
+
+          <div className="hb-sec">
+            <div className="hb-kv"><span>{t('持有份额')}</span><b>{formatShares(holding.shares)}</b></div>
+            <div className="hb-kv"><span>{t('估值日')}</span><b>{holding.lastUpdated}</b></div>
+            <div className="hb-kv"><span>{t('累计分红')}</span><b>{formatExactAmount(dividend)}</b></div>
+            <div className="hb-kv"><span>{t('收益口径')}</span><b>{t('市值 − 成本 + 分红')}</b></div>
+          </div>
+
+          <div className="hb-sec">
+            <div className="hb-sec-h">{t('投后动态')}<small>{entries.length}</small></div>
+            <ul className="hb-tl">
+              {entries.map((e, i) => (
+                <li className="hb-tl-row" key={`${e.date}-${i}`}>
+                  <span className="hb-tl-date">{String(e.date).slice(5).replace('-', '/')}<br />{String(e.date).slice(0, 4)}</span>
+                  <span className="hb-tl-main">
+                    <b>{e.title}</b>
+                    {e.type !== 'dividend' && e.type !== 'valuation' ? (
+                      <span className="hb-docs-chip" style={{ marginLeft: 6 }}>{t(TYPE_LABEL[e.type] || '')}</span>
+                    ) : null}
+                    <p>{e.body}</p>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div style={{ marginTop: 'var(--hb-s5)' }}>
+            <HbButton variant="outline" block onClick={() => navigate(`#project/${id}`)}>
+              {t('查看项目档案')}
+            </HbButton>
+          </div>
+
+          <p className="hb-note" style={{ marginTop: 'var(--hb-s4)' }}>
+            {t('估值由管理人提供，按最近一次更新日回显；本页不含买卖与出入金。')}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 import { useLang } from '../i18n';
+import { ChevronRight } from 'lucide-react';
 import {
   currentUser,
   formatCurrency,
@@ -10,13 +11,16 @@ import {
   getProjectOrders,
   getMyExitProgress,
   projectTitle,
+  contentText,
   subscriptionStatusLabels,
   subscriptions,
 } from '../mock/data';
+import { updatesForProject } from '../mock/projectUpdates';
 import { HbButton, HbEmpty, HbList, HbPill, HbRow } from '../ui/components';
 import InvestGuest from './InvestGuest';
 import '../ui/tokens.css';
 import '../ui/kit.css';
+import '../ui/modules.css';
 
 // 投资（2026-12-03 定版）：一级导航第二格 = 我的投资。
 //
@@ -47,6 +51,16 @@ export default function Invest({ navigate, isLoggedIn = true }) {
   const pf = getProjectPortfolio();
   const dividends = getProjectDividends();
   const heldIds = new Set(pf.rows.map((h) => h.projectId).filter(Boolean));
+  // 最新动态（2026-12-05）：每笔持仓的运营条目各取一条，按日期倒序取 3 条。
+  // 点进去是该笔持仓的详情页——不是项目档案。
+  const latestUpdates = pf.rows
+    .flatMap((h) => {
+      const project = getLiveProjectById(h.projectId);
+      const name = project ? projectTitle(project, lang) : h.projectName;
+      return updatesForProject(h.projectId).map((u) => ({ ...u, projectId: h.projectId, projectName: name }));
+    })
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .slice(0, 3);
   // 咨询记录：当前用户的问卷记录，且未形成持仓（形成持仓的只在上方显示）
   const records = subscriptions
     .filter((s) => s.userId === currentUser.id && !heldIds.has(s.projectId))
@@ -138,11 +152,25 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                     {pf.rows.map((h) => {
                       const project = getLiveProjectById(h.projectId);
                       const name = project ? projectTitle(project, lang) : h.projectName;
-                      const pnl = Number(h.currentValue) - Number(h.costBasis);
-                      const pct = Number(h.costBasis) > 0 ? (pnl / Number(h.costBasis)) * 100 : 0;
                       const dividend = Number(h.dividendReceived) || 0;
+                      // 累计收益 = 市值 − 成本 + 已发放分红：与 hero / 持仓详情同口径。
+                      const pnl = Number(h.currentValue) - Number(h.costBasis) + dividend;
+                      const pct = Number(h.costBasis) > 0 ? (pnl / Number(h.costBasis)) * 100 : 0;
                       return (
-                        <div className="hb-phold" key={h.id}>
+                        <div
+                          className="hb-phold"
+                          key={h.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => navigate(`#holding/${h.projectId}`)}
+                          onKeyDown={(ev) => {
+                            if (ev.key === 'Enter' || ev.key === ' ') {
+                              ev.preventDefault();
+                              navigate(`#holding/${h.projectId}`);
+                            }
+                          }}
+                          aria-label={`${name} ${t('持仓详情')}`}
+                        >
                           <div className="hb-phold-top">
                             <span className="hb-phold-name">{name}</span>
                             <span className="hb-phold-shares">{formatShares(h.shares)} {t('份')}</span>
@@ -158,21 +186,36 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                               {t('估值日')} {h.lastUpdated}
                               {dividend > 0 ? ` · ${t('累计分红')} ${formatExactAmount(dividend)}` : ''}
                             </span>
-                            {project ? (
-                              <button
-                                type="button"
-                                className="hb-textact"
-                                onClick={() => navigate(`#project/${project.id}`)}
-                              >
-                                {t('档案')} ›
-                              </button>
-                            ) : null}
+                            <span className="hb-textact">{t('持仓详情')} ›</span>
                           </div>
                         </div>
                       );
                     })}
                   </div>
                 </>
+              ) : null}
+
+              {latestUpdates.length > 0 ? (
+                <section className="hb-sec">
+                  <h2 className="hb-h2 hb-sec-h">
+                    {t('最新动态')}
+                    <em>{latestUpdates.length}</em>
+                  </h2>
+                  {latestUpdates.map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className="hb-task"
+                      onClick={() => navigate(`#holding/${u.projectId}`)}
+                    >
+                      <span className="hb-task-main">
+                        <b>{contentText(u.title, lang)}</b>
+                        <span>{u.projectName} · {u.date}</span>
+                      </span>
+                      <ChevronRight size={15} className="hb-task-go" aria-hidden="true" />
+                    </button>
+                  ))}
+                </section>
               ) : null}
 
               {exitProgress.length > 0 ? (
@@ -277,6 +320,16 @@ export default function Invest({ navigate, isLoggedIn = true }) {
               </HbList>
             </>
           ) : null}
+
+          {/* 年度足迹（2026-12-05）：年终回看的入口挂在台账底部——
+              首屏先回答「我投了什么」，回看是第二动作。 */}
+          <button type="button" className="hb-entry" onClick={() => navigate('#annual-review')}>
+            <span className="hb-entry-main">
+              <b>{t('年度投资足迹')}</b>
+              <small>{t('这一年的参与记录')}</small>
+            </span>
+            <ChevronRight size={16} className="hb-entry-go" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </div>

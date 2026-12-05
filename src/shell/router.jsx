@@ -44,6 +44,21 @@ const About = lazy(() => import('../pages/About'));
 const Consult = lazy(() => import('../pages/Consult'));
 // 设计基座评审页（2026-12-01 APP 重做 · 批次①）：不进导航，仅 #ui-kit 深链可达
 const UiKit = lazy(() => import('../pages/UiKit'));
+// 新模块（2026-12-05）：赛道地图 / 组合诊断 / 投资日历 / 文件中心 / 我的顾问 /
+// 年度足迹 / 投资计算器。全部由现有 seed 派生，不新增内容运营。
+const SectorMap = lazy(() => import('../pages/SectorMap'));
+const PortfolioHealth = lazy(() => import('../pages/PortfolioHealth'));
+const ManageCalendar = lazy(() => import('../pages/ManageCalendar'));
+const DocumentCenter = lazy(() => import('../pages/DocumentCenter'));
+const AdvisorPage = lazy(() => import('../pages/Advisor'));
+const AnnualReview = lazy(() => import('../pages/AnnualReview'));
+const FeeCalculator = lazy(() => import('../pages/FeeCalculator'));
+// 第二批（2026-12-05）：研究 / 赛道详情 / 持仓详情 / 待办中心
+const Insights = lazy(() => import('../pages/Insights'));
+const InsightDetail = lazy(() => import('../pages/InsightDetail'));
+const SectorDetail = lazy(() => import('../pages/SectorDetail'));
+const HoldingDetail = lazy(() => import('../pages/HoldingDetail'));
+const Tasks = lazy(() => import('../pages/Tasks'));
 // 资产域三屏（2026-12-05）：全景财富 / 资金日历 / 质押额度
 const WealthOverview = lazy(() => import('../pages/WealthOverview'));
 const Cashflow = lazy(() => import('../pages/Cashflow'));
@@ -320,7 +335,33 @@ function renderAppPageInner(path, param, ctx) {
     // 风险测评 / 适当性（2026-12-03）：申购前的用户侧风险等级，结果存 data.js riskAssessments
     case 'risk-assessment':
       return <RiskAssessment goBack={goBack} />;
-    // 资产域三屏（2026-12-05）
+    // 新模块（2026-12-05）
+    case 'sector-map':
+      return <SectorMap navigate={navigate} goBack={goBack} />;
+    case 'portfolio-health':
+      return <PortfolioHealth navigate={navigate} goBack={goBack} />;
+    case 'calendar':
+      return <ManageCalendar goBack={goBack} />;
+    case 'documents':
+      return <DocumentCenter navigate={navigate} goBack={goBack} />;
+    case 'advisor':
+      return <AdvisorPage navigate={navigate} goBack={goBack} setToast={setToast} />;
+    case 'annual-review':
+      return <AnnualReview goBack={goBack} setToast={setToast} />;
+    case 'fee-calculator':
+      return <FeeCalculator goBack={goBack} />;
+    // 第二批（2026-12-05）
+    case 'insights':
+      return <Insights navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
+    case 'insight':
+      return <InsightDetail key={param} id={param} navigate={navigate} goBack={goBack} />;
+    case 'sector':
+      return <SectorDetail key={param} id={param} from={param2} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
+    case 'holding':
+      return <HoldingDetail key={param} id={param} navigate={navigate} goBack={goBack} />;
+    case 'tasks':
+      return <Tasks navigate={navigate} goBack={goBack} />;
+    // 资产域三屏（2026-12-05）：全景财富 / 资金日历 / 质押额度
     case 'wealth-overview':
       return <WealthOverview goBack={goBack} />;
     case 'cashflow':

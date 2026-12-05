@@ -40,7 +40,7 @@ function AccountManagerCard({ onEscalate }) {
   );
 }
 
-export default function AccountManager({ onEscalate, compact }) {
+export default function AccountManager({ onEscalate, compact, onOpen }) {
   const { t } = useLang();
   const [showSheet, setShowSheet] = useState(false);
   const am = currentUser.accountManager;
@@ -48,6 +48,7 @@ export default function AccountManager({ onEscalate, compact }) {
 
   // 我的页：单行入口（2026-12-02 标注「单行并入列表，不显示具体名称」）。
   // 客户经理是谁只在弹层里给——列表这一行只回答「这里能联系到人」。
+  // 2026-12-05：传 onOpen 时改为进「我的顾问」整页（含预约），弹层保留给未传的调用方。
   if (compact) {
     return (
       <>
@@ -55,7 +56,7 @@ export default function AccountManager({ onEscalate, compact }) {
           icon={<Headphones size={16} aria-hidden="true" />}
           label={t('客户经理')}
           chevron
-          onClick={() => setShowSheet(true)}
+          onClick={() => (onOpen ? onOpen() : setShowSheet(true))}
           ariaLabel={t('客户经理')}
         />
         {showSheet && (

@@ -44,10 +44,11 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
   const { t, lang } = useLang();
   const name = projectTitle(project, lang);
 
-  // 多用户化：咨询状态只认当前投资人自己的记录
-  const mySub = subscriptions.find(
-    (s) => s.projectId === project.id && s.investorNo === getInvestorNo(currentUser.id),
-  );
+  // 多用户化：咨询状态只认当前投资人自己的记录；游客不读——模块单例里躺着 u1 的记录，
+  // 不拦会让游客在列表/赛道页看到「已提交咨询」。
+  const mySub = isLoggedIn
+    ? subscriptions.find((s) => s.projectId === project.id && s.investorNo === getInvestorNo(currentUser.id))
+    : null;
   // 星标状态存组件内：toggle 改的是模块数组，React 不会因此重渲染，
   // 不回写 state 的话点完星标还是空心（2026-12-02）。
   // 游客态（2026-12-02）：未登录不读收藏态——模块单例里躺着 u1 的星标，

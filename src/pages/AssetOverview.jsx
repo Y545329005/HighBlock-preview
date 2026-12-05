@@ -12,6 +12,7 @@ import { isFeatureHidden, isFeatureLocked } from '../mock/features';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/bridge.css';
+import '../ui/modules.css';
 
 // 资产总览（2026-10-28 结构重做 + 标注反馈）
 // 定位：只读聚合层——只回答「我有多少钱 / 钱在哪 / 赚了多少 / 要做什么」，自己不发起交易。
@@ -299,6 +300,16 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
       <button type="button" className="asset-service-row" onClick={() => navigate('#coming-soon/fx')}>
         <span>{t('换汇')}</span>
         <span className="asset-service-note">{t('即将上线')} ›</span>
+      </button>
+
+      {/* 组合诊断（2026-12-05）：资产页回答「有多少」，诊断回答「结构怎么样」。
+          四项指标全部由当前持仓派生，口径见 PortfolioHealth 页头注释。 */}
+      <button type="button" className="hb-entry" onClick={() => navigate('#portfolio-health')}>
+        <span className="hb-entry-main">
+          <b>{t('组合诊断')}</b>
+          <small>{t('集中度、流动性、币种与锁定期，一页看清')}</small>
+        </span>
+        <ChevronRight size={16} className="hb-entry-go" aria-hidden="true" />
       </button>
 
       {/* 明细卡（2026-11-16 v3 ㉔）：恢复全员简单态——card-header 常驻，
