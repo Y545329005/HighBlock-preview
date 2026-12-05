@@ -52,14 +52,15 @@ export default function Invest({ navigate, isLoggedIn = true }) {
     .slice()
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 
-  // 认购处理中（2026-12-05）：已签约 / 已冻结、但还没确权的项目订单。
-  // 它是「钱」，不是「咨询」，所以排在持仓之前；确权后自动转到项目持仓段。
-  const inFlightOrders = getProjectOrders()
-    .filter((o) => o.status === 'pending_confirm')
+  // 认购记录（2026-12-05）：未形成持仓的订单——待确权、未获配退款、已撤销。
+  // 已确权的只出现在「项目持仓」，同一条业务不在两段各显示一次。
+  const orderRecords = getProjectOrders()
+    .filter((o) => o.status !== 'confirmed')
     .slice()
     .sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)));
+  const inFlightOrders = orderRecords.filter((o) => o.status === 'pending_confirm');
 
-  const empty = pf.rows.length === 0 && records.length === 0 && inFlightOrders.length === 0;
+  const empty = pf.rows.length === 0 && records.length === 0 && orderRecords.length === 0;
 
   return (
     <div className="hb-app">
@@ -85,21 +86,23 @@ export default function Invest({ navigate, isLoggedIn = true }) {
             </>
           ) : (
             <>
-              {inFlightOrders.length > 0 ? (
+              {orderRecords.length > 0 ? (
                 <>
                   <h2 className="hb-h2 hb-sec-h">
-                    {t('认购处理中')}
-                    <em>{inFlightOrders.length}</em>
+                    {t('认购记录')}
+                    <em>{orderRecords.length}</em>
                   </h2>
                   <div className="hb-sublist">
-                    {inFlightOrders.map((o) => {
+                    {orderRecords.map((o) => {
                       const project = getLiveProjectById(o.projectId);
                       const name = project ? projectTitle(project, lang) : o.projectId;
+                      const state = o.status === 'pending_confirm' ? t('待定价确权')
+                        : o.status === 'refunded' ? t('未获配 · 已退款') : t('已撤销');
                       return (
                         <HbRow
                           key={o.id}
                           label={name}
-                          sub={`${o.id} · ${t('待定价确权')}`}
+                          sub={`${o.id} · ${state}`}
                           value={`${o.currency === 'USD' ? '$' : 'HK$'}${formatExactAmount(o.amount)}`}
                           onClick={() => navigate(`#project/${o.projectId}`)}
                           chevron

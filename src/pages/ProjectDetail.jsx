@@ -30,6 +30,9 @@ import {
   confirmProjectOrder,
   refundProjectOrder,
   formatExactAmount,
+  getSuitability,
+  getMySuitabilityReview,
+  submitSuitabilityReview,
 } from '../mock/data';
 import AccountManager from '../components/AccountManager';
 import SignaturePad from '../components/SignaturePad';
@@ -115,6 +118,11 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const [tradePin, setTradePinValue] = useState('');
   const [signError, setSignError] = useState('');
   const [orderBusy, setOrderBusy] = useState(false);
+  // 适当性复核（2026-12-05）：错配时提交理由、等 RO 审核；协议全文查看
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewReason, setReviewReason] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [agreementOpen, setAgreementOpen] = useState(false);
   // 游客态（2026-12-02）：收藏 / 对比都属于用户，未登录一律按空处理
   const [saved, setSaved] = useState(() => isLoggedIn && isProjectFavorite(id));
   const [compared, setCompared] = useState(() => isLoggedIn && isCompared(id));
@@ -263,6 +271,15 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     ? getAvailableBalance(offering.currency)
     : 0;
   const ccySymbol = offering?.currency === 'USD' ? '$' : offering?.currency === 'CNY' ? '¥' : 'HK$';
+  // 适当性门（2026-12-05）：未测评不能认购；等级错配需 RO 复核通过，未通过不冻结资金。
+  // 与数据层 submitProjectOrder 的校验同源（页面拦一次、提交再兜底一次）。
+  const suitability = offering && isLoggedIn ? getSuitability({ riskLevel: offering.riskLevel }) : null;
+  const myReview = isLoggedIn && offering ? getMySuitabilityReview(id) : null;
+  const riskMissing = suitability?.state === 'missing';
+  const riskMismatch = suitability?.state === 'mismatch';
+  const reviewPending = myReview?.status === 'pending';
+  const reviewApproved = myReview?.status === 'approved';
+  const riskBlocked = riskMissing || (riskMismatch && !reviewApproved);
   // 页签名称跟状态走：开放 → 认购；额度已满 → 额度意向；无 offering → 咨询（档案态的旧口径）
   const consultTabLabel = offeringOpen ? '认购' : offeringWait ? '额度意向' : '咨询';
   // 顶栏状态是可行动性信息：开放认购时「已结束」会与页面动作矛盾，按 offering 覆盖
@@ -333,6 +350,20 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     setOrderBusy(false);
     if (!res.ok) { setToast?.(res.error); return; }
     setToast?.(t('已撤销认购'));
+    setTick((n) => n + 1);
+  };
+
+  const submitReview = () => {
+    const res = submitSuitabilityReview({
+      projectId: id,
+      amount: Number(signAmount || offering?.minAmount || 0),
+      reason: reviewReason,
+    });
+    if (!res.ok) { setReviewError(res.error); return; }
+    setReviewOpen(false);
+    setReviewReason('');
+    setReviewError('');
+    setToast?.(t('已提交适当性复核，等待 RO 审核'));
     setTick((n) => n + 1);
   };
 
@@ -779,6 +810,31 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                       {t('完成 PI 认证后可认购')}
                     </HbButton>
                   ) : offeringOpen ? (
+                    riskMissing ? (
+                      <>
+                        <HbNote>{t('认购前需完成风险测评，用于判断产品与您的风险承受能力是否匹配。')}</HbNote>
+                        <HbButton block onClick={() => navigate('#risk-assessment')}>{t('去完成风险测评')}</HbButton>
+                      </>
+                    ) : riskBlocked ? (
+                      reviewPending ? (
+                        <HbNote>{t('适当性复核审核中（{id}），通过后即可认购。').replace('{id}', myReview.id)}</HbNote>
+                      ) : (
+                        <>
+                          <HbNote>{t('您的风险等级低于本项目评级，需提交适当性复核，由 RO 人工审核；审核期间不冻结资金。')}</HbNote>
+                          <label className="hb-field">
+                            <span>{t('申请理由')}</span>
+                            <textarea
+                              rows={3}
+                              value={reviewReason}
+                              onChange={(e) => setReviewReason(e.target.value)}
+                              placeholder={t('可说明投资经验、集中度与风险承受依据')}
+                            />
+                          </label>
+                          {reviewError ? <p className="hb-poffer-error">{reviewError}</p> : null}
+                          <HbButton block onClick={submitReview}>{t('提交适当性复核')}</HbButton>
+                        </>
+                      )
+                    ) : (
                     <>
                       <div className="hb-poffer-facts">
                         <div className="hb-poffer-fact">
@@ -811,10 +867,18 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                       <p className="hb-poffer-hint">
                         {t('认购金额须为 {n} 的整数倍；签署后资金冻结，未获配将全额退回').replace('{n}', Number(offering.increment).toLocaleString())}
                       </p>
-                      <div style={{ marginTop: 'var(--hb-s4)' }}>
-                        <HbButton block onClick={openSign}>{t('下一步：签署协议并冻结')}</HbButton>
-                      </div>
+                      {availableForOffering < offering.minAmount ? (
+                        <>
+                          <p className="hb-poffer-error">{t('可用余额低于起投金额，请先补充入金。')}</p>
+                          <HbButton block variant="outline" onClick={() => navigate('#wallet')}>{t('去补充入金')}</HbButton>
+                        </>
+                      ) : (
+                        <div style={{ marginTop: 'var(--hb-s4)' }}>
+                          <HbButton block onClick={openSign}>{t('下一步：签署协议并冻结')}</HbButton>
+                        </div>
+                      )}
                     </>
+                    )
                   ) : (
                     <>
                       <p className="hb-p">{t('额度释放时优先通知已登记意向的客户。')}</p>
@@ -1079,6 +1143,12 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           </div>
         </div>
 
+        <div style={{ margin: '0 0 var(--hb-s4)' }}>
+          <button type="button" className="hb-order-act is-primary" onClick={() => setAgreementOpen(true)}>
+            {t('查看认购协议 ›')}
+          </button>
+        </div>
+
         <SignaturePad onChange={setSignature} />
 
         <label className="hb-field" style={{ marginTop: 'var(--hb-s4)' }}>
@@ -1101,6 +1171,21 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
         <div style={{ marginTop: 'var(--hb-s4)' }}>
           <HbButton block onClick={doSubmitOrder}>{t('确认签署并冻结')}</HbButton>
         </div>
+      </HbSheet>
+
+      <HbSheet open={agreementOpen} title={t('认购协议')} onClose={() => setAgreementOpen(false)}>
+        <p className="hb-p">{name} · {t('版本')} v1.0</p>
+        <ul className="hb-bullets hb-note-list">
+          <li>{t('认购标的：本项目 SPV 份额，认购金额以本页确认为准。')}</li>
+          <li>{t('资金处理：签署后从可用余额冻结，管理人定价确权后扣款；未获配全额退回。')}</li>
+          <li>{t('费用：按项目条款收取前端费用，退出费用以条款为准。')}</li>
+          <li>{t('风险：项目投资可能损失全部本金，不保证收益或退出安排。')}</li>
+          <li>{t('适当性：风险等级错配时须经 RO 人工复核通过后方可认购。')}</li>
+        </ul>
+        <p className="hb-small" style={{ margin: '0 0 var(--hb-s4)' }}>
+          {t('本页为协议要点摘要，正式认购以签署的协议全文为准。')}
+        </p>
+        <HbButton block onClick={() => setAgreementOpen(false)}>{t('知道了')}</HbButton>
       </HbSheet>
 
     </div>

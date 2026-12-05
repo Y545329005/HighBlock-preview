@@ -867,6 +867,51 @@ export function addInterest(projectId, type, userId = myUid()) {
 // ── 项目线上认购：读取与状态流转（2026-12-05）─────────────────────────────
 const PROJECT_ORDER_ACTIVE = ['signed', 'frozen', 'pending_confirm'];
 
+// ── 适当性复核（2026-12-05）────────────────────────────────────────────────
+export function getMySuitabilityReview(projectId, userId = myUid()) {
+  return suitabilityReviews
+    .filter((r) => r.userId === userId && r.projectId === projectId)
+    .slice()
+    .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)))[0] || null;
+}
+
+export function submitSuitabilityReview({ projectId, amount, reason, userId = myUid() }) {
+  const offering = getProjectOffering(projectId);
+  if (!offering) return { ok: false, error: '该项目当前未开放认购' };
+  const existing = getMySuitabilityReview(projectId, userId);
+  if (existing && existing.status === 'pending') return { ok: false, error: '适当性复核已在审核中' };
+  const assessment = getRiskAssessment(userId);
+  const rec = {
+    id: genOrderNo('SR', formatNow()),
+    userId,
+    userName: currentUser.name,
+    projectId,
+    amount: Number(amount) || offering.minAmount,
+    clientRisk: assessment ? assessment.label : '未测评',
+    productRisk: offering.riskLevel,
+    reason: String(reason || '').trim() || '客户申请人工评估适当性匹配',
+    status: 'pending',
+    submittedAt: formatNow(),
+    reviewedAt: null,
+    reviewer: '',
+    reviewNote: '',
+  };
+  suitabilityReviews.unshift(rec);
+  Storage.save();
+  return { ok: true, review: rec };
+}
+
+export function resolveSuitabilityReview(id, pass, reviewer = 'RO', note = '') {
+  const r = suitabilityReviews.find((x) => x.id === id);
+  if (!r || r.status !== 'pending') return { ok: false, error: '复核单状态不允许' };
+  r.status = pass ? 'approved' : 'rejected';
+  r.reviewedAt = formatNow();
+  r.reviewer = reviewer;
+  r.reviewNote = note;
+  Storage.save();
+  return { ok: true, review: r };
+}
+
 export function getProjectOffering(projectId) {
   return projectOfferings.find((o) => o.projectId === projectId) || null;
 }
@@ -917,6 +962,15 @@ export function submitProjectOrder({ projectId, amount, signature, pin, userId =
   if (offering.increment && amt % offering.increment !== 0) {
     return { ok: false, error: `认购金额须为 ${Number(offering.increment).toLocaleString()} 的整数倍` };
   }
+  // 适当性门（2026-12-05）：未测评不能买；错配需 RO 复核通过，未通过不冻结资金
+  const suit = getSuitability({ riskLevel: offering.riskLevel }, userId);
+  if (suit.state === 'missing') return { ok: false, error: '请先完成风险测评' };
+  if (suit.state === 'mismatch') {
+    const review = getMySuitabilityReview(projectId, userId);
+    if (!review || review.status !== 'approved') {
+      return { ok: false, error: '风险等级不匹配，需先完成适当性复核' };
+    }
+  }
   if (!signature) return { ok: false, error: '请先完成手写签名' };
   if (!verifyTradePin(pin, userId)) return { ok: false, error: '交易密码不正确' };
   if (getActiveProjectOrder(projectId, userId)) return { ok: false, error: '该项目已有进行中的认购订单' };
@@ -941,6 +995,12 @@ export function submitProjectOrder({ projectId, amount, signature, pin, userId =
     nav: offering.nav || 1,
   };
   projectOrders.unshift(rec);
+  const pj = getLiveProjectById(projectId);
+  pushNotification({
+    type: 'subscription',
+    title: '認購申請已提交',
+    body: `${pj ? projectTitle(pj, 'zh-HK') : projectId} · US$${amt.toLocaleString()}，待管理人定價確權。`,
+  }, userId);
   Storage.save();
   return { ok: true, order: rec };
 }
@@ -970,6 +1030,11 @@ export function confirmProjectOrder(orderId) {
     dividendReceived: 0,
   };
   holdings.unshift(holding);
+  pushNotification({
+    type: 'subscription',
+    title: '認購已確權',
+    body: `${holding.projectName} · US$${Number(o.amount).toLocaleString()} 份額已計入持倉。`,
+  }, o.userId);
   Storage.save();
   return { ok: true, holding };
 }
@@ -980,6 +1045,12 @@ export function refundProjectOrder(orderId) {
   if (!o || o.status !== 'pending_confirm') return { ok: false, error: '订单状态不允许退款' };
   o.status = 'refunded';
   o.refundedAt = formatNow();
+  const pj = getLiveProjectById(o.projectId);
+  pushNotification({
+    type: 'subscription',
+    title: '認購未獲配 · 已退款',
+    body: `${pj ? projectTitle(pj, 'zh-HK') : o.projectId} · US$${Number(o.amount).toLocaleString()} 已全額退回可用餘額。`,
+  }, o.userId);
   Storage.save();
   return { ok: true };
 }
@@ -991,6 +1062,12 @@ export function cancelProjectOrder(orderId, userId = myUid()) {
   if (o.status !== 'pending_confirm') return { ok: false, error: '该订单当前不可撤销' };
   o.status = 'cancelled';
   o.cancelledAt = formatNow();
+  const pj = getLiveProjectById(o.projectId);
+  pushNotification({
+    type: 'subscription',
+    title: '認購已撤銷',
+    body: `${pj ? projectTitle(pj, 'zh-HK') : o.projectId} · 額度已解凍。`,
+  }, o.userId);
   Storage.save();
   return { ok: true };
 }
@@ -4079,8 +4156,23 @@ export const projectOfferings = [
     structure: '开曼 SPV · 单一项目',
     entryFee: '2%（认购时）',
     exitFee: '无',
-    riskLevel: '高风险',     // 与 getSuitability 的 riskRankOf 对齐
+    riskLevel: '中高风险',     // 与 getSuitability 的 riskRankOf 对齐
     openUntil: '2026-12-31',
+  },
+  {
+    projectId: 'p9',
+    status: 'open',
+    currency: 'USD',
+    minAmount: 100000,
+    increment: 10000,
+    nav: 1,
+    shareClass: 'SPV 份额',
+    type: 'SPV 直接持股',
+    structure: '开曼 SPV · 单一项目',
+    entryFee: '2%（认购时）',
+    exitFee: '无',
+    riskLevel: '高风险',     // 高于 u1 的进取型（4）→ 演示适当性错配与 RO 复核
+    openUntil: '2027-01-31',
   },
   {
     projectId: 'p10',
@@ -4138,6 +4230,11 @@ export const projectOrders = [
     nav: 1,
   },
 ];
+
+// 适当性复核（2026-12-05）：RPQ 低于产品评级时，不冻结资金，转 RO 人工复核。
+// 通过后（approved）才允许该用户认购该项目；驳回需重新提交。
+// 种子留空：p9（高风险）打开时先看到「提交适当性复核」，提交后后台才出现记录。
+export const suitabilityReviews = [];
 
 // 后台问卷记录（2026-08-13 多用户化）：以项目为核心维度，每条记录带投资人身份（userId/investorNo/investorName）
 // 用户侧消费时必须按 investorNo === getInvestorNo(currentUser.id) 过滤（ProjectDetail/ProjectMarket/Search/ProjectHeat/Subscriptions）
@@ -13042,6 +13139,7 @@ export const Storage = {
         // 旧快照缺 key 时保留代码种子，故不需要升 STATE_VERSION。
         projectOfferings: projectOfferings,
         projectOrders: projectOrders,
+        suitabilityReviews: suitabilityReviews,
         // 立即咨询留资（2026-12-02）：同一追加型策略
         consultLeads: consultLeads,
         publishRecords: publishRecords,
@@ -13134,6 +13232,7 @@ export const Storage = {
       // 订单没有删除入口，复活已删数据不成问题；同 id 用快照版（用户确权/撤销后的状态）。
       mergeActionArray(projectOfferings, 'projectOfferings', (r) => r.projectId);
       mergeActionArray(projectOrders, 'projectOrders', (r) => r.id);
+      mergeActionArray(suitabilityReviews, 'suitabilityReviews', (r) => r.id);
       // subscriptions：替换引用（保留 mock 默认值作为 fallback）
       // resetTarget 时跳过该 subscription，恢复时它留在 mock 初始状态（allocated）
       if (Array.isArray(data.subscriptions)) {

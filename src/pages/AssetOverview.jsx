@@ -4,6 +4,7 @@ import { keyed } from '../lib';
 import {
   getFundPortfolio, myFundOrders, formatExactAmount, formatShares, CURRENCY_META, cryptoModuleEnabled,
   getMandateSummaryForUser, getMandateWithdrawFrozen, cryptoPortfolioOf, hasAgreedDigitalAssets,
+  convertToHKD, getProjectFundsInFlight,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
@@ -109,8 +110,14 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   // 分解行 = 总资产的恒等式（㉒ 顺序定版：可用现金 → 持仓市值 → 委托资产 → 冻结中，
   // 两个条件项靠尾，前两位全员恒定）。委托资产只在「已授权可见」时占一行：
   // 未授权客户看到的分解行与今天完全一致（两行），不出现「有入口没金额」的空行。
+  // 认购在途（2026-12-05）：项目认购签约即占用可用余额，确权才扣款。
+  // 资产页必须与认购页的「可用余额」同口径，否则同一笔钱在两张页面是两个数；
+  // 做法是把它从「可用现金」挪到「认购在途」，总额不变（守恒）。
+  const projectInFlight = getProjectFundsInFlight();
+  const inFlightHKD = ['HKD', 'USD', 'CNY']
+    .reduce((s, c) => s + convertToHKD(projectInFlight[c] || 0, c), 0);
   const parts = [
-    { key: '可用现金', value: p.availableHKD },
+    { key: '可用现金', value: Math.max(0, p.availableHKD - inFlightHKD) },
     { key: '持仓市值', value: p.marketValueHKD },
     // 委托提取标注（2026-11-16）：在途提取仍计入委托资产（恒等式①），只标注不减值
     ...(mandateActive ? [{
@@ -123,6 +130,7 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
     // 数字资产（2026-12-04）：并入总资产，但不进四项分解的等分格——
     // 保管人是拉丁长名，塞进 2 列网格会在 320 窄屏折三行。
     // 单独一条全宽行，金额 + 保管人各占一行。
+    ...(inFlightHKD > 0 ? [{ key: '认购在途', value: inFlightHKD }] : []),
     { key: '冻结中', value: p.frozenHKD },
   ].filter(part => part.key !== '冻结中' || part.value > 0);
 
