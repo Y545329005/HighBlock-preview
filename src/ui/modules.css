@@ -820,7 +820,8 @@
 .hb-fund-quick-go {
   font-size: var(--hb-text-2xs);
   font-weight: 700;
-  color: var(--hb-gold);
+  /* 金字在白底只有 2.37:1；金色只做线/底，文字走 gold-text（5.4:1） */
+  color: var(--hb-gold-text);
   white-space: nowrap;
 }
 .hb-fund-src {
@@ -829,7 +830,8 @@
   border-radius: 999px;
   background: var(--hb-panel);
   color: var(--hb-muted);
-  font-size: 9px;
+  /* 中文微标下限 12（2026-12-05）：9px 的「自營」在真机上就是一块斑点 */
+  font-size: var(--hb-text-xs);
   font-weight: 700;
   white-space: nowrap;
 }
