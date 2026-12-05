@@ -22,6 +22,13 @@
 
 /* ---------------------------------- 排版 --------------------------------- */
 
+/* 裸 <small> 走浏览器默认 smaller（14 → 11.67），中文低于下限。
+   新基座里统一抬到 12；需要更小的只有拉丁微标，写 2xs 而不是靠 em 缩。 */
+.hb-app small,
+.hb-gate small {
+  font-size: var(--hb-text-xs);
+}
+
 .hb-page {
   padding: 0 var(--hb-s6) var(--hb-s10);
 }
@@ -3426,12 +3433,12 @@
   /* 顶行收到 8px（附件同款收法）：130px 宽的卡放不下「已結束 + 賽道示意」 */
   .hb-wall .hb-cover-top {
     gap: 5px;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.04em;
   }
 
   .hb-wall .hb-cover-foot {
-    font-size: 8px;
+    font-size: 12px;
     letter-spacing: 0.08em;
   }
 
@@ -3485,7 +3492,7 @@
   justify-content: space-between;
   gap: 2px 8px;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: rgba(255, 255, 255, 0.92);
@@ -3753,7 +3760,7 @@
 
 .hb-fundchart-tick,
 .hb-fundchart-date {
-  font-size: 10px;
+  font-size: 12px;
   fill: var(--hb-muted);
 }
 
@@ -3778,7 +3785,7 @@
 }
 
 .hb-fundchart-value {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   fill: var(--hb-text);
 }
@@ -4996,7 +5003,7 @@
 
 .ig-hero { padding: 14px 24px 0; }
 .ig-eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.18em;
   color: var(--hb-gold);
@@ -5066,7 +5073,7 @@
 .ig-tag {
   border: 1px solid var(--hb-gold);
   color: var(--hb-lock);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -5090,7 +5097,7 @@
   padding-top: 11px;
 }
 .ig-datarow > div { display: flex; flex-direction: column; gap: 4px; }
-.ig-k { font-size: 10.5px; color: var(--hb-muted); }
+.ig-k { font-size: 12px; color: var(--hb-muted); }
 /* 值位一律骨架条：不承载任何会过期的数字 */
 .ig-sb {
   display: block;
@@ -5110,7 +5117,7 @@
 .ig-badge {
   background: var(--hb-gold);
   color: #fff;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   padding: 3px 7px;
@@ -5127,7 +5134,7 @@
 }
 
 .ig-fig { margin-top: 11px; }
-.ig-fignote { font-size: 10px; color: var(--hb-muted); margin: 5px 0 0; }
+.ig-fignote { font-size: 12px; color: var(--hb-muted); margin: 5px 0 0; }
 
 .ig-duo {
   display: grid;
@@ -5141,15 +5148,15 @@
   border-radius: 6px;
   padding: 9px 10px;
 }
-.ig-cell-t { font-size: 11.5px; font-weight: 700; color: var(--hb-text); }
-.ig-cell-d { margin: 3px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--hb-muted); }
+.ig-cell-t { font-size: 12px; font-weight: 700; color: var(--hb-text); }
+.ig-cell-d { margin: 3px 0 0; font-size: 12px; line-height: 1.55; color: var(--hb-muted); }
 
 .ig-btn {
   margin-top: 12px;
   width: 100%;
   min-height: 44px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--hb-r-pill);
   background: var(--hb-text);
   color: #fff;
   font-family: inherit;
@@ -5189,7 +5196,7 @@
   font-size: 12px;
 }
 .ig-ft { font-size: 13px; font-weight: 700; color: var(--hb-text); }
-.ig-fd { margin: 3px 0 0; font-size: 11px; line-height: 1.6; color: var(--hb-muted); }
+.ig-fd { margin: 3px 0 0; font-size: 12px; line-height: 1.6; color: var(--hb-muted); }
 
 .ig-steps { margin-top: 10px; }
 .ig-step {
@@ -5208,7 +5215,7 @@
   border-radius: 50%;
   background: var(--hb-text);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -5217,14 +5224,14 @@
 
 .ig-foot { padding: 22px 24px 26px; }
 .ig-disc {
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.75;
   color: var(--hb-muted);
   border-top: 1px solid var(--hb-line);
   padding-top: 12px;
   margin: 0;
 }
-.ig-entity { margin-top: 11px; font-size: 10.5px; color: var(--hb-muted); }
+.ig-entity { margin-top: 11px; font-size: 12px; color: var(--hb-muted); }
 
 /* ============================ 投资台账（Invest.jsx · 2026-12-03） ============================
    一行 = 一个项目：88×66 缩略图 + 项目名 + 状态/动作标签 + 日期。
