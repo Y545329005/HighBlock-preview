@@ -664,10 +664,11 @@
   color: var(--hb-muted);
 }
 
-/* 资产页流动性阶梯（2026-12-05）：从下线的「全景财富」搬来的一行 */
+/* 资产页流动性阶梯（2026-12-05）：四格 = 立即可用 / 可赎回 / 处理中 / 锁定期内，
+   四格相加 = 总额。两列两行，窄屏竖排。 */
 :is(.hb-app, .hb-gate) .asset-ladder {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 1px;
   margin-top: var(--hb-s3);
   border: 1px solid var(--hb-line);

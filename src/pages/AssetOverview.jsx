@@ -105,9 +105,19 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   const costHKD = p.costHKD + projectPf.cost + (mandateActive ? mandate.portfolio.costHKD : 0);
   const pendingCount = myFundOrders().filter(o => o.status === 'pending_confirm').length;
   const holdingCount = p.rows.length;
+  // 认购在途（2026-12-05）：项目认购签约即占用可用余额，确权才扣款。
+  // 资产页必须与认购页的「可用余额」同口径，否则同一笔钱在两张页面是两个数。
+  const projectInFlight = getProjectFundsInFlight();
+  const inFlightHKD = ['HKD', 'USD', 'CNY']
+    .reduce((s, c) => s + convertToHKD(projectInFlight[c] || 0, c), 0);
+
   // 现金构成（2026-11-03 多币种）：只列「可用 > 0」的币种，且至少两种才显示。
   // 不显示的话，美元余额会变成总资产里一块「看不到的折合金额」（10-28 踩过）。
-  const cashSplit = p.cash.filter(c => c.available > 0);
+  // 2026-12-05：按币种扣掉该币种的认购在途，否则这一行合计（9,914,000）会比
+  // 上面构成行的「可用」（9,524,000）多出正好 39 万，同一屏两个「可用」。
+  const cashSplit = p.cash
+    .map(c => ({ ...c, available: c.available - (projectInFlight[c.currency] || 0) }))
+    .filter(c => c.available > 0);
   const mask = '••••';
   // 累计收益率 = 累计收益（含已实现）/ 成本；与显示金额同一口径，
   // 不能沿用 p.pnlPct（那只是未实现/成本，会出现金额与括号百分比对不上）。
@@ -116,11 +126,6 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   // 构成行 = 全局投影（2026-12-05）：资产页只给一个总数 + 分域构成，
   // 不展开每只基金/每个项目的明细。每一行都是对应域的唯一入口。
   // 现金行含冻结与认购在途；总额 = 现金 + 基金 + 项目（+ 委托/数字资产）。
-  // 认购在途（2026-12-05）：项目认购签约即占用可用余额，确权才扣款。
-  // 资产页必须与认购页的「可用余额」同口径，否则同一笔钱在两张页面是两个数。
-  const projectInFlight = getProjectFundsInFlight();
-  const inFlightHKD = ['HKD', 'USD', 'CNY']
-    .reduce((s, c) => s + convertToHKD(projectInFlight[c] || 0, c), 0);
   const cashAvailableHKD = Math.max(0, p.availableHKD - inFlightHKD);
   const exitCount = getMyExitProgress().filter(e => e.status !== 'completed').length;
   const fundSub = [
@@ -131,6 +136,39 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
     projectPf.rows.length > 0 ? `${projectPf.rows.length} ${t('笔')}` : t('暂无持仓'),
     exitCount > 0 ? `${exitCount} ${t('笔退出中')}` : '',
   ].filter(Boolean).join(' · ');
+
+  // 流动性四态（2026-12-05 修正）：
+  // 原口径「30 天内 = 冻结 + 基金市值」把 f2 的 507 万锁定期份额（2027-10 才解锁）
+  // 也算成 30 天内可动用，同时漏掉 39 万认购在途（三格加起来比总额少）。
+  // 现在按「钱此刻是什么状态」拆：现金 / 可赎回 / 处理中 / 锁定期内，
+  // 四格相加 = 总额；不再出现「30 天内」这种平台保证不了的期限。
+  const fundPf = getFundPortfolio();
+  const fundLiq = fundPf.rows.reduce((acc, r) => {
+    const nav = r.nav || 0;
+    const ri = r.redeemInfo || {};
+    const shares = r.shares || 0;
+    const redeemable = ri.redeemable || 0;
+    const locked = ri.locked || 0;
+    acc.redeemable += redeemable * nav;
+    acc.locked += locked * nav;
+    // 既未解锁也未锁定 = 已冻结（挂赎回/待处理的份额）
+    acc.frozen += Math.max(0, shares - redeemable - locked) * nav;
+    return acc;
+  }, { redeemable: 0, locked: 0, frozen: 0 });
+  // 分位四舍五入会让「四格相加」比总额多 1 分（两档都进位时）。先把三档取整到分，
+  // 第四档用「总额(到分) − 三档之和」补齐，屏幕上就严格闭合；差异只会落在「处理中」1 分。
+  const cents = (v) => Math.round(v * 100) / 100;
+  const cashCents = cents(cashAvailableHKD);
+  const redeemCents = cents(fundLiq.redeemable);
+  const lockedCents = cents(fundLiq.locked + projectPf.value);
+  const ladderRows = [
+    { k: '立即可用', v: cashCents },
+    { k: '可赎回', v: redeemCents },
+    // 「处理中」= 总额 − 其余三档：兜住分位四舍五入。新增资产类别必须同步进上面三档，
+    // 否则这一格会明显膨胀（不是静默吞掉，它在屏幕上就是那一格）。
+    { k: '处理中', v: Math.max(0, cents(totalHKD) - cashCents - redeemCents - lockedCents) },
+    { k: '锁定期内', v: lockedCents },
+  ];
   const assetRows = [
     {
       key: '现金与冻结',
@@ -236,15 +274,10 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         </p>
       )}
 
-      {/* 流动性阶梯（2026-12-05）：从下线的「全景财富」搬来的一行。
-          客户关心的是「多久能拿到钱」，不需要一个页面。
-          口径：立即可用 = 可用现金；30 天内 = 冻结 + 基金市值；锁定期内 = 项目持仓。 */}
+      {/* 流动性阶梯（2026-12-05 修正口径）：四格相加 = 总额。
+          原「30 天内」把 24 个月锁定的基金市值算成可动用，已改为按状态拆。 */}
       <div className="asset-ladder">
-        {[
-          { k: '立即可用', v: cashAvailableHKD },
-          { k: '30 天内', v: p.frozenHKD + p.marketValueHKD },
-          { k: '锁定期内', v: projectPf.value },
-        ].map((x) => (
+        {ladderRows.map((x) => (
           <div className="asset-ladder-cell" key={x.k}>
             <span className="asset-ladder-k">{t(x.k)}</span>
             <b className="asset-ladder-v">{hidden ? mask + mask : formatExactAmount(x.v)}</b>
