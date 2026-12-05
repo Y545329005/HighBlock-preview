@@ -952,6 +952,7 @@ input, select, textarea {
 /* hero 主行（2026-11-02 用户定版）：总资产数字左对齐，迷你走势同一行右对齐。
    走势此前悬在标签行右侧，与数字错位，读不出「这张图属于这个数」。 */
 .asset-hero-eye {
+  position: relative;
   display: inline-flex;
   align-items: center;
   padding: 5px;    /* 命中区 ≥24px，负外边距保持视觉占位（2026-11-17 audit：裸图标仅 14×14） */
@@ -3015,6 +3016,7 @@ input, select, textarea {
 }
 
 .btn-icon {
+  position: relative;
   width: 36px;
   height: 36px;
   display: flex;
@@ -3023,6 +3025,14 @@ input, select, textarea {
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   transition: background 0.2s;
+}
+
+/* 36px 的图标键外扩到 44 命中区（视觉不变，2026-12-05） */
+.btn-icon::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
 }
 
 .profile-header {
@@ -5101,7 +5111,9 @@ input, select, textarea {
 
 /* 「管理」：卡是页面前提，但用户不知道它从哪来 —— 一行小字直达银行卡管理 */
 .fund-pay-manage {
+  position: relative;
   flex-shrink: 0;
+  min-width: 44px;
   padding: 0 0 0 var(--space-2);
   border: none;
   border-left: 1px solid var(--border-light);
@@ -8842,6 +8854,7 @@ input, select, textarea {
 .p-export-foot .is-muted { color: var(--danger); }
 
 .p-export-download {
+  position: relative;
   flex: none;
   width: 30px;
   height: 30px;
@@ -11969,3 +11982,18 @@ button.form-input.picker-trigger {
    nav 项文字用 --text-on-dark-secondary 固定白系，深底上自动成立） */
 :root[data-theme='hk'] .admin-sidebar { background: #0d131e; }
 :root[data-theme='hk'] .admin-sidebar-brand { color: #c9a87c; }
+
+/* 触控区 44px（2026-12-05）：视觉尺寸不变，只外扩命中区。
+   逐个体量 24–32px，直接改 width/height 会破坏既有排版（行高、分隔线、对齐）。
+   注意仅用于「独立」小键——行内连续的小键外扩后命中区会互相重叠。 */
+.fund-pay-manage::after,
+.asset-hero-eye::after,
+.p-export-download::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+}
+
+.fund-pay-manage::after { inset: -6px 0; }
+.asset-hero-eye::after { inset: -10px; }
+.p-export-download::after { inset: -7px; }

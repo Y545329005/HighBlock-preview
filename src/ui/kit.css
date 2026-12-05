@@ -1772,6 +1772,9 @@
 .hb-quicksearch input {
   flex: 1;
   min-width: 0;
+  /* 输入框铺满 38px 外壳：否则实际可点高度只有文字行高（23px），
+     点在外壳的上下留白里不会聚焦（2026-12-05 实测）。 */
+  align-self: stretch;
   border: 0;
   background: none;
   font: inherit;
@@ -1810,6 +1813,9 @@
 .hb-chip {
   position: relative;
   flex: none;
+  /* 短标签（AI / 10）只有 38px 宽，补到 44 才够点；长标签不受影响 */
+  min-width: 44px;
+  justify-content: center;
   padding: 7px 12px;
   border: 1px solid var(--hb-line);
   border-radius: var(--hb-r-pill);
@@ -3116,6 +3122,7 @@
 .hb-searchinput input {
   flex: 1;
   min-width: 0;
+  align-self: stretch;
   border: 0;
   background: none;
   font: inherit;
@@ -3729,8 +3736,15 @@
   background: rgba(18, 45, 94, 0.06);
 }
 
+.hb-fundchart-switch button::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
+
 .hb-fundchart-switch button {
-  padding: 3px 8px;
+  position: relative;
+  padding: 3px 10px;
   border: 0;
   border-radius: var(--hb-r-pill);
   background: none;
