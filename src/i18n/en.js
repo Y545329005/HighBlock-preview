@@ -3641,4 +3641,15 @@ export const en = {
   '传承': 'Legacy',
   '按假设约': 'About',
   '年可达成': 'years to reach',
+  // ---- Payment plan (2026-12-05) ----
+  '缴款计划': 'Payment plan',
+  '待缴款': 'Payment due',
+  '已缴款': 'Paid',
+  '待缴与已缴记录': 'Pending and paid',
+  '缴款日': 'Payment date',
+  '笔待确权': 'pending confirmation',
+  '暂无待缴款': 'No payment due',
+  '所有认购均已处理': 'All subscriptions processed',
+  '需要调整缴款安排？': 'Need to adjust the schedule?',
+  '缴款日按签约后 30 天排定，实际扣款以确权通知为准；账户余额不足时请提前准备资金。': 'Payment dates are set 30 days after signing; the actual debit follows the confirmation notice. Please fund your account in advance if the balance is short.',
 };

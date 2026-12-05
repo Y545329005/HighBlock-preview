@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  ArrowLeft, Coins, LineChart, Briefcase, FileText, CalendarDays, CircleAlert, Calculator,
+  ArrowLeft, Coins, LineChart, Briefcase, FileText, CalendarDays, CircleAlert, Calculator, CalendarClock,
 } from 'lucide-react';
 import { buildServiceFeed } from '../lib/serviceFeed';
 import { getManagerForUser, currentUser } from '../mock/data';
@@ -104,6 +104,14 @@ export default function ServiceHub({ navigate, goBack }) {
               <span className="hb-task-main">
                 <b>{t('财富规划')}</b>
                 <span>{t('目标缺口与压力测试')}</span>
+              </span>
+              <span className="hb-task-go" aria-hidden="true">›</span>
+            </button>
+            <button type="button" className="hb-task" onClick={() => navigate('#payment-plan')}>
+              <span className="hb-svc-ico is-warn" aria-hidden="true"><CalendarClock size={15} /></span>
+              <span className="hb-task-main">
+                <b>{t('缴款计划')}</b>
+                <span>{t('待缴与已缴记录')}</span>
               </span>
               <span className="hb-task-go" aria-hidden="true">›</span>
             </button>
