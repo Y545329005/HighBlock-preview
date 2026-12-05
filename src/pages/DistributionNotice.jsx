@@ -18,9 +18,11 @@ function shift(dateStr, days) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-export default function DistributionNotice({ id, goBack }) {
+export default function DistributionNotice({ id, navigate, goBack }) {
   const { t } = useLang();
   const rec = getProjectDividends().find((r) => r.id === id);
+  // 专属服务页已下线（2026-12-05）：返回落在该笔分红对应的持仓，深链兜底财富页。
+  const backTo = rec && rec.projectId ? `#holding/${rec.projectId}` : '#invest';
 
   if (!rec) {
     return (
@@ -28,7 +30,7 @@ export default function DistributionNotice({ id, goBack }) {
         <div className="hb-page">
           <div className="hb-detailbar" style={{ padding: '0 0 10px' }}>
             <div className="hb-titlegroup">
-              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#services')}>
+              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack(backTo)}>
                 <ArrowLeft size={20} />
               </button>
               <h1 className="hb-display" style={{ fontSize: 'var(--hb-display-sm)', margin: 0 }}>
@@ -62,7 +64,7 @@ export default function DistributionNotice({ id, goBack }) {
     <div className="page doc-page">
       <div className="subpage-sticky">
         <div className="page-header">
-          <button className="back-btn" onClick={() => goBack('#services')} aria-label={t('返回')}>
+          <button className="back-btn" onClick={() => goBack(backTo)} aria-label={t('返回')}>
             <ArrowLeft size={20} />
           </button>
           <h1>{t('分配通知单')}</h1>
@@ -119,8 +121,8 @@ export default function DistributionNotice({ id, goBack }) {
         <button className="btn btn-primary" onClick={() => window.print()}>
           <Download size={16} /> {t('下载')}
         </button>
-        <button className="btn" onClick={() => goBack('#services')}>
-          <Wallet size={16} /> {t('查看服务记录')}
+        <button className="btn" onClick={() => navigate(backTo)}>
+          <Wallet size={16} /> {t('查看持仓详情')}
         </button>
       </div>
     </div>

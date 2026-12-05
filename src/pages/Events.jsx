@@ -134,6 +134,8 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
         <DiscoverHeader
           navigate={navigate}
           current="events"
+          count={list.length}
+          countLabel={t('场路演')}
           right={
             embed ? (
               <button className="hb-btn hb-btn--text" onClick={() => goBack('#wealth')} aria-label={t('返回')}>

@@ -2,16 +2,16 @@ import { Compass, TrendingUp, Wallet } from 'lucide-react';
 import { useLang } from '../i18n';
 import { getDiscoverSegment, isDiscoverPath } from '../shell/discover';
 
-// 底部导航（2026-12-05 三格定版）：探索 / 投资 / 资产。
+// 底部导航（2026-12-05 三格定版，第三轮）：探索 / 财富 / 资金。
 //
 // 基金撤出底栏：下一阶段是「代售其他平台的基金」，用户的行为是「有钱要配置」，
-// 不是每天看货架。落点收进资产页的「基金持仓」卡（基金产品 ›），列表页 #funds
+// 不是每天看货架。落点收进财富页「基金持仓」段头（基金产品 ›），资金页服务里另有入口，列表页 #funds
 // 降为二级页，详情/申购/赎回/结单的返回链不变。
 // 「我的」仍不占格：入口在探索页头左上角头像（DiscoverHeader），底层路由仍是二级页。
 const TABS = [
   { key: 'discover', label: '探索', icon: Compass },
-  { key: 'invest', label: '项目', icon: TrendingUp },
-  { key: 'asset', label: '资产', icon: Wallet },
+  { key: 'invest', label: '财富', icon: TrendingUp },
+  { key: 'asset', label: '资金', icon: Wallet },
 ];
 
 export default function BottomNav({ current, onNavigate }) {

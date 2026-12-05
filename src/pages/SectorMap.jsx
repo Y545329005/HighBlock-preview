@@ -71,6 +71,10 @@ export default function SectorMap({ navigate, goBack }) {
         </div>
 
         <div className="hb-body">
+          <p className="hb-note">
+            {t('赛道按档案现有分类聚合，不代表任何收益或排名。')}
+          </p>
+
           <p className="hb-meta-line">
             {t('共 {} 份档案，色块面积代表项目数量').replace('{}', total)}
           </p>
@@ -108,7 +112,12 @@ export default function SectorMap({ navigate, goBack }) {
           </div>
 
           {current ? (
-            <div className="hb-smap-panel">
+            <button
+              type="button"
+              className="hb-smap-panel"
+              onClick={openSector}
+              aria-label={`${t('查看赛道')} ${t(current.sector)}`}
+            >
               <div className="hb-smap-panel-top">
                 <b>{t(current.sector)}</b>
                 <span>{t('{} 个项目').replace('{}', current.items.length)}{regionText ? ` · ${regionText}` : ''}</span>
@@ -119,15 +128,9 @@ export default function SectorMap({ navigate, goBack }) {
                 ))}
                 {current.items.length > 4 ? <span>+{current.items.length - 4}</span> : null}
               </div>
-              <button type="button" className="hb-smap-go" onClick={openSector}>
-                {t('查看赛道')}<ChevronRight size={15} aria-hidden="true" />
-              </button>
-            </div>
+              <ChevronRight size={16} className="hb-smap-panel-go" aria-hidden="true" />
+            </button>
           ) : null}
-
-          <p className="hb-note" style={{ marginTop: 'var(--hb-s4)' }}>
-            {t('赛道按档案现有分类聚合，不代表任何收益或排名。')}
-          </p>
         </div>
       </div>
     </div>

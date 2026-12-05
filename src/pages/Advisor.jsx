@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Phone, Mail, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Mail, MessageCircle } from 'lucide-react';
 import { currentUser, platformBrand, formatDateCN } from '../mock/data';
 import { useLang } from '../i18n';
 import { readAppointments, writeAppointments } from '../lib/appointments';
@@ -109,19 +109,17 @@ export default function Advisor({ navigate, goBack, setToast }) {
             </div>
           </div>
 
+          {/* 联系动作（2026-12-05 标注）：电话退场，改电邮——客户经理的对外联络以书面
+              可留痕为准；邮件地址就是这一行的落点，下面不再重复一行「电邮」。 */}
           <div className="hb-adv-acts">
             <button type="button" className="hb-adv-btn" onClick={() => navigate('#support')}>
-              <MessageCircle size={15} aria-hidden="true" style={{ marginRight: 6 }} />
+              <MessageCircle size={15} aria-hidden="true" />
               {t('发消息')}
             </button>
-            <a className="hb-adv-btn ghost" href={`tel:${String(am.phone || '').replace(/\s/g, '')}`}>
-              <Phone size={15} aria-hidden="true" style={{ marginRight: 6 }} />
-              {t('打电话')}
+            <a className="hb-adv-btn ghost" href={`mailto:${am.email || ''}`}>
+              <Mail size={15} aria-hidden="true" />
+              {t('电邮')}
             </a>
-          </div>
-          <div className="hb-kv">
-            <span><Mail size={13} aria-hidden="true" style={{ marginRight: 6 }} />{t('电邮')}</span>
-            <b style={{ fontSize: 'var(--hb-text-sm)' }}>{am.email}</b>
           </div>
 
           <div className="hb-sec">

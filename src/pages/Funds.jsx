@@ -17,7 +17,8 @@ import '../ui/modules.css';
 
 // 基金域首页（2026-12-05）
 //
-// 基金不占底栏，但它是独立域：从资产页「基金」行进入，左上返回资产，底栏隐藏。
+// 基金不占底栏，但它是独立域：从财富页「基金产品 ›」或资金页「基金产品」进入，
+// 左上返回财富（栈返回优先），底栏隐藏。
 // 这一页只回答四件事：我持有多少 / 我能买什么 / 订单到哪 / 怎么对账。
 // 两个签承载前两件，订单与对账合并成一个低频入口（弹层）。
 //
@@ -91,7 +92,7 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
         <div className="hb-sticky">
           <div className="hb-detailbar">
             <div className="hb-titlegroup">
-              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#asset')}>
+              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#invest')}>
                 <ArrowLeft size={20} />
               </button>
               <h1 className="hb-display" style={{ margin: 0 }}>{t('基金')}</h1>

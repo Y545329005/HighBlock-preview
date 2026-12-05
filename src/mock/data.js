@@ -916,6 +916,17 @@ export function getProjectOffering(projectId) {
   return projectOfferings.find((o) => o.projectId === projectId) || null;
 }
 
+/** 项目当前状态：open / wait / ended。
+    offering 是独立的「开放认购」事件表，卡片与详情只读这一个派生结果；
+    档案自己的 roadshowStatus（路演时态）不再占状态位——两者并置会读成
+    「已结束却还能买」（2026-12-05）。 */
+export function projectStatusOf(projectId) {
+  const offering = getProjectOffering(projectId);
+  if (offering?.status === 'open') return 'open';
+  if (offering?.status === 'wait') return 'wait';
+  return 'ended';
+}
+
 export function getProjectOrders(userId = myUid()) {
   return projectOrders.filter((o) => o.userId === userId);
 }
@@ -1018,14 +1029,22 @@ export function confirmProjectOrder(orderId) {
   o.confirmedAt = formatNow();
   const project = getLiveProjectById(o.projectId);
   const nav = o.nav || 1;
+  // 持仓统一以 HKD 记账（后台录入字段也是 HKD）。订单是 USD 时必须在这里折一次，
+  // 否则 USD 50,000 会被当成 HK$50,000 计入持仓，确权瞬间总资产少 7.8 倍。
+  const orderCurrency = String(o.currency || 'USD').toUpperCase();
+  const amountHKD = convertToHKD(o.amount, orderCurrency);
   const holding = {
     id: `PH${String(Date.now()).slice(-8)}`,
     userId: o.userId,
     projectId: o.projectId,
     projectName: project ? projectTitle(project, 'zh-HK') : o.projectId,
     shares: Number((o.amount / nav).toFixed(2)),
-    costBasis: o.amount,
-    currentValue: o.amount,
+    costBasis: amountHKD,
+    currentValue: amountHKD,
+    originalCurrency: orderCurrency,
+    originalAmount: o.amount,
+    fxRate: convertToHKD(1, orderCurrency),
+    fxDate: formatNow().slice(0, 10),
     lastUpdated: new Date().toISOString().slice(0, 10),
     return: 0,
     dividendReceived: 0,
@@ -1034,7 +1053,7 @@ export function confirmProjectOrder(orderId) {
   pushNotification({
     type: 'subscription',
     title: '認購已確權',
-    body: `${holding.projectName} · US$${Number(o.amount).toLocaleString()} 份額已計入持倉。`,
+    body: `${holding.projectName} · US$${Number(o.amount).toLocaleString()} 份額已計入持倉（折合 HK$${amountHKD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}）。`,
     link: `#subscription-doc/${o.id}`,
   }, o.userId);
   Storage.save();
@@ -5112,7 +5131,7 @@ export function normalizeTransactionAmlFlags() {
 // 模块加载：对 mock 初始数据执行一次
 normalizeSubscriptionAmlFlags();
 
-/* 项目持仓（线下认购后由运营录入，APP 只回显，2026-12-03）。
+/* 项目持仓（存量持仓由运营录入，APP 只回显，2026-12-03；含历史线下认购）。
    三档覆盖演示：浮盈 / 浮亏 / 有累计分红——只有一条时「亏损」与「分红」两个分支永远看不见。
    projectId 必须填：没它就无法链接到项目档案，退出分配与事件校验也匹配不到这条持仓。 */
 export const holdings = [
@@ -5166,7 +5185,7 @@ export function getProjectPortfolio(userId = currentUser.id) {
   return { rows, cost, value, dividend, pnl, pnlPct: cost > 0 ? (pnl / cost) * 100 : 0 };
 }
 
-/** 后台登记 / 更新项目持仓（2026-12-04）：一期项目持仓由线下认购产生，
+/** 后台登记 / 更新项目持仓（2026-12-04）：一期项目持仓为存量数据（含历史线下认购），
     此前运营没有任何录入入口，客户端只能看种子。同一用户 + 同一项目 = 一条持仓（覆盖更新）。 */
 export function upsertProjectHolding(payload = {}, operator = '') {
   const userId = String(payload.userId || '').trim();

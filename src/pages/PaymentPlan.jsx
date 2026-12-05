@@ -69,7 +69,7 @@ export default function PaymentPlan({ navigate, goBack }) {
         <div className="hb-sticky">
           <div className="hb-detailbar" style={{ padding: '0 0 10px' }}>
             <div className="hb-titlegroup">
-              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#services')}>
+              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#invest')}>
                 <ArrowLeft size={20} />
               </button>
               <h1 className="hb-display" style={{ fontSize: 'var(--hb-display-sm)', margin: 0 }}>

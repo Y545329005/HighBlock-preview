@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import {
   getLiveProjects,
   getFavoriteProjects,
+  projectStatusOf,
   contentText,
   sectors,
 } from '../mock/data';
@@ -10,7 +11,7 @@ import { useLang } from '../i18n';
 import { takeSectorFilter } from '../lib/sectorFilter';
 import DiscoverHeader from '../components/DiscoverHeader';
 import ProjectCard from '../components/ProjectCard';
-import { HbChips, HbEmpty, HbNote, HbSectionHead } from '../ui/components';
+import { HbChips, HbEmpty, HbSectionHead } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
@@ -74,6 +75,12 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
   // 精选补到双数：数据里 featured 是 5 条，从「更多」借第一条补齐（附件也是取前 6：2 大 + 4 小）
   if (featured.length % 2 === 1 && rest.length > 0) featured.push(rest.shift());
 
+  // 精选顺序按「可行动性」：可认购 → 额度已满 → 其余档案（2026-12-05）。
+  // 头两张是大卡，让它先回答「现在能不能投」；同状态保持 rank 顺序（Array.sort 稳定）。
+  // 只在渲染层排序，不改 featured 字段——避免触发发布指纹。
+  const statusOrder = { open: 0, wait: 1, ended: 2 };
+  featured.sort((a, b) => statusOrder[projectStatusOf(a.id)] - statusOrder[projectStatusOf(b.id)]);
+
   const restTitle = query
     ? t('搜索结果')
     : sector === 'all' ? t('更多项目')
@@ -111,10 +118,6 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
         />
 
         <div className="hb-body">
-          <HbNote sub={t('过往项目资料仅供参考，不构成任何投资产品的要约、招揽或投资建议。过往项目并不表示现时可供认购。')}>
-            {t('本页仅限专业投资者参阅')}
-          </HbNote>
-
           <button type="button" className="hb-entry" onClick={() => navigate('#sector-map')}>
             <span className="hb-entry-main">
               <b>{t('赛道地图')}</b>

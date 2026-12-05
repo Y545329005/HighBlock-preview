@@ -48,6 +48,8 @@
   --hb-success-text: #0f7a3d;
   --hb-warning-text: #b23c08;
   --hb-gold-text: #7a5f2c;
+  /* 深底（封面 / hero）上的橙色文字：#ea580c 在 #0b1f42 上只有 3.56，提亮一档 */
+  --hb-warning-on-dark: #f2a56b;
 
   /* ---- 字号：9 档正文 + 3 档 display ----
      稿件实测值（37/33/29/19/17/16/15/14/13/12/11/10）收敛到 9+3 档，

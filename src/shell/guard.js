@@ -3,7 +3,7 @@
 // 注意：本模块只做「决策」，导航副作用（navigate/渲染 LoginPage）由调用方执行。
 
 import { KYC_STATUS, PI_STATUS, getPiStatusForUser } from '../mock/data';
-import { hiddenFeatureForAppPath } from '../mock/features';
+import { hiddenRedirectForAppPath } from '../mock/features';
 
 // hash 解析：#path/param/param2/param3?query（与 App.jsx 原实现逐字等价）
 export function parseHash(hash) {
@@ -111,10 +111,11 @@ export function resolveGate({ path, isLoggedIn, user, softGate }) {
   if (!isLoggedIn) {
     return PUBLIC_PATHS.has(path) ? null : { type: 'login' };
   }
-  // 整体隐藏的功能（2026-12-05 · 委托账户）：深链 / 历史记录一律回资产页。
-  // 与入口同一处定义（mock/features.js 的 appPaths），独立壳与嵌入壳共用本裁决。
-  if (hiddenFeatureForAppPath(path)) {
-    return { type: 'redirect', to: 'asset' };
+  // 整体隐藏的功能（2026-12-05）：深链 / 历史记录按 features.js 的 redirectTo 落地。
+  // 委托账户等仍回资产页；多主体与已下线的账户与设置回「我的」。
+  const hiddenTo = hiddenRedirectForAppPath(path);
+  if (hiddenTo) {
+    return { type: 'redirect', to: hiddenTo };
   }
   const isKycApproved = user.kyc_status === KYC_STATUS.APPROVED;
   if (isLoggedIn && !isKycApproved) {

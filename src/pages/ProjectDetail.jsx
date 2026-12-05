@@ -288,7 +288,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   // 页签名称跟状态走：开放 → 认购；额度已满 → 额度意向；无 offering → 咨询（档案态的旧口径）
   const consultTabLabel = offeringOpen ? '认购' : offeringWait ? '额度意向' : '咨询';
   // 顶栏状态是可行动性信息：开放认购时「已结束」会与页面动作矛盾，按 offering 覆盖
-  const effectiveStatusTag = offeringOpen ? t('开放认购') : offeringWait ? t('额度已满') : statusTag;
+  const effectiveStatusTag = offeringOpen ? t('可认购') : offeringWait ? t('额度已满') : statusTag;
   const effectiveStatusTone = offeringOpen ? 'gold' : offeringWait ? 'warn' : statusTone;
   const ORDER_STEPS = ['已签约', '资金冻结', '待定价确权', '持仓生效'];
   const orderStep = (o) => (
@@ -531,7 +531,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
         {/* 这句话不能撤：搜索、相关项目、分享链接都会直接落到本页，读者不一定经过列表。
             但它是页面的前置声明，不是一块内容——用 3px 金线 + 12px 灰字，读完就走。 */}
         <p className="hb-detail-note">
-          {t('过往项目资料仅供参考，不构成任何投资产品的要约、招揽或投资建议。过往项目并不表示现时可供认购。')}
+          {t('过往项目资料仅供参考，不构成任何投资产品的要约、招揽或投资建议。标注“可认购”的项目现正接受认购申请。')}
         </p>
 
         <HbTabs
@@ -789,7 +789,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                     <div className="hb-ctastatus">
                       <div className="hb-ctastatus-head">
                         <HbPill tone={offeringOpen ? 'ok' : 'gold'}>
-                          {offeringOpen ? t('开放认购') : t('本轮额度已满')}
+                          {offeringOpen ? t('可认购') : t('本轮额度已满')}
                         </HbPill>
                       </div>
                       <p className="hb-small" style={{ margin: '8px 0 0' }}>
@@ -992,7 +992,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                     {mySub.status === 'unallocated'
                       ? t('如有进一步意向，请联系您的专属客户经理')
                       : mySub.status === 'allocated' || mySub.status === 'signed'
-                        ? t('客户经理将线下与您联系')
+                        ? t('客户经理将与您联系')
                         : t('等待客户经理跟进')}
                   </p>
                 </div>

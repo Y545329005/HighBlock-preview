@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { getLiveProjectById, projectTitle, contentText } from '../mock/data';
+import { contentText } from '../mock/data';
 import { getInsight } from '../mock/insights';
 import { sectorSlug } from '../lib/sectors';
 import { useLang } from '../i18n';
@@ -10,7 +10,7 @@ import '../ui/modules.css';
 
 // 观点详情（2026-12-05）
 //
-// 只做三件事：讲清楚一个判断、给出依据、回到相关的赛道与项目。
+// 只做三件事：讲清楚一个判断、给出依据、回到相关的赛道。
 // 不写目标价、不评排名、不出现「建议买入」；正文由投研撰写，页脚统一合规声明。
 export default function InsightDetail({ id, navigate, goBack }) {
   const { t, lang } = useLang();
@@ -36,10 +36,6 @@ export default function InsightDetail({ id, navigate, goBack }) {
       </div>
     );
   }
-
-  const projects = (note.projects || [])
-    .map((pid) => getLiveProjectById(pid))
-    .filter(Boolean);
 
   return (
     <div className="hb-app">
@@ -96,24 +92,6 @@ export default function InsightDetail({ id, navigate, goBack }) {
                     onClick={() => navigate(`#sector/${sectorSlug(s)}`)}
                   >
                     {t(s)} ›
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          {projects.length ? (
-            <div className="hb-sec">
-              <div className="hb-sec-h">{t('相关项目')}</div>
-              <div className="hb-smap-projects">
-                {projects.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="hb-docs-chip"
-                    onClick={() => navigate(`#project/${p.id}`)}
-                  >
-                    {projectTitle(p, lang)} ›
                   </button>
                 ))}
               </div>

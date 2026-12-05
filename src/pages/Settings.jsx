@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  ArrowLeft, Shield, Lock, Languages, AlertTriangle, Trash2, Check,
+  ArrowLeft, Shield, Lock, LogOut, Languages, AlertTriangle, Trash2, Check,
 } from 'lucide-react';
 import SecurityVerifySheet from '../components/SecurityVerifySheet';
 import {
@@ -13,7 +13,7 @@ import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/bridge.css';
 
-// 设定（2026-12-02）：一页装「我怎么用它」——登录安全、语言、以及关系的终止（删除账户）。
+// 设定（2026-12-02）：一页装「我怎么用它」——登录安全、语言、会话结束（登出）与关系的终止（删除账户）。
 // 2026-12-04 晚：身份与状态搬回「我的」——姓名/邮箱是身份事实，PI 状态与有效期是状态，
 // 两者都在「我的」呈现；设定只留「能改 / 能执行」的项。判据：设定回答「我能改什么」，
 // 我的回答「我是谁、什么状态、下一步做什么」。
@@ -29,6 +29,9 @@ export default function Settings({ navigate, goBack, setToast, setIsLoggedIn, is
   // 风险确认 → 身份验证 → 数据层校验（在途事项拦截）→ 提交 → 强制退登，与 5.3.1 顺序一致
   const [deleteRisk, setDeleteRisk] = useState(false);
   const [deleteFlow, setDeleteFlow] = useState(null); // null | { kind: 'delete-account'|'relogin', factors? }
+  // 登出（2026-12-05 自「我的」移入）：确认层沿用原样，行为不变——退出是可逆的，
+  // 按钮用普通动作色，红色只留给删除账户。
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   // 游客态（2026-12-02）：设定页只保留语言与版本，账户类分组（个人信息 / PI / 登录安全 /
   // 删除账户）整组不渲染。early return 放在全部 hooks 之后，保证 hook 顺序稳定。
@@ -89,6 +92,13 @@ export default function Settings({ navigate, goBack, setToast, setIsLoggedIn, is
     setDeleteFlow({ kind: 'relogin', message: t('账户删除申请已提交，您的账户与全部数据将被永久删除。') });
   };
 
+  const handleLogout = () => {
+    // 与「我的」原行为一致：退出 = 游客态，落项目列表并保留底栏；不跳登录页。
+    setConfirmLogout(false);
+    setIsLoggedIn(false);
+    navigate('#projects');
+  };
+
 
   return (
     <div className="hb-app">
@@ -137,9 +147,16 @@ export default function Settings({ navigate, goBack, setToast, setIsLoggedIn, is
             ))}
           </HbList>
 
-          {/* 删除账户：危险行标红，与登出同一套语言（红图标块 + 红标签 + 说明副行） */}
-          <h2 className="hb-group-title">{t('删除账户')}</h2>
+          {/* 账户（2026-12-05）：登出与删除同属账户生命周期，放在同一组。
+              登出可逆，走普通行；删除不可逆，保持红色并排在最后。 */}
+          <h2 className="hb-group-title">{t('账户')}</h2>
           <HbList plain>
+            <HbRow
+              icon={<LogOut size={16} aria-hidden="true" />}
+              label={t('退出登录')}
+              onClick={() => setConfirmLogout(true)}
+              ariaLabel={t('退出登录')}
+            />
             <HbRow
               className="hb-listrow--danger"
               icon={<Trash2 size={16} aria-hidden="true" />}
@@ -211,6 +228,15 @@ export default function Settings({ navigate, goBack, setToast, setIsLoggedIn, is
             </div>
           </>
         )}
+
+        {/* 登出确认（2026-12-05 自「我的」搬入）：行为与文案保持原样 */}
+        <HbSheet open={confirmLogout} title={t('确定退出登录？')} onClose={() => setConfirmLogout(false)}>
+          <p className="hb-sheet-note">{t('退出后需重新登录，才能继续查看项目与消息。')}</p>
+          <div className="hb-btnrow">
+            <HbButton variant="outline" block onClick={() => setConfirmLogout(false)}>{t('取消')}</HbButton>
+            <HbButton block onClick={handleLogout}>{t('退出登录')}</HbButton>
+          </div>
+        </HbSheet>
       </div>
     </div>
   );

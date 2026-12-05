@@ -53,7 +53,7 @@ const AdminPublish = lazy(() => import('./admin/AdminPublish'));
 const PublishPreview = lazy(() => import('./pages/PublishPreview'));
 
 import { KYC_STATUS, PI_STATUS, getPiStatusForUser, testAccounts, approveKyc, setMockCurrentUser, restoreKycStatus, currentUser as currentUserData, initState, resetSubscriptionForDemo, getRoleMenuKeys, termsState, resetUserSecurityDemo, resetDemoData, hasAgreedOnboarding } from './mock/data';
-import { hiddenFeatureForAppPath, hiddenFeatureForAdminMenu } from './mock/features';
+import { hiddenRedirectForAppPath, hiddenFeatureForAdminMenu } from './mock/features';
 
 // 管理员登录落地（2026-08-20：独立欢迎首页；无 param 的 #admin 与旧链接 #admin/dashboard 均落 #admin/home）
 const ADMIN_HOME = 'home';
@@ -94,11 +94,12 @@ export default function App() {
       history.replaceState(null, '', '#projects');
       return parseHash('#projects');
     }
-    // 整体隐藏的功能（2026-12-05 · 委托账户）：首帧直入深链也要在渲染前落地，
-    // 否则会先闪一帧被隐藏页面再被 resolveGate 重定向。
-    if (hiddenFeatureForAppPath(h.path)) {
-      history.replaceState(null, '', '#asset');
-      return parseHash('#asset');
+    // 整体隐藏的功能（2026-12-05）：首帧直入深链也要在渲染前落地，
+    // 否则会先闪一帧被隐藏页面再被 resolveGate 重定向。落点由 features.redirectTo 决定。
+    const hiddenTo = hiddenRedirectForAppPath(h.path);
+    if (hiddenTo) {
+      history.replaceState(null, '', `#${hiddenTo}`);
+      return parseHash(`#${hiddenTo}`);
     }
     return h;
   });

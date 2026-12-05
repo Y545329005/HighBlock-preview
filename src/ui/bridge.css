@@ -462,120 +462,10 @@
 }
 
 /* ============================================================================
-   资产页（2026-12-04 · 四格底栏，资产升为一级页）
-   ---------------------------------------------------------------------------
-   本页从「我的」两行入口升为底栏一格，第一次成为落地页。只换表面、不改布局：
-   asset-* 定制块仍读旧的 --shadow-md / --radius-lg / --primary-light，
-   这里换到新语言（发丝线、锐角、无阴影）。恒等式与金刚区排序一律不动。
+   委托持仓：复用资产页 .asset-hold-* 行式（MandateHoldingsList）。
+   资金页已于 2026-12-05 整页重写，旧的 hero / 金刚区 / 服务行桥接规则一并移除。
    ========================================================================== */
 
-/* 页头标题：一级页用 display 档，17px（bridge 的默认 page-header h1）会读成子页。
-   注意：.hb-app 就挂在页面根节点上，`:is(.hb-app) .asset-overview-page` 这种后代写法
-   匹配不到自己（根节点是同一个元素），标题必须写成复合选择器。 */
-:is(.hb-app, .hb-gate).asset-overview-page .page-header h1 {
-  font-size: var(--hb-display-sm);
-  letter-spacing: var(--hb-tracking-display);
-  line-height: 1.15;
-  font-weight: 700;
-}
-
-/* 吸顶页头的上留白：一级页没有返回键，标题是页面入口，8px（bridge 默认）贴顶太紧，
-   与新基座 .hb-page 的 18px 边距对齐 */
-:is(.hb-app, .hb-gate).asset-overview-page .subpage-sticky,
-:is(.hb-app, .hb-gate).funds-page .subpage-sticky {
-  padding-top: var(--hb-s4);
-}
-
-/* 总资产卡：材质统一为深蓝（2026-12-05）——与 #entities 的 hb-wl-hero 同一块材质，
-   不再「资产页浅灰、多主体页深蓝」各一套。结构不动，只换表面与深底上的文字色。
-   深底上的涨跌必须另配一档：纸底绿 #0f7a3d 在 #0b1f42 上只有 2.9:1。 */
-:is(.hb-app, .hb-gate) .asset-hero-card {
-  border-radius: var(--hb-r3);
-  padding: var(--hb-s4);
-  margin-bottom: var(--hb-s3);
-  background: linear-gradient(135deg, #122d5e, #0b1f42);
-  color: #fff;
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-label,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-change-k,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-part-k {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-tag,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-part-sub,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-custody-by,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-custody-k,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-cash-split,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-cash-split-k {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-eye {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-value,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-part-v,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-custody-v {
-  color: #fff;
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-change .up {
-  color: #7ee2b8;
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-change .down {
-  color: #f2a5a5;
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-change .is-masked {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-parts,
-:is(.hb-app, .hb-gate) .asset-hero-card .asset-custody {
-  border-top-color: rgba(255, 255, 255, 0.16);
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-value {
-  letter-spacing: var(--hb-tracking-display);
-}
-
-/* 金刚区与换汇行：旧的阴影卡 → 白底 + 发丝线（新语言不用投影分层） */
-:is(.hb-app, .hb-gate) .asset-actions,
-:is(.hb-app, .hb-gate) .asset-service-row {
-  border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r2);
-  background: var(--hb-bg);
-  box-shadow: none;
-}
-
-:is(.hb-app, .hb-gate) .asset-action {
-  color: var(--hb-muted);
-  font-size: var(--hb-text-base);
-}
-
-:is(.hb-app, .hb-gate) .asset-action-icon {
-  border-radius: var(--hb-r3);
-  background: var(--hb-panel);
-  color: var(--hb-text);
-}
-
-:is(.hb-app, .hb-gate) .asset-action:active .asset-action-icon {
-  background: var(--hb-line);
-}
-
-:is(.hb-app, .hb-gate) .asset-service-row {
-  color: var(--hb-text);
-}
-
-:is(.hb-app, .hb-gate) .asset-service-note {
-  color: var(--hb-muted);
-}
-
-/* 持仓表：列头与行线的旧 tertiary / border-light 换到 hb 灰阶 */
 :is(.hb-app, .hb-gate) .asset-hold-colhead {
   color: var(--hb-muted);
 }
@@ -591,22 +481,6 @@
 
 :is(.hb-app, .hb-gate) .asset-hold-shares,
 :is(.hb-app, .hb-gate) .asset-hold-pct {
-  color: var(--hb-muted);
-}
-
-/* 折合说明类小字（现金构成 / 托管方） */
-:is(.hb-app, .hb-gate) .asset-cash-split,
-:is(.hb-app, .hb-gate) .asset-custody-by {
-  color: var(--hb-muted);
-}
-
-:is(.hb-app, .hb-gate) .asset-cash-split-k,
-:is(.hb-app, .hb-gate) .asset-custody-k {
-  color: var(--hb-muted);
-}
-
-:is(.hb-app, .hb-gate) .asset-hero-label,
-:is(.hb-app, .hb-gate) .asset-hero-part-k {
   color: var(--hb-muted);
 }
 

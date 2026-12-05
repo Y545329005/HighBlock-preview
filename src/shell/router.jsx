@@ -20,10 +20,11 @@ const loadProjectDetail = () => import('../pages/ProjectDetail');
 const loadEvents = () => import('../pages/Events');
 const loadEventDetail = () => import('../pages/EventDetail');
 const loadProfile = () => import('../pages/Profile');
+const loadInquiries = () => import('../pages/Inquiries');
 const ProjectMarket = lazy(loadProjectMarket);
-const Wealth = lazy(() => import('../pages/Wealth'));
 const RiskAssessment = lazy(() => import('../pages/RiskAssessment'));
 const HelpCenter = lazy(() => import('../pages/HelpCenter'));
+const Inquiries = lazy(loadInquiries);
 const ProjectDetail = lazy(loadProjectDetail);
 const SearchPage = lazy(() => import('../pages/Search'));
 const Events = lazy(loadEvents);
@@ -44,7 +45,7 @@ const About = lazy(() => import('../pages/About'));
 const Consult = lazy(() => import('../pages/Consult'));
 // 设计基座评审页（2026-12-01 APP 重做 · 批次①）：不进导航，仅 #ui-kit 深链可达
 const UiKit = lazy(() => import('../pages/UiKit'));
-// 新模块（2026-12-05）：赛道地图 / 组合诊断 / 投资日历 / 文件中心 / 我的顾问 /
+// 新模块（2026-12-05）：赛道地图 / 组合结构 / 投资日历 / 文件中心 / 我的顾问 /
 // 年度足迹 / 投资计算器。全部由现有 seed 派生，不新增内容运营。
 const SectorMap = lazy(() => import('../pages/SectorMap'));
 const PortfolioHealth = lazy(() => import('../pages/PortfolioHealth'));
@@ -58,9 +59,8 @@ const Insights = lazy(() => import('../pages/Insights'));
 const InsightDetail = lazy(() => import('../pages/InsightDetail'));
 const SectorDetail = lazy(() => import('../pages/SectorDetail'));
 const HoldingDetail = lazy(() => import('../pages/HoldingDetail'));
-const Tasks = lazy(() => import('../pages/Tasks'));
-// 专属服务（2026-12-05）：服务动态流 + 分配通知单 + 投后简报
-const ServiceHub = lazy(() => import('../pages/ServiceHub'));
+// 服务域（2026-12-05）：分配通知单 + 投后简报 / 规划 / 缴款计划。
+// 专属服务页与待办页均已下线：动作类提示留在拦截点，等待类留在业务页。
 const DistributionNotice = lazy(() => import('../pages/DistributionNotice'));
 const Briefing = lazy(() => import('../pages/Briefing'));
 const Planning = lazy(() => import('../pages/Planning'));
@@ -193,13 +193,12 @@ function renderAppPageInner(path, param, ctx) {
       return <SearchPage navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
     case 'projects':
       return <ProjectMarket navigate={navigate} embed={embed} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
-    case 'wealth':
-      // 财富聚合页（2026-10-13 嵌入形态双 Tab 改版）：路演+项目+资产一级整合
-      return <Wealth navigate={navigate} />;
     case 'project':
       // key=param：项目详情之间直接跳转（列表/搜索/相关项目）时 React 会复用实例，
       // useState 的页签初值不会重算——上一条的「咨詢」会带进下一条。
       return <ProjectDetail key={param} id={param} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
+    case 'inquiries':
+      return <Inquiries navigate={navigate} goBack={goBack} />;
     case 'events':
       return <Events navigate={navigate} setToast={setToast} isLoggedIn={isLoggedIn} embed={embed} goBack={goBack} />;
     case 'event':
@@ -328,7 +327,8 @@ function renderAppPageInner(path, param, ctx) {
     // 2026-10-19：#subscriptions 汇总页摘除（双壳均无活入口的死页；深链直入后列表⇄详情
     // 双返回键成死循环）。问卷进度以项目为粒度：项目详情 CTA 直达 #my-subscription/:id。
     // 2026-10-22 RO 整改：#project-heat（申购热度页）与 #reports（合规报告）随页面下线一并摘除；
-    // SPV 签署与资金全部线下，APP 只做问卷收集与进度查看
+    // 项目认购已线上（2026-12-05，projectOfferings / projectOrders）；
+    // 咨询记录仍由客户经理跟进，路由见 #my-subscription。
     case 'about':
       return <About navigate={navigate} goBack={goBack} setToast={setToast} />;
     // 立即咨询（2026-12-02）：游客留资页。不设 PI / KYC 门——拦的是申购，不是问询
@@ -367,13 +367,9 @@ function renderAppPageInner(path, param, ctx) {
       return <SectorDetail key={param} id={param} from={param2} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'holding':
       return <HoldingDetail key={param} id={param} navigate={navigate} goBack={goBack} />;
-    case 'tasks':
-      return <Tasks navigate={navigate} goBack={goBack} />;
-    // 专属服务（2026-12-05）：动态流聚合已有事件；分配通知单复用单据版式
-    case 'services':
-      return <ServiceHub navigate={navigate} goBack={goBack} />;
+    // 分配通知单复用单据版式；待办页已下线，深链由 features.tasks 落 #profile
     case 'distribution':
-      return <DistributionNotice key={param} id={param} goBack={goBack} />;
+      return <DistributionNotice key={param} id={param} navigate={navigate} goBack={goBack} />;
     case 'briefing':
       return <Briefing navigate={navigate} goBack={goBack} />;
     case 'planning':
@@ -416,7 +412,7 @@ function renderAppPageInner(path, param, ctx) {
     case 'change-email':
       return <ChangeEmail navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'profile':
-      return <Profile navigate={navigate} goBack={goBack} setIsLoggedIn={setIsLoggedIn} setToast={setToast} isLoggedIn={isLoggedIn} />;
+      return <Profile navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'personal-info':
       return <PersonalInfo navigate={navigate} goBack={goBack} />;
     // KYC 流程页面（3 步：基本信息 → 证件上传 → 地址证明 + 提交后等待审核）

@@ -3,6 +3,7 @@ import { Star } from 'lucide-react';
 import {
   projectTitle,
   projectLogos,
+  projectStatusOf,
   isProjectFavorite,
   toggleProjectFavorite,
   subscriptions,
@@ -58,6 +59,9 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
   const logo = projectLogos[project.id];
   const [wideLogo, setWideLogo] = useState(false);
   const code = SECTOR_CODES[project.sector] || 'PROJECT ARCHIVE';
+  // 状态位只讲「这档现在能不能动」：可认购 / 额度已满 / 已结束（2026-12-05）。
+  // 档案的「路演已结束」不再进状态位——与可认购并置会被读成互斥。
+  const status = projectStatusOf(project.id);
 
   const open = () => navigate(`#project/${project.id}`);
 
@@ -89,9 +93,12 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
         <HbCover
           small
           image={project.coverImage || undefined}
-          // 左上角恒定「已結束」：72 条路演状态全一样，它只是档案的时态；
-          // 咨询状态是「我跟这条的关系」，进封面下那行，不抢状态位（2026-12-02 反馈）。
-          eyebrow={t('已结束')}
+          // 左上角状态跟 offering 走：可认购（金）/ 额度已满（橙）/ 已结束（灰白）。
+          eyebrow={(
+            <span className={`hb-cover-status hb-cover-status--${status}`}>
+              {status === 'open' ? t('可认购') : status === 'wait' ? t('额度已满') : t('已结束')}
+            </span>
+          )}
           topRight={project.coverIsSector ? <small className="hb-cover-note">{t('赛道示意')}</small> : null}
           name={name}
           foot={<span>{code}</span>}
@@ -118,10 +125,13 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
           <span className="hb-wallcard-name">{name}</span>
           <span className={`hb-wallcard-meta${mySub ? ' is-consulted' : ''}`}>
             <span className="hb-wallcard-sector">{t(project.sector)}</span>
-            {' · '}
-            {/* 状态自成一格：窄卡（320）上放不下时在「·」后折行，
-                而不是把「已提交諮詢」拆成「已提交諮 / 詢」 */}
-            <span className="hb-wallcard-state">{mySub ? t('已提交咨询') : t('已结束')}</span>
+            {/* 卡下只讲「我跟这条的关系」；项目状态已经在封面上，不再重复。 */}
+            {mySub ? (
+              <>
+                {' · '}
+                <span className="hb-wallcard-state">{t('已提交咨询')}</span>
+              </>
+            ) : null}
           </span>
         </span>
         <button

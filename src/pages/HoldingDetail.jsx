@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import {
   getProjectPortfolio, getLiveProjectById, projectTitle, contentText,
-  getProjectDividends, formatExactAmount, formatShares,
+  getProjectDividends, getMyExitProgress, formatExactAmount, formatShares,
 } from '../mock/data';
 import { updatesForProject } from '../mock/projectUpdates';
 import { useLang } from '../i18n';
@@ -63,6 +63,11 @@ export default function HoldingDetail({ id, navigate, goBack }) {
 
   const dividends = getProjectDividends().filter((d) => d.projectId === id);
   const updates = updatesForProject(id);
+  // 退出进度（2026-12-05）：从财富页移入——退出是这笔持仓的过程记录，不是列表页的事实。
+  const exitEvent = getMyExitProgress().find((e) => e.projectId === id);
+  const exitStep = exitEvent
+    ? (exitEvent.status === 'completed' ? 3 : exitEvent.status === 'confirmed' ? 2 : 1)
+    : 0;
 
   const entries = [
     ...updates.map((u) => ({
@@ -74,6 +79,9 @@ export default function HoldingDetail({ id, navigate, goBack }) {
     ...dividends.map((d) => ({
       date: d.payDate,
       type: 'dividend',
+      // 分配通知单的入口挂在这一行（2026-12-05）：专职服务页下线后，
+      // 单据要从「这笔分红」进，而不是从服务台账进。
+      link: `#distribution/${d.id}`,
       title: t('分红'),
       body: `HK$ ${formatExactAmount(d.amount)} · ${t(d.status === 'paid' ? '已发放' : '待发放')}`,
     })),
@@ -129,11 +137,47 @@ export default function HoldingDetail({ id, navigate, goBack }) {
             <div className="hb-kv"><span>{t('收益口径')}</span><b>{t('市值 − 成本 + 分红')}</b></div>
           </div>
 
+          {exitEvent ? (
+            <div className="hb-sec">
+              <div className="hb-sec-h">
+                {t('退出进度')}
+                <small>{t('预计净额')} HK${formatExactAmount(exitEvent.netAmount)}</small>
+              </div>
+              <div className="hb-osteps">
+                {[t('已公告'), t('确认分配'), t('已到账')].map((x, i) => (
+                  <div
+                    key={x}
+                    className={`hb-ostep${i + 1 < exitStep ? ' is-done' : i + 1 === exitStep ? ' is-now' : ''}`}
+                  >
+                    <div className="hb-ostep-bar" />
+                    <span className="hb-ostep-txt">{x}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="hb-meta-line" style={{ marginTop: 'var(--hb-s3)' }}>
+                {t(exitEvent.exitType === 'ipo' ? 'IPO 退出' : '股权转让')}
+                {exitEvent.createdAt ? ` · ${String(exitEvent.createdAt).slice(0, 10)}` : ''}
+              </p>
+            </div>
+          ) : null}
+
           <div className="hb-sec">
             <div className="hb-sec-h">{t('投后动态')}<small>{entries.length}</small></div>
             <ul className="hb-tl">
               {entries.map((e, i) => (
-                <li className="hb-tl-row" key={`${e.date}-${i}`}>
+                <li
+                  className={`hb-tl-row${e.link ? ' is-link' : ''}`}
+                  key={`${e.date}-${i}`}
+                  role={e.link ? 'button' : undefined}
+                  tabIndex={e.link ? 0 : undefined}
+                  onClick={e.link ? () => navigate(e.link) : undefined}
+                  onKeyDown={e.link ? (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                      ev.preventDefault();
+                      navigate(e.link);
+                    }
+                  } : undefined}
+                >
                   <span className="hb-tl-date">{String(e.date).slice(5).replace('-', '/')}<br />{String(e.date).slice(0, 4)}</span>
                   <span className="hb-tl-main">
                     <b>{e.title}</b>
@@ -142,6 +186,7 @@ export default function HoldingDetail({ id, navigate, goBack }) {
                     ) : null}
                     <p>{e.body}</p>
                   </span>
+                  {e.link ? <span className="hb-tl-go" aria-hidden="true">›</span> : null}
                 </li>
               ))}
             </ul>

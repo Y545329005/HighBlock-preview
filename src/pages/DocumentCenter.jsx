@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Search } from 'lucide-react';
 import {
-  myFundStatements, getMonthlyStatements, agreements, funds, currentUser,
+  myFundStatements, getMonthlyStatements, agreements, currentUser,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { isFeatureHidden } from '../mock/features';
@@ -11,12 +11,24 @@ import '../ui/modules.css';
 
 // 文件中心（2026-12-05）
 //
-// 此前协议在「关于」、结单在「单据中心」、招募书在基金详情、月报在委托页——
-// 四个地方各有一套入口。这一页按「实体 + 类型」统一归档，只做索引与跳转，
-// 不复制文件、不另存一份正文。
+// 只收「用户自己的文件」：已签署/已接受的协议、基金结单、账户月报。
+// 公司简介 / 牌照资料 / 隐私政策属平台披露，入口在「关于」；专业投资者定义在路演报名处；
+// 招募书属产品资料，入口在基金详情——都不在个人文件中心重复出现。
 //
+// 这一页只做索引与跳转，不复制文件、不另存一份正文。
 // 排序口径：按出具/生效日期倒序；同一月内不再二次排序，保持稳定。
-const KINDS = ['all', 'agreement', 'statement', 'report', 'offering'];
+const KINDS = ['all', 'agreement', 'statement', 'report'];
+
+// 用户侧协议白名单（2026-12-05 标注）：只留用户签署或接受过的文本。
+// 新增协议时先判断它是不是「用户自己的文件」，再决定加不加进来。
+const USER_AGREEMENT_IDS = new Set([
+  'user-agreement',
+  'risk-disclosure',
+  'pi-terms',
+  'bank-card-service',
+  'pi-declaration',
+  'mandate-agreement',
+]);
 
 export default function DocumentCenter({ navigate, goBack }) {
   const { t, lang } = useLang();
@@ -27,6 +39,8 @@ export default function DocumentCenter({ navigate, goBack }) {
     const list = [];
 
     agreements.forEach((a) => {
+      // 平台披露类（公司简介 / 牌照 / 隐私 / PI 定义）不进个人文件中心
+      if (!USER_AGREEMENT_IDS.has(a.id)) return;
       // 委托账户整块隐藏时，其协议不能从文件中心漏出来（其它入口已按同一开关下线）
       if (isFeatureHidden('mandate') && a.id === 'mandate-agreement') return;
       list.push({
@@ -44,7 +58,8 @@ export default function DocumentCenter({ navigate, goBack }) {
       list.push({
         id: `st-${s.id}`,
         kind: 'statement',
-        title: `${s.type === 'trade' ? (s.tradeType || t('交易')) : t('账户')} · ${s.fundName || ''}`,
+        // tradeType 是简体原始值，必须过 t()，否则繁中页会掉出「认购 / 赎回」
+        title: `${s.type === 'trade' ? t(s.tradeType || '交易') : t('账户')} · ${s.fundName || ''}`,
         meta: s.statementNo || '',
         date: String(s.confirmedAt || s.date || '').slice(0, 10),
         target: `#fund-statement/${s.id}`,
@@ -61,20 +76,6 @@ export default function DocumentCenter({ navigate, goBack }) {
         date: String(s.issuedAt || `${s.period}-01`).slice(0, 10),
         target: '#fund-statements',
         icon: 'PDF',
-      });
-    });
-
-    funds.forEach((f) => {
-      (f.fundDocuments || []).forEach((d, i) => {
-        list.push({
-          id: `fd-${f.id}-${i}`,
-          kind: 'offering',
-          title: `${f.name} · ${d.name}`,
-          meta: t('基金文件'),
-          date: '',
-          target: `#fund/${f.id}`,
-          icon: 'PDF',
-        });
       });
     });
 
@@ -98,7 +99,7 @@ export default function DocumentCenter({ navigate, goBack }) {
   const countOf = (k) => (k === 'all' ? docs.length : docs.filter((d) => d.kind === k).length);
   const kindLabel = (k) => ({
     all: t('全部'), agreement: t('协议'), statement: t('结单'),
-    report: t('月报'), offering: t('招募书'),
+    report: t('月报'),
   }[k]);
 
   return (

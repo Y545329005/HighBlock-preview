@@ -43,8 +43,10 @@ export const FEATURES = {
     note: '换汇服务即将开放，敬请期待。',
   },
   // 邀请：注册页只有「推荐人」归因字段，没有独立的邀请页与奖励。
+  // 2026-12-05：入口下线（我的页不再挂「即将上线」行）——奖励结构未定前，
+  // 按成交返利会落进招揽 / 诱导；开闸时改回 locked + live 入口。
   invite: {
-    state: FEATURE_STATE.LOCKED,
+    state: FEATURE_STATE.HIDDEN,
     title: '邀请好友',
     note: '邀请功能即将开放，敬请期待。',
   },
@@ -55,13 +57,50 @@ export const FEATURES = {
     note: '路演回放即将开放，敬请期待。',
   },
   // 全景财富（2026-12-05 下线）：外部自报资产要客户把房产、保险、外部存款告诉平台，
-  // 人性上无人愿意维护；没有外部数据源，「全景」就只剩平台资产——与资产页、组合诊断重复。
+  // 人性上无人愿意维护；没有外部数据源，「全景」就只剩平台资产——与资产页、组合结构重复。
   // 整页隐藏，流动性阶梯并入资产页；数据层 externalAssets 保留，接真实外部账户时再开。
   wealth: {
     state: FEATURE_STATE.HIDDEN,
     title: '全景财富',
     note: '',
     appPaths: ['wealth-overview'],
+  },
+  // 多主体账户（2026-12-05 下线）：一个登录聚合个人 / BVI / 家族信托的只读视图。
+  // 牌照覆盖公司/信托类 PI，但当前只有个人 KYC，缺 KYB、主体权限与后台主体账户模块；
+  // 页面与种子保留，二期按「主体开户」立项。深链回「我的」，不落资产页。
+  entities: {
+    state: FEATURE_STATE.HIDDEN,
+    title: '多主体账户',
+    note: '',
+    appPaths: ['entities'],
+    redirectTo: 'profile',
+  },
+  // 账户与设置（2026-12-05 下线）：帮助 / 设定 / 关于已回「我的」，税务并入个人信息。
+  // 页面删除，仅留深链兜底，避免 #account-settings 落到默认路演页。
+  accountSettings: {
+    state: FEATURE_STATE.HIDDEN,
+    title: '账户与设置',
+    note: '',
+    appPaths: ['account-settings'],
+    redirectTo: 'profile',
+  },
+  // 专属服务（2026-12-05 下线）：页面只剩目录，深链落「我的」。
+  services: {
+    state: FEATURE_STATE.HIDDEN,
+    title: '专属服务',
+    note: '',
+    appPaths: ['services'],
+    redirectTo: 'profile',
+  },
+  // 待办页（2026-12-05 下线）：待办里多数是「等平台」的状态，不是用户动作；
+  // 动作类提示留在拦截点（申购 / 认购 / 认证），等待类留在财富页与咨询记录。
+  // 深链落「我的」，避免 #tasks 落到默认路演页。
+  tasks: {
+    state: FEATURE_STATE.HIDDEN,
+    title: '待办中心',
+    note: '',
+    appPaths: ['tasks'],
+    redirectTo: 'profile',
   },
   // 质押额度（2026-12-05 锁态）：形态属 SFC 第 8 类「证券保证金融资」，
   // 1/4/9 类不含。页面与数据保留，等牌照或持牌合作方确定后再开。
@@ -101,8 +140,12 @@ function hiddenFeatureBy(field, value) {
   return hit ? hit[0] : null;
 }
 
-export function hiddenFeatureForAppPath(path) {
-  return hiddenFeatureBy('appPaths', path);
+// 隐藏功能的深链落点：功能自己声明 redirectTo（多主体回「我的」），
+// 未声明时沿用「资产」（委托账户等）。返回 null 表示该路径不归隐藏功能管。
+export function hiddenRedirectForAppPath(path) {
+  const key = hiddenFeatureBy('appPaths', path);
+  if (!key) return null;
+  return FEATURES[key].redirectTo || 'asset';
 }
 
 export function hiddenFeatureForAdminMenu(menuKey) {

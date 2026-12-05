@@ -461,6 +461,7 @@
   line-height: 1;
   color: var(--hb-muted);
 }
+
 /* 高危动作行（退出登录）：标签与图标标红，行式与按压反馈不变 */
 .hb-listrow--danger .hb-listrow-label {
   color: var(--hb-danger);
@@ -1210,6 +1211,12 @@
   letter-spacing: var(--hb-tracking-code);
   color: var(--cover-ac);
 }
+
+/* 项目卡状态位：可认购（金）/ 额度已满（暗底亮橙）/ 已结束（灰白）。
+   选择器带 .hb-cover-top，压得过默认的 --cover-ac 与封面强调色。 */
+.hb-cover-top .hb-cover-status--open { color: var(--hb-gold); }
+.hb-cover-top .hb-cover-status--wait { color: var(--hb-warning-on-dark); }
+.hb-cover-top .hb-cover-status--ended { color: rgba(255, 255, 255, 0.62); }
 
 .hb-cover-name {
   margin: 0;
@@ -2066,8 +2073,9 @@
 /* 消息铃铛（2026-12-04）：2026-12-04 晚已挪回探索页头，本条规则随之删除。 */
 
 .hb-avatar {
-  width: 56px;
-  height: 56px;
+  /* 2026-12-05 标注：56 → 44，头像不再压过邮箱，也不再与返回键抢同一行的高度 */
+  width: 44px;
+  height: 44px;
   flex: none;
   display: grid;
   place-items: center;
@@ -2142,12 +2150,9 @@
   transform: translateY(-50%);
   background: var(--hb-line);
 }
-.hb-stat strong {
-  /* 19px：与标题同档，不再用 display 档抢身份区的重心（2026-12-02 反馈） */
-  font-size: var(--hb-text-3xl);
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+/* 2026-12-05 标注：数字退场，图标承接语义；图标与文字同色，不再用字号抢重心 */
+.hb-stat svg {
+  color: var(--hb-text);
 }
 .hb-stat span {
   /* 标签允许在格内折行（2026-12-02）：英文「Saved projects」比 1/4 格宽，

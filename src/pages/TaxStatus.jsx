@@ -19,7 +19,7 @@ export default function TaxStatus({ goBack }) {
   return (
     <div className="hb-app">
       <div className="hb-detailbar">
-        <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#profile')}>
+        <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#personal-info')}>
           <ArrowLeft size={20} />
         </button>
         <span className="hb-detailbar-title">{t('税务状态')}</span>

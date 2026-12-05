@@ -6,8 +6,8 @@
 //
 // 遮码纪律：这页显示完整邮箱；「我的」页仍显示打码值（截图不外泄）。
 
-import { ArrowLeft, User, Mail, Shield, BadgeCheck, Gauge } from 'lucide-react';
-import { currentUser, getRiskAssessment } from '../mock/data';
+import { ArrowLeft, User, Mail, Shield, BadgeCheck, Gauge, FileCheck } from 'lucide-react';
+import { currentUser, getRiskAssessment, getTaxProfile } from '../mock/data';
 import { kycMetaOf, piMetaOf, piStateOf, piExpiryOf } from '../lib/accountStatus';
 import { useLang } from '../i18n';
 import { HbList, HbRow } from '../ui/components';
@@ -22,6 +22,7 @@ export default function PersonalInfo({ navigate, goBack }) {
   const pi = piMetaOf(currentUser);
   const piExpiry = piExpiryOf(currentUser, piState);
   const risk = getRiskAssessment(currentUser.id);
+  const tax = getTaxProfile(currentUser.id);
 
   const stateNode = (meta) => (
     <span className="hb-listrow-state" data-tone={meta.tone !== 'muted' ? meta.tone : undefined}>
@@ -68,6 +69,15 @@ export default function PersonalInfo({ navigate, goBack }) {
       ),
       hash: '#risk-assessment',
     },
+    // 税务状态（2026-12-05）：从「账户与设置」并入本页。PI 通过后才出现——
+    // 这是开户后的税务事实，不是资格闸门；非 PI 阶段没有可展示的资料。
+    ...(piState === 'verified' ? [{
+      key: 'tax',
+      icon: FileCheck,
+      label: t('税务状态'),
+      value: tax ? t(tax.residency) : undefined,
+      hash: '#tax',
+    }] : []),
   ];
 
   return (

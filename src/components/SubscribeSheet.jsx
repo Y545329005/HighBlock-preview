@@ -130,7 +130,7 @@ export default function SubscribeSheet({ project, onClose, onSubmitted }) {
         <div className="subscription-notice">
           <ul>
             <li>{t('问卷内容不构成投资建议或合同承诺')}</li>
-            <li>{t('如有进一步需要，客户经理将线下与您联系')}</li>
+            <li>{t('如有进一步需要，客户经理将与您联系')}</li>
             <li>{t('您确认本人为香港《证券及期货条例》定义的专业投资者')}</li>
           </ul>
         </div>

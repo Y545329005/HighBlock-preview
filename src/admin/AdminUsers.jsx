@@ -484,7 +484,7 @@ export default function AdminUsers({ navigate, detailId, admin }) {
                   </div>
                 </div>
               ) : (
-                <p className="admin-form-hint">持仓由线下认购后录入；选择项目并填写份额、成本与市值，保存后在客户端投资页回显。</p>
+                <p className="admin-form-hint">持仓为存量录入（含历史线下认购）；选择项目并填写份额、成本与市值，保存后在客户端财富页回显。</p>
               )}
             </div>
             </>
