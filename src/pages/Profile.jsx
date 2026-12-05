@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Settings, Info, Copy, User, LogOut, HelpCircle, UserPlus, ArrowLeft, CalendarDays, FolderOpen, Footprints, Calculator, ListTodo } from 'lucide-react';
+import { Settings, Info, Copy, User, LogOut, HelpCircle, UserPlus, ArrowLeft, CalendarDays, FolderOpen, Footprints, Calculator, ListTodo, Sparkles } from 'lucide-react';
 import {
   currentUser,
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getCompareProjects, getInvestorNo,
@@ -140,6 +140,9 @@ export default function Profile({ navigate, goBack, setIsLoggedIn, setToast, isL
   // 待办放第一行并带角标：它是这一组里唯一「每次打开都可能用」的页面。
   const taskCount = buildTasks(t, lang).length;
   const toolItems = [
+    // 专属服务（2026-12-05）：服务动态流，聚合「待办 + 已完成」——放第一位，
+    // 是这一组里唯一回答「平台为我做了什么」的入口；待办中心仍是它的高频直达。
+    { icon: Sparkles, label: '专属服务', hash: '#services' },
     { icon: ListTodo, label: '待办中心', hash: '#tasks', badge: taskCount },
     { icon: CalendarDays, label: '日历', hash: '#calendar' },
     { icon: FolderOpen, label: '文件中心', hash: '#documents' },

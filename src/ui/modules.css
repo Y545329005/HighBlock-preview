@@ -680,3 +680,71 @@
 
 /* 持仓行整行可点（2026-12-05）：按钮语义放在 role=button 的 div 上 */
 .hb-phold[role="button"]:active { background: var(--hb-panel); }
+/* --------------------------------- 12 专属服务 -------------------------------- */
+.hb-svc-sum {
+  margin-top: var(--hb-s3);
+  padding: var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: var(--hb-panel);
+}
+.hb-svc-sum-k { font-size: var(--hb-text-xs); color: var(--hb-muted); }
+.hb-svc-sum-v {
+  margin-top: 2px;
+  font-size: var(--hb-display-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.hb-svc-sum-v em {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: var(--hb-text-sm);
+  font-weight: 400;
+  color: var(--hb-muted);
+}
+.hb-svc-sum-s { margin-top: 4px; font-size: var(--hb-text-2xs); color: var(--hb-muted); }
+.hb-svc-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--hb-r2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.hb-svc-ico.is-warn { background: rgba(234, 88, 12, 0.10); color: var(--hb-warning); }
+.hb-svc-ico.is-gold { background: var(--hb-gold-soft); color: var(--hb-gold); }
+.hb-svc-ico.is-success { background: rgba(22, 163, 74, 0.10); color: var(--hb-success); }
+.hb-svc-ico.is-ink { background: var(--hb-panel); color: var(--hb-muted); }
+.hb-svc-date {
+  flex: none;
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hb-svc-adv {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  margin-top: var(--hb-s5);
+  padding: var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: var(--hb-bg);
+}
+.hb-svc-adv-main { flex: 1; min-width: 0; }
+.hb-svc-adv-k { font-size: var(--hb-text-xs); color: var(--hb-muted); }
+.hb-svc-adv-n { margin-top: 3px; font-size: var(--hb-text-base); font-weight: 600; }
+.hb-svc-adv-go {
+  flex: none;
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 600;
+  color: var(--hb-text);
+  cursor: pointer;
+}
