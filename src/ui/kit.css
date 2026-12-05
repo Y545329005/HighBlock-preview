@@ -120,7 +120,7 @@
   min-height: 48px;
   padding: 12px 17px;
   border: 0;
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: none;
   font: inherit;
   font-size: var(--hb-text-md);
@@ -231,7 +231,7 @@
 .hb-pill {
   display: inline-block;
   padding: 4px 7px;
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: var(--hb-panel);
   color: var(--hb-text);
   font-size: var(--hb-text-xs);
@@ -1494,7 +1494,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: none;
   font: inherit;
   font-size: var(--hb-text-xs);
@@ -1797,7 +1797,7 @@
   flex: none;
   padding: 7px 12px;
   border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: none;
   font: inherit;
   font-size: var(--hb-text-base);
@@ -2329,7 +2329,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: none;
   color: var(--hb-text);
 }
@@ -2949,7 +2949,7 @@
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: var(--hb-action);
   color: var(--hb-action-text);
 }
@@ -3683,14 +3683,14 @@
   display: flex;
   gap: 2px;
   padding: 2px;
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: rgba(18, 45, 94, 0.06);
 }
 
 .hb-fundchart-switch button {
   padding: 3px 8px;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--hb-r-pill);
   background: none;
   font: inherit;
   font-size: var(--hb-text-2xs);
@@ -3815,7 +3815,7 @@
 .hb-lock-cta {
   padding: 7px 14px;
   border: 1px solid var(--hb-lock);
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: none;
   font: inherit;
   font-size: var(--hb-text-sm);
@@ -3927,7 +3927,7 @@
   height: 44px;
   padding: 0 13px;
   border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: none;
   font: inherit;
   font-size: var(--hb-text-base);
@@ -4250,7 +4250,7 @@
   min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: var(--hb-bg);
   font-size: var(--hb-text-sm);
   line-height: 1.3;
@@ -4579,7 +4579,7 @@
   min-height: 48px;
   padding: 0 12px;
   border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: var(--hb-bg);
   font: inherit;
   font-size: var(--hb-text-md);
@@ -5377,7 +5377,7 @@
   min-height: 40px;
   padding: 0 var(--hb-s2);
   border: 0;
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: var(--hb-panel);
   color: var(--hb-text);
   font: inherit;
@@ -5533,13 +5533,16 @@
    避免同一个项目在上下两处各出现一次。持仓行不整行可点——只有「档案 ›」一个出口，
    行尾挂两个动作会被读成「点行就是查这只基金」。 */
 .hb-pfolio {
-  padding: 12px 0 16px;
-  border-bottom: 1px solid var(--hb-line);
+  padding: 18px;
+  margin: var(--hb-s4) 0 var(--hb-s4);
+  border-radius: var(--hb-r3);
+  background: linear-gradient(135deg, #122d5e, #0b1f42);
+  color: #fff;
 }
 .hb-pfolio-k {
   font-size: var(--hb-text-xs);
   letter-spacing: .04em;
-  color: var(--hb-muted);
+  color: rgba(255, 255, 255, 0.68);
 }
 .hb-pfolio-v {
   margin-top: 7px;
@@ -5547,6 +5550,7 @@
   font-weight: 700;
   letter-spacing: -.03em;
   line-height: 1.15;
+  color: #fff;
   font-variant-numeric: tabular-nums;
 }
 .hb-pfolio-pnl {
@@ -5558,22 +5562,25 @@
 .hb-pfolio-pnl strong {
   font-size: var(--hb-text-base);
   font-weight: 700;
-  color: var(--hb-success);
+  color: #7ee2b8;
   font-variant-numeric: tabular-nums;
 }
 .hb-pfolio-pnl span {
   font-size: var(--hb-text-xs);
-  color: var(--hb-success);
+  color: #7ee2b8;
   font-variant-numeric: tabular-nums;
 }
+/* 深底上的涨跌另配一档：纸底绿 #16a34a 在 #0b1f42 上只有 3.0:1 */
+.hb-pfolio .hb-amount-pos { color: #7ee2b8; }
+.hb-pfolio .hb-amount-neg { color: #f2a5a5; }
 .hb-pfolio-cost {
   margin-top: 9px;
   font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
+  color: rgba(255, 255, 255, 0.6);
 }
 .hb-pfolio-cost em {
   font-style: normal;
-  color: var(--hb-text);
+  color: #fff;
   font-variant-numeric: tabular-nums;
 }
 .hb-pfolio-foot {

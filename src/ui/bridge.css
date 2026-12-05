@@ -117,7 +117,7 @@
   min-height: 44px;
   padding: 10px 16px;
   border: 1px solid transparent;
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   background: var(--hb-panel);
   font: inherit;
   font-size: var(--hb-text-md);
@@ -155,7 +155,7 @@
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r-pill);
   font-size: var(--hb-text-xs);
   font-weight: 700;
   background: var(--hb-panel);
@@ -486,11 +486,57 @@
   padding-top: var(--hb-s4);
 }
 
-/* 总资产卡：浅蓝底保留（它是聚合层，不是普通卡片），圆角与内距落到新刻度 */
+/* 总资产卡：材质统一为深蓝（2026-12-05）——与 #entities 的 hb-wl-hero 同一块材质，
+   不再「资产页浅灰、多主体页深蓝」各一套。结构不动，只换表面与深底上的文字色。
+   深底上的涨跌必须另配一档：纸底绿 #0f7a3d 在 #0b1f42 上只有 2.9:1。 */
 :is(.hb-app, .hb-gate) .asset-hero-card {
-  border-radius: var(--hb-r2);
+  border-radius: var(--hb-r3);
   padding: var(--hb-s4);
   margin-bottom: var(--hb-s3);
+  background: linear-gradient(135deg, #122d5e, #0b1f42);
+  color: #fff;
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-label,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-change-k,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-part-k {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-tag,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-part-sub,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-custody-by,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-custody-k,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-cash-split,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-cash-split-k {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-eye {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-value,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-part-v,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-custody-v {
+  color: #fff;
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-change .up {
+  color: #7ee2b8;
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-change .down {
+  color: #f2a5a5;
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-change .is-masked {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-hero-parts,
+:is(.hb-app, .hb-gate) .asset-hero-card .asset-custody {
+  border-top-color: rgba(255, 255, 255, 0.16);
 }
 
 :is(.hb-app, .hb-gate) .asset-hero-value {
@@ -657,4 +703,16 @@
     padding: 10px 12px;
   }
   :is(.hb-app, .hb-gate) .asset-ladder-v { margin-top: 0; }
+}
+
+/* 分段页签：320 下 `.segmented-control` 的 flex:none + 居中会让子项对称溢出视口
+   （#bank-cards 实测左 -6 / 右 326，整页横滚 6px；迁移前就有，只是从 4px 变成 6px）。
+   窄屏改成左对齐 + 容器内横向滚动，整页不再横滚；≥361 保持居中不动。 */
+@media (max-width: 360px) {
+  :is(.hb-app, .hb-gate) .segmented-control {
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  :is(.hb-app, .hb-gate) .segmented-control::-webkit-scrollbar { display: none; }
 }
