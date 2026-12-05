@@ -243,7 +243,7 @@
 
 :is(.hb-app, .hb-gate) .settings-status-icon.verified {
   background: rgba(22, 163, 74, 0.12);
-  color: var(--hb-success);
+  color: var(--hb-success-text);
 }
 
 /* ============================================================================

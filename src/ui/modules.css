@@ -95,7 +95,7 @@
 }
 .hb-smap-n i {
   font-style: normal;
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   font-weight: 400;
   opacity: 0.55;
   margin-left: 2px;
@@ -107,7 +107,7 @@
   gap: var(--hb-s2);
   flex-wrap: wrap;
   margin-top: var(--hb-s3);
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   color: var(--hb-muted);
 }
 .hb-smap-legend b {
@@ -273,7 +273,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--hb-s3);
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   color: var(--hb-muted);
   margin-top: var(--hb-s2);
 }
@@ -303,7 +303,7 @@
 }
 .hb-docs-chip.is-on { background: var(--hb-text); border-color: var(--hb-text); color: #fff; }
 .hb-docs-group {
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   letter-spacing: 0.1em;
   font-weight: 700;
   color: var(--hb-muted);
@@ -368,7 +368,7 @@
 .hb-adv-lic {
   display: inline-block;
   margin-top: 5px;
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   color: var(--hb-lock);
   background: var(--hb-gold-soft);
   border: 1px solid var(--hb-gold-line);
@@ -552,7 +552,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   color: var(--hb-muted);
 }
 .hb-ins-tag {
@@ -582,7 +582,7 @@
   display: flex;
   justify-content: space-between;
   gap: var(--hb-s3);
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   color: var(--hb-muted);
 }
 .hb-ins-lede {
@@ -605,7 +605,7 @@
   border-top: 1px solid var(--hb-line);
   margin-top: var(--hb-s5);
   padding-top: var(--hb-s3);
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   color: var(--hb-muted);
 }
 .hb-ins-src b { display: block; color: var(--hb-text); margin-bottom: 4px; }
@@ -643,7 +643,7 @@
 }
 .hb-tl-date {
   flex: 0 0 44px;
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   color: var(--hb-muted);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -713,13 +713,13 @@
   justify-content: center;
   flex: none;
 }
-.hb-svc-ico.is-warn { background: rgba(234, 88, 12, 0.10); color: var(--hb-warning); }
+.hb-svc-ico.is-warn { background: rgba(234, 88, 12, 0.10); color: var(--hb-warning-text); }
 .hb-svc-ico.is-gold { background: var(--hb-gold-soft); color: var(--hb-gold); }
-.hb-svc-ico.is-success { background: rgba(22, 163, 74, 0.10); color: var(--hb-success); }
+.hb-svc-ico.is-success { background: rgba(22, 163, 74, 0.10); color: var(--hb-success-text); }
 .hb-svc-ico.is-ink { background: var(--hb-panel); color: var(--hb-muted); }
 .hb-svc-date {
   flex: none;
-  font-size: var(--hb-text-2xs);
+  font-size: var(--hb-text-sm);
   color: var(--hb-muted);
   font-variant-numeric: tabular-nums;
 }

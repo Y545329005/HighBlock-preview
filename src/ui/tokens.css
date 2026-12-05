@@ -22,7 +22,9 @@
   --hb-bg: #ffffff;
   --hb-outer: #e7ebf1;
   --hb-text: #122d5e;
-  --hb-muted: #687a99;
+  /* 2026-12-05：次级文字由 #687a99（白底 4.35、panel 3.84）压到 #56677f
+     ——全站约 44% 的文本节点用它，必须同时在白底 / panel / outer 三种底上 ≥4.5。 */
+  --hb-muted: #56677f;
   --hb-line: #d6dee8;
   --hb-panel: #eef1f5;
 
@@ -40,12 +42,20 @@
   --hb-warning: #ea580c;
   --hb-danger: #dc2626;
   --hb-info: #2563eb;
+  /* 文字档：填充色永远不直接当文字色。
+     #16a34a 白底 3.30、#ea580c 3.56、#c4a465 2.37，都过不了 4.5，
+     深底另有 #7ee2b8 / #f2a5a5（见 hero 覆盖）。 */
+  --hb-success-text: #0f7a3d;
+  --hb-warning-text: #b23c08;
+  --hb-gold-text: #7a5f2c;
 
   /* ---- 字号：9 档正文 + 3 档 display ----
      稿件实测值（37/33/29/19/17/16/15/14/13/12/11/10）收敛到 9+3 档，
      唯一舍弃的是 10px（并入 11px 极小辅助档）。 */
-  --hb-text-2xs: 10px;
-  --hb-text-xs: 11px;
+  --hb-text-2xs: 11px;
+  /* 2026-12-05：中文字号下限 12px —— xs 由 11 提到 12，与 sm 同档。
+     11px 只剩拉丁微标（2xs）在用；中文仍出现 <12 即视为缺陷。 */
+  --hb-text-xs: 12px;
   --hb-text-sm: 12px;
   --hb-text-base: 13px;
   --hb-text-md: 14px;

@@ -440,7 +440,7 @@
   font-weight: 600;
 }
 .hb-listrow-state[data-tone='warn'] {
-  color: var(--hb-warning);
+  color: var(--hb-warning-text);
   font-weight: 600;
 }
 .hb-listrow-state[data-tone='ok'] {
@@ -2646,7 +2646,7 @@
 }
 
 .hb-ctastatus-head svg {
-  color: var(--hb-success);
+  color: var(--hb-success-text);
 }
 
 .hb-ctastatus-meta {
@@ -3005,7 +3005,7 @@
 }
 
 .hb-amount-pos {
-  color: var(--hb-success);
+  color: var(--hb-success-text);
   white-space: nowrap;
 }
 
@@ -3399,7 +3399,7 @@
   /* 顶行收到 8px（附件同款收法）：130px 宽的卡放不下「已結束 + 賽道示意」 */
   .hb-wall .hb-cover-top {
     gap: 5px;
-    font-size: 8px;
+    font-size: 10px;
     letter-spacing: 0.04em;
   }
 
@@ -3419,7 +3419,7 @@
    封面上已有品牌字标与大标题，这行字不提供信息，还把底行的「賽道示意」挤到第二行。 */
 .hb-wall .hb-cover-top {
   gap: 7px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: #fff;
   white-space: nowrap;
@@ -3458,7 +3458,7 @@
   justify-content: space-between;
   gap: 2px 8px;
   margin: 0;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: rgba(255, 255, 255, 0.92);
@@ -3466,12 +3466,12 @@
 
 .hb-wall .hb-wallcard--wide .hb-cover-top,
 .hb-wall .hb-wallcard--wide .hb-cover-foot {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .hb-cover-note {
   flex: none;
-  font-size: 0.9em;
+  font-size: 1em;
   font-weight: 600;
   letter-spacing: 0;
   color: #e2c98f;
@@ -3557,7 +3557,7 @@
 .hb-wallcard-meta {
   display: block;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--hb-text-sm);
   line-height: 1.4;
   color: var(--hb-muted);
 }
@@ -4673,11 +4673,11 @@
 
 /* 通过态提示（eKYC 核验通过等）：与 .hb-note 同构，绿线替代金线 */
 .hb-note--ok {
-  border-left-color: var(--hb-success);
+  border-left-color: var(--hb-success-text);
 }
 
 .hb-note--ok svg {
-  color: var(--hb-success);
+  color: var(--hb-success-text);
   stroke: var(--hb-success);
 }
 
@@ -4756,7 +4756,7 @@
 
 .hb-result-icon.is-ok {
   background: rgba(22, 163, 74, 0.1);
-  color: var(--hb-success);
+  color: var(--hb-success-text);
 }
 
 .hb-result-icon.is-warn {
@@ -5493,7 +5493,7 @@
 
 .hb-cw-asset-states .is-warn,
 .hb-cw-asset-states .is-warn b {
-  color: var(--hb-warning);
+  color: var(--hb-warning-text);
 }
 
 .hb-cw-asset-states .is-info,
@@ -5643,7 +5643,7 @@
   margin-left: auto;
   font-size: var(--hb-text-sm);
   font-weight: 700;
-  color: var(--hb-success);
+  color: var(--hb-success-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -6023,7 +6023,7 @@
   color: var(--hb-muted);
 }
 .hb-cf-row { gap: 8px; }
-.hb-cf-in { color: var(--hb-success); }
+.hb-cf-in { color: var(--hb-success-text); }
 .hb-cf-out { color: var(--hb-danger); }
 .hb-cf-neutral {
   font-size: var(--hb-text-sm);
