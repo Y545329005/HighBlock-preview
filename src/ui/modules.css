@@ -220,6 +220,7 @@
 }
 .hb-cal-head b { font-size: var(--hb-text-lg); }
 .hb-cal-nav {
+  position: relative;
   appearance: none;
   border: 1px solid var(--hb-line);
   background: var(--hb-bg);
@@ -231,6 +232,14 @@
   line-height: 1;
 }
 .hb-cal-nav:active { background: var(--hb-panel); }
+
+/* 30px 的翻页键外扩到 44 命中区（视觉不变） */
+.hb-cal-nav::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 999px;
+}
 .hb-cal {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -291,6 +300,7 @@
 }
 .hb-docs-filter::-webkit-scrollbar { display: none; }
 .hb-docs-chip {
+  position: relative;
   appearance: none;
   border: 1px solid var(--hb-line);
   background: var(--hb-bg);
@@ -300,6 +310,16 @@
   padding: 4px 10px;
   border-radius: 999px;
   white-space: nowrap;
+}
+/* 模块页的次级筛选筹码只有 28px：上下各外扩 8px 到 44，视觉不动。
+   上下各有 18 / 14px 的块间距，外扩后不会压到别的可点元素。 */
+.hb-docs-chip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8px;
+  bottom: -8px;
 }
 .hb-docs-chip.is-on { background: var(--hb-text); border-color: var(--hb-text); color: #fff; }
 .hb-docs-group {

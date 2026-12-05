@@ -1542,6 +1542,13 @@
   opacity: 0.8;
 }
 
+.hb-headbtn::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+}
+
 .hb-headbtn.hb-disc-me::after {
   content: "";
   position: absolute;
@@ -1794,6 +1801,7 @@
 }
 
 .hb-chip {
+  position: relative;
   flex: none;
   padding: 7px 12px;
   border: 1px solid var(--hb-line);
@@ -1803,6 +1811,17 @@
   font-size: var(--hb-text-base);
   color: var(--hb-muted);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* 触控区 44px（2026-12-05）：筹码视觉 35.5px，上下各外扩 4px ≠ 改布局。
+   实测与上方搜索框仍剩 1.75px 间隙，不会抢搜索框的点击。 */
+.hb-chip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4px;
+  bottom: -4px;
 }
 
 .hb-chip.is-on {
@@ -2169,6 +2188,7 @@
 }
 /* 30px 点击区的圆形图标钮：视觉贴住文字（右负边距），按压反馈与 .hb-pill--tap 同手感 */
 .hb-copyicon {
+  position: relative;
   display: grid;
   place-items: center;
   width: 30px;
@@ -2180,6 +2200,13 @@
   color: var(--hb-muted);
   -webkit-tap-highlight-color: transparent;
 }
+.hb-copyicon::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 999px;
+}
+
 .hb-copyicon:active {
   opacity: 0.65;
 }
@@ -3571,6 +3598,7 @@
 
 /* 星标：32px 点击区，负外边距吃掉高度（卡片高度只由封面 + 两行字决定） */
 .hb-save {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -3582,6 +3610,13 @@
   background: none;
   color: var(--hb-muted);
   -webkit-tap-highlight-color: transparent;
+}
+
+.hb-save::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
 }
 
 .hb-save.is-on {
