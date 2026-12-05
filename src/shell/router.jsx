@@ -63,6 +63,7 @@ const Tasks = lazy(() => import('../pages/Tasks'));
 const ServiceHub = lazy(() => import('../pages/ServiceHub'));
 const DistributionNotice = lazy(() => import('../pages/DistributionNotice'));
 const Briefing = lazy(() => import('../pages/Briefing'));
+const Planning = lazy(() => import('../pages/Planning'));
 // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历已并入 #calendar
 const WealthOverview = lazy(() => import('../pages/WealthOverview'));
 const Pledge = lazy(() => import('../pages/Pledge'));
@@ -371,6 +372,8 @@ function renderAppPageInner(path, param, ctx) {
       return <DistributionNotice key={param} id={param} goBack={goBack} />;
     case 'briefing':
       return <Briefing navigate={navigate} goBack={goBack} />;
+    case 'planning':
+      return <Planning navigate={navigate} goBack={goBack} />;
     // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历并入 #calendar/cash
     case 'wealth-overview':
       return <WealthOverview goBack={goBack} />;

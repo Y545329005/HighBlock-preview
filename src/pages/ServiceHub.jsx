@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  ArrowLeft, Coins, LineChart, Briefcase, FileText, CalendarDays, CircleAlert,
+  ArrowLeft, Coins, LineChart, Briefcase, FileText, CalendarDays, CircleAlert, Calculator,
 } from 'lucide-react';
 import { buildServiceFeed } from '../lib/serviceFeed';
 import { getManagerForUser, currentUser } from '../mock/data';
@@ -95,6 +95,18 @@ export default function ServiceHub({ navigate, goBack }) {
             {feed.done.length === 0 ? (
               <p className="hb-meta-line">{t('暂无服务记录。')}</p>
             ) : feed.done.map(renderRow)}
+          </div>
+
+          <div className="hb-sec">
+            <div className="hb-sec-h">{t('工具')}</div>
+            <button type="button" className="hb-task" onClick={() => navigate('#planning')}>
+              <span className="hb-svc-ico is-ink" aria-hidden="true"><Calculator size={15} /></span>
+              <span className="hb-task-main">
+                <b>{t('财富规划')}</b>
+                <span>{t('目标缺口与压力测试')}</span>
+              </span>
+              <span className="hb-task-go" aria-hidden="true">›</span>
+            </button>
           </div>
 
           <div className="hb-svc-adv">
