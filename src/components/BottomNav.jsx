@@ -10,7 +10,7 @@ import { getDiscoverSegment, isDiscoverPath } from '../shell/discover';
 // 「我的」仍不占格：入口在探索页头左上角头像（DiscoverHeader），底层路由仍是二级页。
 const TABS = [
   { key: 'discover', label: '探索', icon: Compass },
-  { key: 'invest', label: '投资', icon: TrendingUp },
+  { key: 'invest', label: '项目', icon: TrendingUp },
   { key: 'asset', label: '资产', icon: Wallet },
 ];
 

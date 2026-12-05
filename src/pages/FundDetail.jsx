@@ -131,7 +131,7 @@ export default function FundDetail({ id, navigate, goBack }) {
         </div>
         <div className="card reports-note">
           <p className="text-muted text-sm">{t('该产品暂未开放，或已下架。如需了解详情请联系客户经理。')}</p>
-          <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds')}>{t('查看其他产品')}</button>
+          <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds/products')}>{t('查看其他产品')}</button>
         </div>
       </div>
     );
@@ -157,7 +157,7 @@ export default function FundDetail({ id, navigate, goBack }) {
       <div className="card p-fund-detail-card">
         {/* 分隔符交给 CSS ::before：英文标签会换行，DOM 里的「·」会变成行尾孤立符号 */}
         <div className="p-fund-detail-tags">
-          <span className={`p-fund-detail-source ${fund.source}`}>{t(isSelf ? '自营' : '代售')}</span>
+          <span className={`p-fund-detail-source ${fund.source}`}>{t(isSelf ? '自营' : '代销')}</span>
           <span>{t(fund.type)}</span>
           <span className={fund.riskLevel === RISK_HIGH ? 'p-fund-detail-risk is-high' : 'p-fund-detail-risk'}>
             {t(fund.riskLevel)}
@@ -426,7 +426,7 @@ export default function FundDetail({ id, navigate, goBack }) {
           <button className="btn btn-outline" disabled>{t('锁定期内不可赎回')}</button>
         )}
         {canSubscribe && canRedeem && (
-          <button className="btn btn-outline" onClick={() => navigate(`#fund-redeem/${holding.id}`)}>
+          <button className="btn btn-outline" onClick={() => navigate(`#fund-redeem/${holding.id}/funds`)}>
             {t('赎回')}
           </button>
         )}
@@ -436,7 +436,7 @@ export default function FundDetail({ id, navigate, goBack }) {
           </button>
         )}
         {!canSubscribe && canRedeem && (
-          <button className="btn btn-primary" onClick={() => navigate(`#fund-redeem/${holding.id}`)}>
+          <button className="btn btn-primary" onClick={() => navigate(`#fund-redeem/${holding.id}/funds`)}>
             {t('赎回')}
           </button>
         )}

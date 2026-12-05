@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { ArrowLeft, Bitcoin, ClipboardList, ChevronRight, CreditCard, Download, Eye, EyeOff, FileText, History, Landmark, Upload } from 'lucide-react';
-import { keyed } from '../lib';
+import { ArrowLeft, Bitcoin, ChevronRight, CreditCard, Download, Eye, EyeOff, FileText, History, Landmark, Upload } from 'lucide-react';
 import {
-  getFundPortfolio, myFundOrders, formatExactAmount, formatShares, CURRENCY_META, cryptoModuleEnabled,
+  getFundPortfolio, myFundOrders, formatExactAmount, cryptoModuleEnabled,
   getMandateSummaryForUser, getMandateWithdrawFrozen, cryptoPortfolioOf, hasAgreedDigitalAssets,
-  convertToHKD, getProjectFundsInFlight, getProjectPortfolio,
+  convertToHKD, getProjectFundsInFlight, getProjectPortfolio, getMyExitProgress,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
@@ -70,11 +69,13 @@ import '../ui/modules.css';
 //   ㉕ 只换皮、不重排：根节点套 .hb-app + 引 tokens/kit/bridge，asset-* 定制块的表面
 //      （阴影/圆角/浅底）在 bridge.css 末尾补规则；恒等式、金刚区排序、持仓行结构一律不动。
 //   ㉖ 页头标题放大到 display 档——它是与探索 / 投资同级的一级页，17px 会读成子页。
-
-const money = (currency, value) => {
-  const symbol = CURRENCY_META[String(currency || '').toUpperCase()]?.symbol || '';
-  return `${symbol} ${formatExactAmount(value)}`;
-};
+//
+// 2026-12-05（基金域拆出，当前）：
+//   ㉗ 资产页只做跨域投影：hero 一个总数 + 现金/基金/项目（+委托/数字资产）构成行 + 资金动作；
+//      构成行是恒等式，不是明细，每行是对应域的唯一入口。
+//   ㉘ 基金持仓明细、基金交易、基金产品链全部归 #funds；基金交易格删除，
+//      待确认计数移到基金行副行。资产页不再有基金持仓卡 / 基金产品链接。
+//   ㉙ 历史「hero 分解格」「基金持仓卡」已撤除；下方 ㉒/㉔ 等旧注释只作沿革记录。
 
 export default function AssetOverview({ navigate, goBack, embed = false }) {
   const { t, lang } = useLang();
@@ -112,35 +113,48 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   // 不能沿用 p.pnlPct（那只是未实现/成本，会出现金额与括号百分比对不上）。
   const heroPct = costHKD > 0 ? (pnlHKD / costHKD) * 100 : 0;
 
-  // 分解行 = 总资产的恒等式（㉒ 顺序定版：可用现金 → 持仓市值 → 委托资产 → 冻结中，
-  // 两个条件项靠尾，前两位全员恒定）。委托资产只在「已授权可见」时占一行：
-  // 未授权客户看到的分解行与今天完全一致（两行），不出现「有入口没金额」的空行。
+  // 构成行 = 全局投影（2026-12-05）：资产页只给一个总数 + 分域构成，
+  // 不展开每只基金/每个项目的明细。每一行都是对应域的唯一入口。
+  // 现金行含冻结与认购在途；总额 = 现金 + 基金 + 项目（+ 委托/数字资产）。
   // 认购在途（2026-12-05）：项目认购签约即占用可用余额，确权才扣款。
-  // 资产页必须与认购页的「可用余额」同口径，否则同一笔钱在两张页面是两个数；
-  // 做法是把它从「可用现金」挪到「认购在途」，总额不变（守恒）。
+  // 资产页必须与认购页的「可用余额」同口径，否则同一笔钱在两张页面是两个数。
   const projectInFlight = getProjectFundsInFlight();
   const inFlightHKD = ['HKD', 'USD', 'CNY']
     .reduce((s, c) => s + convertToHKD(projectInFlight[c] || 0, c), 0);
-  const parts = [
-    { key: '可用现金', value: Math.max(0, p.availableHKD - inFlightHKD) },
-    { key: '基金持仓', value: p.marketValueHKD },
-    // 项目持仓（2026-12-05）：平台资产 = 现金 + 基金 + 项目；不加这一行，
-    // hero 总额会比全景财富少 10.1M，用户对不上账。
-    { key: '项目持仓', value: projectPf.value },
-    // 委托提取标注（2026-11-16）：在途提取仍计入委托资产（恒等式①），只标注不减值
+  const cashAvailableHKD = Math.max(0, p.availableHKD - inFlightHKD);
+  const exitCount = getMyExitProgress().filter(e => e.status !== 'completed').length;
+  const fundSub = [
+    holdingCount > 0 ? `${holdingCount} ${t('只')}` : t('暂无持仓'),
+    pendingCount > 0 ? `${pendingCount} ${t('笔待确认')}` : '',
+  ].filter(Boolean).join(' · ');
+  const projectSub = [
+    projectPf.rows.length > 0 ? `${projectPf.rows.length} ${t('笔')}` : t('暂无持仓'),
+    exitCount > 0 ? `${exitCount} ${t('笔退出中')}` : '',
+  ].filter(Boolean).join(' · ');
+  const assetRows = [
+    {
+      key: '现金与冻结',
+      sub: `${t('可用')} ${hidden ? mask : formatExactAmount(cashAvailableHKD)} · ${t('冻结')} ${hidden ? mask : formatExactAmount(p.frozenHKD)}${inFlightHKD > 0 ? ` · ${t('认购在途')} ${hidden ? mask : formatExactAmount(inFlightHKD)}` : ''}`,
+      value: p.cashHKD,
+      to: '#transactions',
+    },
+    { key: '基金', sub: fundSub, value: p.marketValueHKD, to: '#funds' },
+    { key: '项目持仓', sub: projectSub, value: projectPf.value, to: '#invest' },
     ...(mandateActive ? [{
       key: '委托资产',
-      value: mandate.portfolio.totalHKD,
       sub: mandate.account && mandate.portfolio.cash.some(c => getMandateWithdrawFrozen(mandate.account.id, c.currency) > 0)
         ? t('含提取处理中')
         : '',
+      value: mandate.portfolio.totalHKD,
+      to: `#mandate-detail/${mandate.account.id}`,
     }] : []),
-    // 数字资产（2026-12-04）：并入总资产，但不进四项分解的等分格——
-    // 保管人是拉丁长名，塞进 2 列网格会在 320 窄屏折三行。
-    // 单独一条全宽行，金额 + 保管人各占一行。
-    ...(inFlightHKD > 0 ? [{ key: '认购在途', value: inFlightHKD }] : []),
-    { key: '冻结中', value: p.frozenHKD },
-  ].filter(part => part.key !== '冻结中' || part.value > 0);
+    ...(crypto ? [{
+      key: '数字资产',
+      sub: t('由 {entity} 保管').replace('{entity}', providerName(lang)),
+      value: crypto.totalHKD,
+      to: '#crypto',
+    }] : []),
+  ];
 
   return (
     <div className="page asset-overview-page hb-app">
@@ -197,45 +211,37 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
             </span>
           )}
         </div>
-        {/* 分解行 = 总资产的恒等式（可用现金 + 持仓市值 + 冻结），同样标签在上、数值在下 */}
-        <div className="asset-hero-parts">
-          {parts.map(part => (
-            <div key={part.key} className="asset-hero-part">
-              <span className="asset-hero-part-k">{t(part.key)}</span>
-              <strong className="asset-hero-part-v">{hidden ? mask : formatExactAmount(part.value)}</strong>
-              {part.sub && !hidden && <span className="asset-hero-part-sub">{part.sub}</span>}
-            </div>
-          ))}
-        </div>
-        {/* 托管资产单列一行（2026-12-04）：数字资产在总资产里，但由独立主体保管。
-            金额与保管人分两行，避免长主体名挤进四等分格。 */}
-        {crypto ? (
-          <div className="asset-custody">
-            <div className="asset-custody-main">
-              <span className="asset-custody-k">{t('数字资产')}</span>
-              <strong className="asset-custody-v">{hidden ? mask : formatExactAmount(crypto.totalHKD)}</strong>
-            </div>
-            <span className="asset-custody-by">
-              {t('由 {entity} 保管').replace('{entity}', providerName(lang))}
-            </span>
-          </div>
-        ) : null}
-        {cashSplit.length > 1 && (
-          <p className="asset-cash-split">
-            <span className="asset-cash-split-k">{t('现金构成')}</span>
-            {cashSplit.map(c => (
-              <span key={c.currency}>{c.symbol} {hidden ? mask : formatExactAmount(c.available)}</span>
-            ))}
-          </p>
-        )}
       </div>
+
+      {/* 构成行（2026-12-05）：一个总数 + 三/五行分域构成，每行都是对应域的唯一入口。
+          不列单只基金、不列单个项目；点行进去看明细。 */}
+      <div className="asset-compo">
+        {assetRows.map((row) => (
+          <button type="button" className="asset-compo-row" key={row.key} onClick={() => navigate(row.to)}>
+            <span className="asset-compo-main">
+              <span className="asset-compo-k">{t(row.key)}</span>
+              {row.sub ? <span className="asset-compo-sub">{row.sub}</span> : null}
+            </span>
+            <span className="asset-compo-v">{hidden ? mask : formatExactAmount(row.value)}</span>
+            <span className="asset-compo-go" aria-hidden="true">›</span>
+          </button>
+        ))}
+      </div>
+      {cashSplit.length > 1 && (
+        <p className="asset-cash-split">
+          <span className="asset-cash-split-k">{t('现金构成')}</span>
+          {cashSplit.map(c => (
+            <span key={c.currency}>{c.symbol} {hidden ? mask : formatExactAmount(c.available)}</span>
+          ))}
+        </p>
+      )}
 
       {/* 流动性阶梯（2026-12-05）：从下线的「全景财富」搬来的一行。
           客户关心的是「多久能拿到钱」，不需要一个页面。
           口径：立即可用 = 可用现金；30 天内 = 冻结 + 基金市值；锁定期内 = 项目持仓。 */}
       <div className="asset-ladder">
         {[
-          { k: '立即可用', v: Math.max(0, p.availableHKD - inFlightHKD) },
+          { k: '立即可用', v: cashAvailableHKD },
           { k: '30 天内', v: p.frozenHKD + p.marketValueHKD },
           { k: '锁定期内', v: projectPf.value },
         ].map((x) => (
@@ -267,13 +273,6 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
           <span className="asset-action-icon"><CreditCard size={18} /></span>
           <span>{t('银行卡')}</span>
         </button>
-        <button className="asset-action" onClick={() => navigate('#fund-orders')}>
-          <span className="asset-action-icon">
-            <ClipboardList size={18} />
-            {pendingCount > 0 && <i className="asset-action-dot" aria-hidden="true">{pendingCount}</i>}
-          </span>
-          <span>{t('基金交易')}</span>
-        </button>
         {/* 委托账户格（2026-11-16 v3 ㉑）：委托在资产页的唯一入口，仅授权客户渲染；
             内容归专属页，格子只承载「你有两本账」这一个事实 */}
         {mandateActive && (
@@ -302,13 +301,6 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
           <span>{t('结单')}</span>
         </button>
       </div>
-
-      {/* 项目持仓（2026-12-05）：已并入 hero 的「平台资产」，这里给一个明细落点——
-          金额在分解行里出现一次，动作在旁边，不重复讲第二遍。 */}
-      <button type="button" className="asset-service-row" onClick={() => navigate('#invest')}>
-        <span>{t('项目持仓')}</span>
-        <span className="asset-service-note">{formatExactAmount(projectPf.value)} ›</span>
-      </button>
 
       {/* 资产域（2026-12-05）：日历 / 质押。全景财富已下线（features.wealth），
           外部自报资产与平台资产重复，流动性阶梯改在 hero 下一行。 */}
@@ -343,70 +335,6 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
         <ChevronRight size={16} className="hb-entry-go" aria-hidden="true" />
       </button>
 
-      {/* 明细卡（2026-11-16 v3 ㉔）：恢复全员简单态——card-header 常驻，
-          单一「基金持仓」列表；委托内容归 #mandate-detail 专属页。 */}
-      <div className="card">
-        <div className="card-header">
-          <h2 className="card-title no-margin">{t('基金持仓')}</h2>
-          {/* 2026-12-05：基金撤出底栏后，产品列表的唯一入口在这里 */}
-          <button type="button" className="btn-link" onClick={() => navigate('#funds')}>
-            {t('基金产品')} ›
-          </button>
-        </div>
-        {holdingCount === 0 && (
-          <div className="empty-state">
-            <p className="text-muted">{t('暂无持仓')}</p>
-            <p className="text-muted text-sm">{t('完成一笔申购并经财务确认后，份额会显示在这里')}</p>
-          </div>
-        )}
-        {holdingCount > 0 && (
-          <>
-            {/* 表头提到卡片顶部（2026-11-02 用户定版）：标签只出现一次，行内只放数值，
-                每只基金不再重复「持仓金额 / 累计收益」；左列名称+份额，右列金额+收益（收益率）。 */}
-            <div className="asset-hold-colhead">
-              <span>{t('名称 / 份额')}</span>
-              <span>{t('金额 / 收益')}</span>
-            </div>
-            <div className="asset-hold-list">
-              {p.rows.map(h => {
-                // 行内收益与金额、百分比同币种（2026-11-03）：此前折 HKD 后不带符号，
-                // 美元持仓会出现「$1,000 金额 + 假设是港币的收益」——同一行两种币种。
-                const totalPnl = h.pnl;
-                // 括号里的百分比与金额同口径：累计收益（含已实现）/ 成本
-                const pct = h.costAmount > 0 ? (h.pnl / h.costAmount) * 100 : 0;
-                return (
-                  /* 整行进基金详情：资产页不再放「赎回」按钮（标注反馈 2026-10-28），
-                     处置操作只在详情的固定底栏里，一处口径。 */
-                  <div
-                    key={h.id}
-                    className="asset-hold-row"
-                    {...keyed(() => navigate(`#fund/${h.fundId}`))}
-                    onClick={() => navigate(`#fund/${h.fundId}`)}
-                    aria-label={`${t(h.fundName)} · ${t('查看详情')}`}
-                  >
-                    <span className="asset-hold-left">
-                      <span className="asset-hold-name">{t(h.fundName)}</span>
-                      <span className="asset-hold-shares">{formatShares(h.shares)} {t('份')}</span>
-                    </span>
-                    <span className="asset-hold-right">
-                      <strong className="asset-hold-amount">{money(h.currency, h.marketValue)}</strong>
-                      <span className={`asset-hold-pnl ${totalPnl >= 0 ? 'up' : 'down'}`}>
-                        <b>
-                          {totalPnl >= 0 ? '+' : '-'}{formatExactAmount(Math.abs(totalPnl))}
-                        </b>
-                        <em className="asset-hold-pct">
-                          {lang === 'en' ? '(' : '（'}{pct >= 0 ? '+' : ''}{pct.toFixed(2)}%{lang === 'en' ? ')' : '）'}
-                        </em>
-                      </span>
-                    </span>
-                    <ChevronRight size={16} aria-hidden="true" />
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </div>
     </div>
   );
 }

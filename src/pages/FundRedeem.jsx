@@ -50,21 +50,25 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
 
   const onShares = (e) => { applyNumberInput(e, setShares); setError(''); };
 
-  const back = () => goBack(from === 'asset' ? '#asset' : (fund ? `#fund/${fund.id}` : '#asset'));
+  const back = () => goBack(
+    from === 'asset' ? '#asset'
+      : from === 'funds' ? '#funds'
+        : (fund ? `#fund/${fund.id}` : '#asset'),
+  );
 
   if (!holding || !fund) {
     return (
       <div className="page p-fund-trade">
         <div className="subpage-sticky">
           <div className="page-header">
-            <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#asset')}><ArrowLeft size={20} /></button>
+            <button className="back-btn" aria-label={t('返回')} onClick={() => goBack(from === 'asset' ? '#asset' : '#funds')}><ArrowLeft size={20} /></button>
             <h1>{t('赎回申请')}</h1>
           </div>
         </div>
         <div className="card p-fund-trade-card">
           <div className="empty-state">
             <p className="text-muted">{t('暂无可赎回的持仓')}</p>
-            <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds')}>{t('去看看基金')}</button>
+            <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds/products')}>{t('去看看基金')}</button>
           </div>
         </div>
       </div>

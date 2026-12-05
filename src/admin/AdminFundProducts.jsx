@@ -34,7 +34,7 @@ import { useDrawerFocus } from './useDrawerFocus';
 // 三层频率差一个数量级——追加净值（每周）> 改条款（偶尔、高危）> 新建/上架（一次性）。
 // 所以编辑态抽屉拆成四段（资料 / 条款 / 净值 / 文件与机构），把最高频的「净值」从
 // 2000px 表单墙的第四屏提到一次点击；状态流转（发布/下架/删除）常驻抽屉顶部，任何分段下都够得着。
-const SOURCE_LABEL = { self: '自营（HighBlock 管理）', external: '代售（第三方管理）' };
+const SOURCE_LABEL = { self: '自营（HighBlock 管理）', external: '代销（第三方管理）' };
 const OPEN_FREQ_LABEL = {
   'quarterly-start': '每季度首个营业日',
   'quarterly-end': '每季度最后营业日',
@@ -441,7 +441,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
         <input className="form-input" value={form.manager} onChange={e => set('manager', e.target.value)} />
       </div>
       <div className="form-group">
-        <label>管理人披露（代售产品须写明分销关系）</label>
+        <label>管理人披露（代销产品须写明分销关系）</label>
         <textarea className="form-input" rows={2} value={form.managerNote} onChange={e => set('managerNote', e.target.value)} />
       </div>
     </div>
@@ -717,7 +717,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
               <span className="fund-product-name-line">
                 <strong>{fund.name}</strong>
                 <span className={`status-badge ${fund.source === 'self' ? 'fund-source-self' : 'fund-source-external'}`}>
-                  {fund.source === 'self' ? '自营' : '代售'}
+                  {fund.source === 'self' ? '自营' : '代销'}
                 </span>
                 {/* 在售是默认态，不占徽标位；草稿/已下架必须一眼看出来（它们不在投资人侧） */}
                 {fund.status !== 'open' && (
@@ -847,7 +847,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
                         value={form.startNavDate} onChange={e => set('startNavDate', e.target.value)} aria-label="净值日期" />
                     </div>
                     <div className="admin-form-hint">
-                      自营产品成立日净值通常为 1.000；代售产品的净值在管理人手上，可以留空先建草稿。
+                      自营产品成立日净值通常为 1.000；代销产品的净值在管理人手上，可以留空先建草稿。
                       没有净值的产品不能发布——申购份额按净值计算，空序列会被当成 1.000 成交。
                     </div>
                   </div>

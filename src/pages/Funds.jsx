@@ -1,110 +1,278 @@
-import { ChevronRight, ArrowLeft } from 'lucide-react';
-import { funds, getPiStatusForUser, PI_STATUS, currentUser, getHoldings, fundMonthsLabel } from '../mock/data';
+import { useState } from 'react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
+import {
+  funds, getPiStatusForUser, PI_STATUS, currentUser,
+  getFundPortfolio, myFundOrders, myFundStatements,
+  fundMonthsLabel, formatExactAmount, formatShares, convertToHKD,
+  FUND_ORDER_STATUS,
+} from '../mock/data';
 import { useLang } from '../i18n';
+import {
+  HbButton, HbEmpty, HbList, HbNote, HbPill, HbRow, HbSheet, HbTabs,
+} from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/bridge.css';
+import '../ui/modules.css';
 
-// 基金列表（2026-10-28 决策卡改版 · 对抗性审查后定稿）
-// 1) 首期只有 4 只产品、4 种类型 —— 来源页签把列表切成 2/2，类型 chips 更是每种只剩 1 只，
-//    任何筛选的结果集恒为 1 张卡。这份数据量下筛选不是能力而是噪音，故整页不设页签与 chips。
-// 2) 一段卡只回答一个问题，三带结构：这是什么（名称+来源）→ 收益与风险（成对判断）→ 条款（能不能卖/买不买得起）。
-//    上一版 5 个视觉带、18 个文本片段挤在 195px 里，靠的正是「每条信息一个地板」——这才是「密密麻麻」的根因。
-// 3) 只留改变「点进去/不点」决定的字段。已移除：类型（名称已自带）、一句话描述（详情页职责）、
-//    基金规模（与我的决定无关，且当初是为填满第三格硬塞的）。
-// 4) 卡片不放净值曲线：目标回报旁边一条无坐标的净值切片会被读成「已实现业绩」，业绩只在详情页看。
-// 5) 颜色只承担一个语义 —— 仅「高风险」标红，其余风险为普通文字（三档色点在中/中低同色后已退化为装饰）。
+// 基金域首页（2026-12-05）
+//
+// 基金不占底栏，但它是独立域：从资产页「基金」行进入，左上返回资产，底栏隐藏。
+// 这一页只回答四件事：我持有多少 / 我能买什么 / 订单到哪 / 怎么对账。
+// 两个签承载前两件，订单与对账合并成一个低频入口（弹层）。
+//
+// 页签状态写进 hash（#funds/holdings、#funds/products），从产品详情返回时
+// 能回到原签；#funds 默认按有无持仓落点。
 const HIGH_RISK = '高风险';
+const sign = (v) => (v < 0 ? '−' : '+');
+const formatNav = (v) => (Number.isFinite(Number(v)) ? Number(v).toFixed(4) : '—');
+// 8-10% → 8–10%（区间号用 en dash，中英文都通）
+const prettyReturn = (v) => String(v).replace(/(\d)-(\d)/g, '$1–$2');
 
-// 起投额按语言格式化：中文「HK$ 100万」与 fundSize 的「HK$ 2.4亿」同款，英文「HK$100M」与字典里
-// fundSize 的英文值同款。直接用 toLocaleString 会在 1/3 列宽里折成两行（上一版折行的根因）。
+// 起投额按语言格式化：中文「HK$ 100万」与 fundSize 的「HK$ 2.4亿」同款，英文「HK$100M」
+// 与字典里 fundSize 的英文值同款。直接用 toLocaleString 会在 1/3 列宽里折成两行。
 function formatMinInvestment(amount, lang, unitWan, currency = 'HKD') {
   const sym = String(currency).toUpperCase() === 'USD' ? 'US$' : 'HK$';
   if (lang === 'en') {
-    // 0.5M 档也要能压缩：HK$1,500,000 会把「条款带」挤成两行
     if (amount % 100000 === 0) return `${sym}${amount / 1000000}M`;
     return `${sym}${amount.toLocaleString('en-US')}`;
   }
   return amount % 10000 === 0 ? `${sym} ${amount / 10000}${unitWan}` : `${sym} ${amount.toLocaleString('en-US')}`;
 }
 
-// 8-10% → 8–10%（区间号用 en dash，中英文都通）；其余文本不受影响
-const prettyReturn = (v) => String(v).replace(/(\d)-(\d)/g, '$1–$2');
+// 持仓状态只给一个最需要知道的结论：赎回中 > 可赎回 > 锁定期 > 持有中。
+// 部分锁定 + 部分可赎回时显示「可赎回」，锁定明细留在详情页，不在列表里拆两行。
+function statusOf(row, t) {
+  if ((row.frozenShares || 0) > 0) return { label: t('赎回中'), tone: 'warn' };
+  const info = row.redeemInfo || {};
+  if ((info.redeemable || 0) > 0) return { label: t('可赎回'), tone: 'ok' };
+  if ((info.locked || 0) > 0) {
+    return {
+      label: info.earliestUnlock ? `${t('锁定期至')} ${String(info.earliestUnlock).slice(0, 7)}` : t('锁定期内'),
+      tone: 'gold',
+    };
+  }
+  return { label: t('持有中'), tone: 'plain' };
+}
 
-export default function Funds({ navigate }) {
+export default function Funds({ tab: tabProp, navigate, goBack }) {
   const { t, lang } = useLang();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const p = getFundPortfolio();
   const piOk = getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
-  // 只列在售产品（2026-10-29）：此前完全不看 status，草稿与已下架产品一样会出现在投资人列表里。
-  const list = piOk ? funds.filter(f => f.status === 'open') : [];
-  // 持仓标识：手里的产品 vs 陌生的产品，是列表页最强的决策信号（getHoldings 只返回本人正份额）
-  const heldFundIds = new Set(getHoldings().map(h => h.fundId));
+  const products = piOk ? funds.filter(f => f.status === 'open') : [];
+  const heldFundIds = new Set(p.rows.map(r => r.fundId));
+
+  const orders = myFundOrders();
+  const pendingOrders = orders.filter(o => o.status === FUND_ORDER_STATUS.PENDING);
+  const pendingSubscribeHKD = pendingOrders
+    .filter(o => o.type === 'subscribe')
+    .reduce((sum, o) => sum + convertToHKD(Number(o.amount) || 0, o.currency || 'HKD'), 0);
+  const pendingRedeemHKD = p.pendingRedeemHKD || 0;
+  const statements = myFundStatements();
+
+  const defaultTab = p.rows.length > 0 ? 'holdings' : 'products';
+  const tab = tabProp === 'holdings' || tabProp === 'products' ? tabProp : defaultTab;
+  const tabItems = [
+    { key: 'holdings', label: t('我的基金') },
+    { key: 'products', label: t('产品') },
+  ];
+  const onTab = (key) => {
+    if (key === tab) return;
+    navigate(key === 'products' ? '#funds/products' : '#funds/holdings');
+  };
+
+  const pnlPct = p.costHKD > 0 ? (p.pnlHKD / p.costHKD) * 100 : 0;
+  const pnlDown = p.pnlHKD < 0;
 
   return (
-    <div className="page funds-page hb-app">
-      <div className="subpage-sticky">
-        <div className="page-header p-funds-head">
-          {/* 2026-12-05：基金撤出底栏后成为二级页，加返回键回资产页 */}
-          <button className="back-btn" aria-label={t('返回')} onClick={() => navigate('#asset')}>
-            <ArrowLeft size={20} />
-          </button>
-          <h1>{t('基金')}</h1>
+    <div className="hb-app">
+      <div className="hb-page">
+        <div className="hb-sticky">
+          <div className="hb-detailbar">
+            <div className="hb-titlegroup">
+              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#asset')}>
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="hb-display" style={{ margin: 0 }}>{t('基金')}</h1>
+            </div>
+            <span className="hb-pills"><HbPill tone="gold">{t('代销为主')}</HbPill></span>
+          </div>
+          <HbTabs items={tabItems} value={tab} onChange={onTab} ariaLabel={t('基金视图')} />
+        </div>
+
+        <div className="hb-body">
+          <section className="hb-pfolio hb-fund-hero" aria-label={t('基金资产（HKD）')}>
+            <div className="hb-pfolio-k">{t('基金资产（HKD）')}</div>
+            <div className="hb-pfolio-v">{formatExactAmount(p.marketValueHKD)}</div>
+            <div className={`hb-pfolio-pnl${pnlDown ? ' is-down' : ''}`}>
+              <strong className={pnlDown ? 'hb-amount-neg' : 'hb-amount-pos'}>
+                {sign(p.pnlHKD)}{formatExactAmount(Math.abs(p.pnlHKD))}
+              </strong>
+              <span>{t('累计收益')} · {sign(pnlPct)}{Math.abs(pnlPct).toFixed(2)}%</span>
+            </div>
+            <div className="hb-fund-navdate">
+              {p.latestNavDate ? (
+                <>
+                  <span>{t('净值更新至')} {String(p.latestNavDate).slice(0, 10)}</span>
+                  <span>{t('以各基金公布为准')}</span>
+                </>
+              ) : t('净值待公布')}
+            </div>
+          </section>
+
+          <div className="hb-fund-quick">
+            <div className="hb-fund-quick-cell">
+              <span className="hb-fund-quick-k">{t('买入待确认')}</span>
+              <b className="hb-fund-quick-v">{formatExactAmount(pendingSubscribeHKD)}</b>
+            </div>
+            <div className="hb-fund-quick-cell">
+              <span className="hb-fund-quick-k">{t('赎回中')}</span>
+              <b className="hb-fund-quick-v">{formatExactAmount(pendingRedeemHKD)}</b>
+            </div>
+            <button type="button" className="hb-fund-quick-cell is-action" onClick={() => setSheetOpen(true)}>
+              <span className="hb-fund-quick-k">{t('交易与对账')}</span>
+              <b className="hb-fund-quick-go">{t('订单')} · {t('对账单')} ›</b>
+            </button>
+          </div>
+
+          {tab === 'holdings' ? (
+            p.rows.length > 0 ? (
+              <>
+                <h2 className="hb-h2 hb-sec-h">{t('持有基金')}<em>{p.rows.length}</em></h2>
+                <div className="hb-pholdlist">
+                  {p.rows.map((row) => {
+                    const st = statusOf(row, t);
+                    const rowPct = row.costAmount > 0 ? (row.pnl / row.costAmount) * 100 : 0;
+                    const open = () => navigate(`#fund/${row.fundId}`);
+                    return (
+                      <div
+                        key={row.id}
+                        className="hb-phold"
+                        role="button"
+                        tabIndex={0}
+                        onClick={open}
+                        onKeyDown={(ev) => {
+                          if (ev.key === 'Enter' || ev.key === ' ') {
+                            ev.preventDefault();
+                            open();
+                          }
+                        }}
+                        aria-label={`${t(row.fundName)} ${t('查看详情')}`}
+                      >
+                        <div className="hb-phold-top">
+                          <span className="hb-phold-name">{t(row.fundName)}</span>
+                          <span className={`hb-fund-src is-${row.source}`}>
+                            {t(row.source === 'self' ? '自营' : '代销')}
+                          </span>
+                          <span className="hb-phold-shares">{formatShares(row.shares)} {t('份')}</span>
+                        </div>
+                        <div className="hb-phold-row">
+                          <span className="hb-phold-value">{formatExactAmount(row.marketValue)}</span>
+                          <span className={`hb-phold-pnl${row.pnl < 0 ? ' is-down' : ''}`}>
+                            {sign(row.pnl)}{formatExactAmount(Math.abs(row.pnl))}
+                            {' '}({sign(rowPct)}{Math.abs(rowPct).toFixed(2)}%)
+                          </span>
+                        </div>
+                        <div className="hb-phold-note">
+                          <span>
+                            {t('净值')} {formatNav(row.nav)} · {row.navDate ? String(row.navDate).slice(5) : t('待公布')}
+                          </span>
+                          <span className="hb-fund-status"><HbPill tone={st.tone}>{st.label}</HbPill></span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <HbEmpty
+                title={t('暂无基金持仓')}
+                hint={t('完成一笔申购并经财务确认后，份额会显示在这里')}
+              >
+                <HbButton variant="outline" onClick={() => navigate('#funds/products')}>
+                  {t('去看产品')}
+                </HbButton>
+              </HbEmpty>
+            )
+          ) : (
+            <div className="hb-fund-products">
+              {!piOk ? (
+                <div className="hb-fund-pi">
+                  <HbNote>{t('需完成专业投资者（PI）认证后方可查看并申购基金产品')}</HbNote>
+                  <HbButton variant="outline" onClick={() => navigate('#kyc-pi')}>{t('去认证')}</HbButton>
+                </div>
+              ) : (
+                <>
+                  {products.map(f => (
+                    <button
+                      key={f.id}
+                      className="p-funds-card"
+                      onClick={() => navigate(`#fund/${f.id}`)}
+                      aria-label={`${t(f.name)} · ${t('查看详情')}`}
+                    >
+                      <span className="p-funds-card-head">
+                        <span className="p-funds-card-name" title={t(f.name)}>{t(f.name)}</span>
+                        <span className={`p-funds-card-source ${f.source}`}>
+                          {t(f.source === 'self' ? '自营' : '代销')}
+                        </span>
+                        {heldFundIds.has(f.id) && <span className="p-funds-card-held">{t('已持有')}</span>}
+                        <ChevronRight size={16} />
+                      </span>
+
+                      <span className="p-funds-card-return">
+                        <span className="p-funds-card-rate">
+                          <span className="p-funds-card-return-value">{prettyReturn(t(f.returnValue))}</span>
+                          <span className={f.riskLevel === HIGH_RISK ? 'p-funds-card-risk is-high' : 'p-funds-card-risk'}>
+                            {t(f.riskLevel)}
+                          </span>
+                        </span>
+                        <span className="p-funds-card-return-label">{t(f.returnLabel)} · {t(f.returnNote)}</span>
+                      </span>
+
+                      <span className="p-funds-card-facts">
+                        <span className="p-funds-card-fact">
+                          <span className="p-funds-card-fact-k">{t('锁定期')}</span>
+                          <span className="p-funds-card-fact-v">{fundMonthsLabel(f.lockMonths, t)}</span>
+                        </span>
+                        <span className="p-funds-card-fact">
+                          <span className="p-funds-card-fact-k">{t('起投')}</span>
+                          <span className="p-funds-card-fact-v">
+                            {formatMinInvestment(f.minInvestment, lang, t('万'), f.navMeta?.currency || 'HKD')}
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                  {products.length === 0 && <HbEmpty title={t('暂无基金')} />}
+                </>
+              )}
+            </div>
+          )}
+
+          <p className="hb-fund-foot">
+            {t('基金由基金管理人发行与管理，本平台仅提供代销服务。投资有风险，过往业绩不代表未来表现。')}
+          </p>
         </div>
       </div>
 
-      {!piOk && (
-        <div className="card reports-note">
-          <p className="text-muted text-sm">{t('需完成专业投资者（PI）认证后方可查看并申购基金产品')}</p>
-          <button className="btn btn-outline btn-sm" onClick={() => navigate('#kyc-pi')}>{t('去认证')}</button>
-        </div>
-      )}
-
-      {piOk && list.map(f => (
-        <button
-          key={f.id}
-          className="p-funds-card"
-          onClick={() => navigate(`#fund/${f.id}`)}
-          aria-label={`${t(f.name)} · ${t('查看详情')}`}
-        >
-          <span className="p-funds-card-head">
-            {/* 名称单行截断：390px 下 4 个名称都能单行，320px 窄屏长名省略，title / aria-label 保留全称 */}
-            <span className="p-funds-card-name" title={t(f.name)}>{t(f.name)}</span>
-            <span className={`p-funds-card-source ${f.source}`}>{t(f.source === 'self' ? '自营' : '代售')}</span>
-            {heldFundIds.has(f.id) && <span className="p-funds-card-held">{t('已持有')}</span>}
-            <ChevronRight size={16} />
-          </span>
-
-          <span className="p-funds-card-return">
-            <span className="p-funds-card-rate">
-              <span className="p-funds-card-return-value">{prettyReturn(t(f.returnValue))}</span>
-              <span className={f.riskLevel === HIGH_RISK ? 'p-funds-card-risk is-high' : 'p-funds-card-risk'}>
-                {t(f.riskLevel)}
-              </span>
-            </span>
-            {/* 口径独立一行：英文「Expected annual return · Not guaranteed」与风险同行会被截断，
-                而合规口径恰恰是不能被截断的那一段 */}
-            <span className="p-funds-card-return-label">{t(f.returnLabel)} · {t(f.returnNote)}</span>
-          </span>
-
-          <span className="p-funds-card-facts">
-            <span className="p-funds-card-fact">
-              <span className="p-funds-card-fact-k">{t('锁定期')}</span>
-              <span className="p-funds-card-fact-v">{fundMonthsLabel(f.lockMonths, t)}</span>
-            </span>
-            <span className="p-funds-card-fact">
-              <span className="p-funds-card-fact-k">{t('起投')}</span>
-              <span className="p-funds-card-fact-v">{formatMinInvestment(f.minInvestment, lang, t('万'), f.navMeta?.currency || 'HKD')}</span>
-            </span>
-          </span>
-        </button>
-      ))}
-
-      {piOk && list.length === 0 && (
-        <div className="card reports-note"><p className="text-muted text-sm">{t('暂无基金')}</p></div>
-      )}
-
-      {piOk && list.length > 0 && (
-        <p className="p-funds-footnote">{t('基金投资涉及风险，过往业绩不代表未来表现。')}</p>
-      )}
+      <HbSheet open={sheetOpen} title={t('交易与对账')} onClose={() => setSheetOpen(false)}>
+        <HbList>
+          <HbRow
+            label={t('订单记录')}
+            sub={`${orders.length} ${t('笔订单')}`}
+            value={pendingOrders.length > 0 ? <HbPill tone="gold">{t('待确认')} {pendingOrders.length}</HbPill> : null}
+            chevron
+            onClick={() => { setSheetOpen(false); navigate('#fund-orders'); }}
+          />
+          <HbRow
+            label={t('对账单')}
+            sub={`${statements.length} ${t('份对账单')}`}
+            chevron
+            onClick={() => { setSheetOpen(false); navigate('#fund-statements/trade'); }}
+          />
+        </HbList>
+      </HbSheet>
     </div>
   );
 }

@@ -222,7 +222,7 @@ function renderAppPageInner(path, param, ctx) {
       return <MyEvents navigate={navigate} goBack={goBack} />;
     // 一期基金
     case 'funds':
-      return <Funds navigate={navigate} goBack={goBack} setToast={setToast} />;
+      return <Funds tab={param} navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'fund':
       return <FundDetail id={param} navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'fund-subscribe':
@@ -233,7 +233,7 @@ function renderAppPageInner(path, param, ctx) {
       // param2 = 入口来源：asset 表示从资产页持仓行进来，返回要回资产页（2026-10-28 双入口）
       return <FundRedeem id={param} from={param2} navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'fund-statements':
-      return <FundStatements navigate={navigate} goBack={goBack} />;
+      return <FundStatements key={param || 'default'} initialTab={param} navigate={navigate} goBack={goBack} />;
     case 'fund-statement':
       return <FundStatementDetail id={param} navigate={navigate} goBack={goBack} />;
     // 导出记录（2026-11-12）：结单导出的申请/生成/下载状态都在这里，不挂在结单页里做二级 tab

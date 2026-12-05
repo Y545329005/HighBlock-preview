@@ -25,9 +25,13 @@ const TABS = [
   { key: 'trade', label: '交易确认单' },
 ];
 
-export default function FundStatements({ navigate, goBack }) {
+export default function FundStatements({ initialTab, navigate, goBack }) {
   const { t, lang } = useLang();
-  const [tab, setTab] = useState(() => (getDailyStatements().length ? 'daily' : 'period'));
+  const [tab, setTab] = useState(() => {
+    // 基金首页的「对账单」直接落交易确认单签；其他入口保持原默认（日结单优先）。
+    if (initialTab && TABS.some(item => item.key === initialTab)) return initialTab;
+    return getDailyStatements().length ? 'daily' : 'period';
+  });
   // 日结单（2026-11-13 批 3）：覆盖三类账户的每日快照。按自然月分组，行内只给日期与总额。
   const dailyList = useMemo(() => getDailyStatements(), []);
   const dailyGroups = useMemo(() => {
@@ -95,7 +99,7 @@ export default function FundStatements({ navigate, goBack }) {
     <div className="page fund-statements-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
-          <button className="back-btn" onClick={() => goBack('#funds')} aria-label={t('返回')}>
+          <button className="back-btn" onClick={() => goBack(initialTab === 'trade' ? '#funds' : '#asset')} aria-label={t('返回')}>
             <ArrowLeft size={20} />
           </button>
           <h1>{t('单据中心')}</h1>

@@ -10,6 +10,7 @@ import '../ui/kit.css';
 import '../ui/bridge.css';
 
 // 我的交易（2026-10-28 结构重做）
+// 2026-12-05：基金域首页的「交易与对账」弹层进入本页；标题改「订单记录」，返回基金首页。
 // 定位：交易台账。回答三件事——有没有在途的（冻了多少、能不能撤）／那笔成交了什么价、多少钱／
 // 出问题的那笔为什么。只消费 fundOrders（交易单据），与资金申请（充值/提现/换汇）分属两域。
 //
@@ -88,10 +89,10 @@ export default function FundOrders({ navigate, goBack, setToast }) {
     <div className="page fund-orders-page hb-app">
       <div className="subpage-sticky">
         <div className="page-header">
-          <button className="back-btn" onClick={() => goBack('#asset')} aria-label={t('返回')}>
+          <button className="back-btn" onClick={() => goBack('#funds')} aria-label={t('返回')}>
             <ArrowLeft size={20} />
           </button>
-          <h1>{t('基金交易')}</h1>
+          <h1>{t('订单记录')}</h1>
         </div>
         {/* 只有「待确认」带计数：它是唯一需要行动的项目；给三个 tab 都标数会出现
             「全部 3 = 待确认 1 + 已成交 1」的账不平（已撤销/已驳回不在其中的） */}
@@ -111,7 +112,7 @@ export default function FundOrders({ navigate, goBack, setToast }) {
         <div className="card">
           <div className="empty-state">
             <p className="text-muted">{t('暂无交易记录')}</p>
-            <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds')}>{t('去看看基金')}</button>
+            <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds/products')}>{t('去看看基金')}</button>
           </div>
         </div>
       )}

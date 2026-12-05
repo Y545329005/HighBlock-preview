@@ -85,7 +85,7 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
         </div>
         <div className="card reports-note">
           <p className="text-muted text-sm">{t('该产品暂未开放，或已下架。如需了解详情请联系客户经理。')}</p>
-          <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds')}>{t('查看其他产品')}</button>
+          <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds/products')}>{t('查看其他产品')}</button>
         </div>
       </div>
     );

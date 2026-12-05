@@ -1406,7 +1406,7 @@ function weeksSince(ym) {
 // 自由文本框里多打一个字（「中高风险 」）或换一种说法，英文界面就会整块回退成中文，
 // 而且没有任何报错。枚举是**白名单**，不是建议名单。
 export const FUND_OPTIONS = {
-  // 来源：自营 = HighBlock 管理；代售 = 第三方管理（须披露分销关系）
+  // 来源：自营 = HighBlock 管理；代销 = 第三方管理（须披露分销关系）
   sources: ['self', 'external'],
   types: ['另类投资', '权益投资', '固定收益', '多策略'],
   // 风险阶梯：APP 只对「高风险」着色，其余为普通文字，档位顺序即风险从低到高
@@ -1421,7 +1421,7 @@ export const FUND_OPTIONS = {
   // 产品三态（2026-10-29）：草稿只在后台可见；发布后投资人才看得到；下架保留历史但不进列表。
   // 此前用 status + openForSubscription 两个字段表达同一件事，收敛成单一事实源。
   statuses: ['draft', 'open', 'closed'],
-  // 净值披露频率：私募自营多为周频，代售第三方常见月频。日期轴与录入间隔校验都按它走，
+  // 净值披露频率：私募自营多为周频，代销第三方常见月频。日期轴与录入间隔校验都按它走，
   // 不参数化的话月频产品的三个月会被标成三周（图上日期全是错的）。
   cadences: ['weekly', 'monthly'],
   // 计价币种（2026-11-03 多币种闭环）：币种封闭，一只基金只收一种币。
@@ -2016,7 +2016,7 @@ const NESTED_FIELD_LABELS = {
 };
 
 function formatFundValue(key, v) {
-  if (key === 'source') return v === 'self' ? '自营' : '代售';
+  if (key === 'source') return v === 'self' ? '自营' : '代销';
   if (key === 'redemptionMode') return v === 'auto' ? '自动处理' : '人工处理';
   if (key === 'fundSizeYi') return `${v} 亿港元`;
   if (key === 'redemptionDays') return `T+${v}`;
@@ -2202,7 +2202,7 @@ export function createFundProduct(payload = {}, { operator = '运营后台' } = 
   next.navMeta.currency = (Array.isArray(next.currency) && next.currency[0]) || 'HKD';
 
   // 首条净值：自营可预填 1.000（成立日净值就是 1.000，是事实不是编的）；
-  // 代售常拿不到，允许留空进草稿——逼着运营填一个数，等于逼着编数据。
+  // 代销常拿不到，允许留空进草稿——逼着运营填一个数，等于逼着编数据。
   const rawNav = payload.startNav;
   const navDate = String(payload.startNavDate || '').trim();
   if (rawNav !== undefined && rawNav !== null && rawNav !== '') {
@@ -2449,7 +2449,7 @@ export function appendFundNav(fundId, { date, nav } = {}, { operator = '运营�
   if (day > today) return { ok: false, error: '不能录入未来日期的净值' };
 
   const series = Array.isArray(fund.navSeries) ? fund.navSeries : [];
-  // 空序列必须允许录入第一条：草稿产品（尤其代售）建的时候拿不到净值，
+  // 空序列必须允许录入第一条：草稿产品（尤其代销）建的时候拿不到净值，
   // 若这里直接拒绝，那只产品永远补不上净值、也就永远发不了布。
   const lastDay = series.length ? String(fund.navMeta?.lastNavDate || '') : '';
 
@@ -2501,7 +2501,7 @@ export function appendFundNav(fundId, { date, nav } = {}, { operator = '运营�
   return { ok: true, fund, prevNav, pct, date: day, nav: n };
 }
 
-// 批量导入历史净值（2026-10-29）：代售产品上线时通常已有 1~3 年净值，
+// 批量导入历史净值（2026-10-29）：代销产品上线时通常已有 1~3 年净值，
 // 一周一条地补是补不完的。与单条追加的区别：
 //   1) 不校验间隔——管理人给的序列可能漏过某一期，那是真实数据，不是录错；
 //   2) 整体校验通过才写，中间任何一行有问题一律不落库（不留半生效状态）；
@@ -4055,6 +4055,11 @@ export function getFundPortfolio(userId = currentUser.id) {
       return {
         ...h,
         fundName: h.fundName || fund?.name || h.fundId,
+        // 基金首页（2026-12-05）：净值日期是逐只基金的事实，净值频率不同（周频/月频），
+        // 顶部不能用一个「昨日」盖住全部；source 用于「代销 / 自营」标签。
+        navDate: fund?.navMeta?.lastNavDate || null,
+        navCadence: fund?.navMeta?.cadence || 'weekly',
+        source: fund?.source || 'external',
         nav,
         marketValue,
         unrealizedPnl: unrealized,
@@ -4064,6 +4069,13 @@ export function getFundPortfolio(userId = currentUser.id) {
         redeemInfo: getHoldingRedeemInfo(h),
       };
     });
+
+  // 顶部「净值更新至」取所有持仓里最近的一个公布日；全空时显示「待公布」。
+  const latestNavDate = rows
+    .map(r => r.navDate)
+    .filter(Boolean)
+    .sort()
+    .slice(-1)[0] || null;
 
   const cash = ['HKD', 'USD', 'CNH'].map(cur => {
     const acc = walletAccountOf(cur);
@@ -4101,6 +4113,7 @@ export function getFundPortfolio(userId = currentUser.id) {
     realizedHKD,
     pendingRedeemShares,
     pendingRedeemHKD,
+    latestNavDate,
     pnlHKD,
     pnlPct: costHKD > 0 ? ((marketValueHKD - costHKD) / costHKD) * 100 : 0,
     totalHKD: availableHKD + frozenHKD + marketValueHKD,
