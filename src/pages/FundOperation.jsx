@@ -11,6 +11,7 @@ import {
   getWithdrawQuote, getMinWithdraw, currentUser, getMandateSummaryForUser,
 } from '../mock/data';
 import { useLang } from '../i18n';
+import { isFeatureHidden } from '../mock/features';
 import AccountRow from '../components/AccountRow';
 
 // 币种以代码为准（2026-10-28）：钱包内部键仍是 cny，换算交给 walletAccountOf，
@@ -54,7 +55,11 @@ export default function FundOperation({ mode, navigate, goBack }) {
   // 只有「已授权可见」的委托账户才作为选项——未授权账户连入金去向都不该出现。
   const [depositMethod, setDepositMethod] = useState('bank'); // bank | fps（2026-12-03）
   const [depositTarget, setDepositTarget] = useState('cash');
-  const mandate = getMandateSummaryForUser();
+  // 2026-12-05：委托账户整体隐藏时，入金去向不再提供委托选项（B 户不可达）。
+  const mandateHidden = isFeatureHidden('mandate');
+  const mandate = mandateHidden
+    ? { state: 'none', account: null, agreement: null, portfolio: null }
+    : getMandateSummaryForUser();
   const mandateTarget = depositTarget === 'mandate' ? mandate.account : null;
   const fileRef = useRef(null);
   const copyTimer = useRef(null);
@@ -425,7 +430,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
           <p className="fund-field-hint">{t('HKD 到账仅可申购港币份额基金；USD 到账仅可申购美元份额基金。')}</p>
         </div>
 
-        {mandate.state === 'active' && mandate.account && (
+        {!mandateHidden && mandate.state === 'active' && mandate.account && (
           <div className="form-group">
             <label className="form-label">{t('资金去向')}</label>
             <div className="fund-target-options">

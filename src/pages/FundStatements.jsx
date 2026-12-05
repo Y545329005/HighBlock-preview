@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight, FileText, History } from 'lucide-react';
 import { fundStatements, formatExactAmount, periodMonths, getDailyStatements } from '../mock/data';
+import { isFeatureHidden } from '../mock/features';
 import { useLang } from '../i18n';
 
 /* ─────────────────────────────────────────────────────────────
@@ -122,7 +123,12 @@ export default function FundStatements({ navigate, goBack }) {
 
       {tab === 'daily' && (
         <>
-          <p className="p-statements-daily-note">{t('日结单为每日资产快照；委托账户月报于每月结束后 15 个营业日内提供。')}</p>
+          {/* 2026-12-05：委托账户隐藏时不再提「委托账户月报」，只保留日结单说明 */}
+          <p className="p-statements-daily-note">
+            {isFeatureHidden('mandate')
+              ? t('日结单为每日资产快照。')
+              : t('日结单为每日资产快照；委托账户月报于每月结束后 15 个营业日内提供。')}
+          </p>
           {dailyGroups.length === 0 ? (
           <div className="p-statements-empty">
             <FileText size={22} />

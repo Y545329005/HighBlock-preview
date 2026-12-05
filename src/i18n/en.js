@@ -2621,6 +2621,7 @@ export const en = {
   '集体投资计划公布价': 'CIS published price',
   '费用按已收': 'Fees as received',
   '基金申购冻结 / 在途提现': 'Fund subscription hold / withdrawal in transit',
+  '日结单为每日资产快照。': 'Daily statements are daily asset snapshots.',
   '日结单为每日资产快照；委托账户月报于每月结束后 15 个营业日内提供。': 'Daily statements are daily asset snapshots; the discretionary account monthly report is provided within 15 business days after each month-end.',
   // 委托详情 / 委托单据 / 委托协议（2026-11-16 二轮重排）
   '累计收益（费前 · 开户至今）': 'Cumulative P&L (gross, since inception)',

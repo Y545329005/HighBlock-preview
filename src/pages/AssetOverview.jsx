@@ -7,7 +7,7 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
-import { isFeatureLocked } from '../mock/features';
+import { isFeatureHidden, isFeatureLocked } from '../mock/features';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/bridge.css';
@@ -80,8 +80,13 @@ export default function AssetOverview({ navigate, goBack, embed = false }) {
   const p = getFundPortfolio();
   // 委托账户（2026-11-16 v3 定版）：仅「已授权」客户可见，存在形式 = 金刚区一个格子
   // （㉑）+ hero 分解行（㉒，恒等式必要项）；未授权（含已签约未授权）资产页无委托痕迹。
-  const mandate = getMandateSummaryForUser();
-  const mandateActive = mandate.state === 'active' && !!mandate.portfolio;
+  // 2026-12-05：功能整体 hidden 时连资产口径一起收掉——只藏入口会让「委托资产」行
+  // 在总额里露出来却无处可点。数据与页面保留，features.js 改回 live 即恢复。
+  const mandateHidden = isFeatureHidden('mandate');
+  const mandate = mandateHidden
+    ? { state: 'none', account: null, agreement: null, portfolio: null }
+    : getMandateSummaryForUser();
+  const mandateActive = !mandateHidden && mandate.state === 'active' && !!mandate.portfolio;
   // 数字资产（2026-12-04）：托管账户，属于用户的资产，但不是基金主体保管的资产。
   // 只有「模块开启 + 服务未锁 + 已签署数字资产服务」才计入——未开通的用户没有这个账户，
   // 先显示金额再要求开通会造成「看得见、动不了」的假象。

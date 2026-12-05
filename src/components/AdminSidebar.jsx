@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import { FileCheck, FolderKanban, CalendarCheck, CalendarClock, FileText, ClipboardList, ClipboardCheck, UserCheck, PackageOpen, Users, Landmark, Coins, Bell, ScrollText, Shield, Settings, LogOut, ChevronDown, KeyRound, X, BadgeCheck, HeartHandshake, LockKeyhole, Headphones, CircleDollarSign, Send } from 'lucide-react';
 import { ADMIN_MENUS, getRoleMenuKeys, changeAdminPassword, getMenuBadges } from '../mock/data';
+import { hiddenFeatureForAdminMenu } from '../mock/features';
 
 // 菜单排序与分组（2026-11-24 重构，现行 7 组）：
 // 用户（KYC→PI→用户→我的客户，认证到账户）→ 资讯业务（路演→报名→项目→问卷→发布审批：
@@ -57,7 +58,9 @@ function persistCollapsedGroups(map) {
 
 export default function AdminSidebar({ current, onNavigate, admin, onLogout }) {
   const allowed = getRoleMenuKeys(admin?.role);
-  const visible = menuItems.filter(item => allowed.includes(item.key));
+  // 隐藏功能（2026-12-05 · 委托账户）：菜单不渲染，组内无其他项时整组标题自然不出现；
+  // 角色已存权限不动，恢复 live 后原样回来。
+  const visible = menuItems.filter(item => allowed.includes(item.key) && !hiddenFeatureForAdminMenu(item.key));
 
   // 待办 Badge：渲染时计算（工作台移除后待办信号下沉到菜单角标——单一真源 getMenuBadges）
   const badges = getMenuBadges(admin?.role || 'super', admin);

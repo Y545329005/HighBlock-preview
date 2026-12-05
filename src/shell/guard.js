@@ -3,6 +3,7 @@
 // 注意：本模块只做「决策」，导航副作用（navigate/渲染 LoginPage）由调用方执行。
 
 import { KYC_STATUS, PI_STATUS, getPiStatusForUser } from '../mock/data';
+import { hiddenFeatureForAppPath } from '../mock/features';
 
 // hash 解析：#path/param/param2/param3?query（与 App.jsx 原实现逐字等价）
 export function parseHash(hash) {
@@ -106,6 +107,11 @@ export const AUTH_PATHS = new Set(['login', 'register', 'forgot-password', 'rese
 export function resolveGate({ path, isLoggedIn, user, softGate }) {
   if (!isLoggedIn) {
     return PUBLIC_PATHS.has(path) ? null : { type: 'login' };
+  }
+  // 整体隐藏的功能（2026-12-05 · 委托账户）：深链 / 历史记录一律回资产页。
+  // 与入口同一处定义（mock/features.js 的 appPaths），独立壳与嵌入壳共用本裁决。
+  if (hiddenFeatureForAppPath(path)) {
+    return { type: 'redirect', to: 'asset' };
   }
   const isKycApproved = user.kyc_status === KYC_STATUS.APPROVED;
   if (isLoggedIn && !isKycApproved) {

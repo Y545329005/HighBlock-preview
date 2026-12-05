@@ -15,6 +15,20 @@ export const FEATURE_STATE = {
 };
 
 export const FEATURES = {
+  // 委托账户（2026-12-05）：先整体隐藏。入口、路由、后台菜单/配置一并下线；
+  // 页面、数据、后台表单全部保留，把 state 改回 live 即恢复（不删代码）。
+  // appPaths / adminMenus / configTabs = 一处定义隐藏时要收口的全部入口。
+  mandate: {
+    state: FEATURE_STATE.HIDDEN,
+    title: '委托账户',
+    note: '',
+    appPaths: [
+      'mandate-detail', 'mandate-withdraw', 'mandate-trades', 'mandate-advice',
+      'mandate-statements', 'mandate-report', 'mandate-agreement', 'mandate-holdings', 'mandate-cash',
+    ],
+    adminMenus: ['mandate', 'mandate-daily', 'mandate-monthly'],
+    configTabs: ['mandate'],
+  },
   // 数字资产：VA 服务尚未开闸。先保留入口与锁态，避免「界面在卖、牌照没到」。
   crypto: {
     state: FEATURE_STATE.LOCKED,
@@ -56,4 +70,29 @@ export function isFeatureLocked(key) {
 
 export function isFeatureVisible(key) {
   return featureState(key) !== FEATURE_STATE.HIDDEN;
+}
+
+export function isFeatureHidden(key) {
+  return featureState(key) === FEATURE_STATE.HIDDEN;
+}
+
+// 按入口反查隐藏功能：调用方只传路径/菜单 key，不必知道它属于哪个功能。
+// 只匹配 state === hidden——locked 功能仍保留入口（见 crypto）。
+function hiddenFeatureBy(field, value) {
+  const hit = Object.entries(FEATURES).find(([, f]) =>
+    f.state === FEATURE_STATE.HIDDEN && Array.isArray(f[field]) && f[field].includes(value)
+  );
+  return hit ? hit[0] : null;
+}
+
+export function hiddenFeatureForAppPath(path) {
+  return hiddenFeatureBy('appPaths', path);
+}
+
+export function hiddenFeatureForAdminMenu(menuKey) {
+  return hiddenFeatureBy('adminMenus', menuKey);
+}
+
+export function hiddenFeatureForConfigTab(tabKey) {
+  return hiddenFeatureBy('configTabs', tabKey);
 }

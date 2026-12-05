@@ -4,6 +4,7 @@ import {
   ADMIN_ROLES, ADMIN_MENUS,
   getRoleMenuKeys, updateRoleMenus, resetRoleMenus, hasRoleMenuOverride,
 } from '../mock/data';
+import { hiddenFeatureForAdminMenu } from '../mock/features';
 
 // 角色权限管理（2026-08-24 · 预置角色可配置）：「角色→后台菜单」映射编辑器，仅 super 菜单可见。
 // 设计取舍（第一性原理 + 对抗性审查定稿）：
@@ -25,7 +26,10 @@ const ROLE_DESCS = {
   advisor: '名下客户的单一工作视图（需在账号管理中关联专属客户经理身份）。',
 };
 
-const MENU_GROUPS = [...new Set(ADMIN_MENUS.map(m => m.group))];
+// 隐藏功能（2026-12-05 · 委托账户）：权限页不展示不可用的菜单勾选；
+// 已保存的权限数组不动（恢复 live 后勾选原样回来），这里只过滤展示层。
+const VISIBLE_MENUS = ADMIN_MENUS.filter(m => !hiddenFeatureForAdminMenu(m.key));
+const MENU_GROUPS = [...new Set(VISIBLE_MENUS.map(m => m.group))];
 
 export default function AdminRoles({ admin }) {
   const [selRole, setSelRole] = useState('ops');
@@ -124,7 +128,7 @@ export default function AdminRoles({ admin }) {
           ) : (
             <>
               {MENU_GROUPS.map(group => {
-                const menus = ADMIN_MENUS.filter(m => m.group === group);
+                const menus = VISIBLE_MENUS.filter(m => m.group === group);
                 return (
                   <div key={group} className="admin-perm-group">
                     <div className="admin-perm-group-title">{group}</div>

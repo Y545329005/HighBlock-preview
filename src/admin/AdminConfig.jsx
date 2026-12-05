@@ -13,6 +13,7 @@ import {
   agreements, updateAgreementSections,
   mandateConfig, updateMandateConfig,
 } from '../mock/data';
+import { hiddenFeatureForConfigTab } from '../mock/features';
 
 // 配置项目录（清单行）：key / 名称 / 图标 / 说明 / 当前值摘要（实时派生）
 // sensitive: true = 仅 super 可见（2026-10-19 页内分级：品牌/资金账户/条款为权限敏感配置；
@@ -33,6 +34,9 @@ const CONFIG_ITEMS = [
   // 基金申赎费率（2026-11-20 配置化）：直接入账的对外收费条款，与品牌/条款同级仅 super 可见
   { key: 'fundFee', name: '基金申赎费率', icon: Percent, desc: '基金认购/赎回费率（全局，用户端公示与账务同源）', summary: () => `认购 ${(fundFeeConfig.subscribe * 100).toFixed(2)}% · 赎回 ${(fundFeeConfig.redeem * 100).toFixed(2)}%`, sensitive: true },
 ];
+
+// 隐藏功能（2026-12-05 · 委托账户）：配置页签与入口同源过滤，抽屉分支保留不删。
+const VISIBLE_CONFIG_ITEMS = CONFIG_ITEMS.filter(item => !hiddenFeatureForConfigTab(item.key));
 
 export default function AdminConfig({ admin }) {
   const operator = admin?.name || '系统管理员';
@@ -795,7 +799,7 @@ export default function AdminConfig({ admin }) {
     }
   };
 
-  const editTitle = !editKey ? '' : editKey === 'terms' ? '条款版本' : CONFIG_ITEMS.find(i => i.key === editKey)?.name;
+  const editTitle = !editKey ? '' : editKey === 'terms' ? '条款版本' : VISIBLE_CONFIG_ITEMS.find(i => i.key === editKey)?.name;
   const isPresetsLike = editKey === 'presets' || editKey === 'sectors' || editKey === 'verifyCode'; // 即时写回型（"完成"关闭）
   const isAccounts = editKey === 'accounts'; // 内部两个保存按钮，抽屉"完成"关闭
   const isRates = editKey === 'rates';       // 保存 + 恢复默认
@@ -806,8 +810,8 @@ export default function AdminConfig({ admin }) {
   // 页内分级（2026-10-19）：sensitive 配置（资金账户/品牌）与条款发布仅 super 可见；
   // ops 保留 config 菜单管理日常运营参数（档位/行业/汇率/商务联系/验证码开关）
   const isSuper = admin?.role === 'super';
-  const opsItems = CONFIG_ITEMS.filter(i => !i.sensitive);
-  const complianceItems = CONFIG_ITEMS.filter(i => i.sensitive);
+  const opsItems = VISIBLE_CONFIG_ITEMS.filter(i => !i.sensitive);
+  const complianceItems = VISIBLE_CONFIG_ITEMS.filter(i => i.sensitive);
 
   // 抽屉保存语义标注（呈现层：4 种按钮组合统一预告「改了什么时候生效」，降低每次重学成本）
   const isImmediateKey = k => k === 'presets' || k === 'sectors' || k === 'verifyCode';
