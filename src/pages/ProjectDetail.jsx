@@ -23,6 +23,7 @@ import {
   getInvestorNo,
   getProjectOffering,
   getActiveProjectOrder,
+  getProjectOrders,
   getAvailableBalance,
   getTradePinState,
   submitProjectOrder,
@@ -265,7 +266,11 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const offeringOpen = offering?.status === 'open';
   const offeringWait = offering?.status === 'wait';
   // 游客不读订单与余额：currentUser 是模块单例（默认 u1），不守会把演示账户的订单当成游客的
+  // 订单卡显示「最近一笔订单」，含已确权 / 已退款 / 已撤销——
+  // 只显示进行中的话，确权后卡片连同「查看单据」一起消失，用户拿不到凭证。
+  // 仍然用 activeOrder 判断「是否已有进行中订单」，两个语义分开。
   const activeOrder = isLoggedIn ? getActiveProjectOrder(id) : null;
+  const latestOrder = isLoggedIn ? (getProjectOrders().find((o) => o.projectId === id) || null) : null;
   const pinState = isLoggedIn ? getTradePinState() : { set: false };
   const availableForOffering = offering && isLoggedIn
     ? getAvailableBalance(offering.currency)
@@ -391,11 +396,16 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
             </div>
             {order.status === 'pending_confirm' ? (
               <div className="hb-order-actions">
+                <button type="button" className="hb-order-act" onClick={() => navigate(`#subscription-doc/${order.id}`)}>{t('查看单据 ›')}</button>
                 <button type="button" className="hb-order-act" onClick={() => onCancelOrder(order.id)}>{t('撤销认购')}</button>
                 <button type="button" className="hb-order-act" onClick={() => onRefundOrder(order.id)}>{t('标记未获配')}</button>
                 <button type="button" className="hb-order-act is-primary" onClick={() => onConfirmOrder(order.id)}>{t('确权生效')}</button>
               </div>
-            ) : null}
+            ) : (
+              <div className="hb-order-actions">
+                <button type="button" className="hb-order-act" onClick={() => navigate(`#subscription-doc/${order.id}`)}>{t('查看单据 ›')}</button>
+              </div>
+            )}
           </>
         ) : null}
       </div>
@@ -888,7 +898,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                     </>
                   )}
 
-                  {activeOrder ? <OrderCard order={activeOrder} /> : null}
+                  {latestOrder ? <OrderCard order={latestOrder} /> : null}
                 </>
               ) : null}
 

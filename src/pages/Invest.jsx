@@ -8,6 +8,7 @@ import {
   getProjectPortfolio,
   getProjectDividends,
   getProjectOrders,
+  getMyExitProgress,
   projectTitle,
   subscriptionStatusLabels,
   subscriptions,
@@ -59,6 +60,8 @@ export default function Invest({ navigate, isLoggedIn = true }) {
     .slice()
     .sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)));
   const inFlightOrders = orderRecords.filter((o) => o.status === 'pending_confirm');
+  // 退出进度（2026-12-05）：当前用户持有项目的退出事件，进行中与已完成都保留
+  const exitProgress = getMyExitProgress();
 
   const empty = pf.rows.length === 0 && records.length === 0 && orderRecords.length === 0;
 
@@ -104,7 +107,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                           label={name}
                           sub={`${o.id} · ${state}`}
                           value={`${o.currency === 'USD' ? '$' : 'HK$'}${formatExactAmount(o.amount)}`}
-                          onClick={() => navigate(`#project/${o.projectId}`)}
+                          onClick={() => navigate(`#subscription-doc/${o.id}`)}
                           chevron
                         />
                       );
@@ -169,6 +172,41 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                       );
                     })}
                   </div>
+                </>
+              ) : null}
+
+              {exitProgress.length > 0 ? (
+                <>
+                  <h2 className="hb-h2 hb-sec-h">
+                    {t('退出进度')}
+                    <em>{exitProgress.length}</em>
+                  </h2>
+                  {exitProgress.map((e) => {
+                    const step = e.status === 'completed' ? 3 : e.status === 'confirmed' ? 2 : 1;
+                    const label = e.status === 'completed' ? t('已完成')
+                      : e.status === 'confirmed' ? t('待收款') : t('已公告');
+                    return (
+                      <div className="hb-exit" key={e.id}>
+                        <div className="hb-exit-head">
+                          <strong>{e.projectName}</strong>
+                          <HbPill tone={e.status === 'completed' ? 'ok' : 'gold'}>{label}</HbPill>
+                        </div>
+                        <div className="hb-exit-meta">
+                          {t(e.exitType === 'ipo' ? 'IPO 退出' : '股权转让')}
+                          {' · '}
+                          {t('预计净额')} HK${formatExactAmount(e.netAmount)}
+                        </div>
+                        <div className="hb-osteps" aria-hidden="true">
+                          {[t('已公告'), t('确认分配'), t('已到账')].map((x, i) => (
+                            <div key={x} className={`hb-ostep${i + 1 < step ? ' is-done' : i + 1 === step ? ' is-now' : ''}`}>
+                              <div className="hb-ostep-bar" />
+                              <span className="hb-ostep-txt">{x}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </>
               ) : null}
 

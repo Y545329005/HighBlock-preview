@@ -9006,6 +9006,18 @@ input, select, textarea {
   color: var(--text);
 }
 
+/* 签署留痕图（项目认购单据）：纸面上按签名比例缩，不撑破 A4 */
+.doc-sign {
+  display: block;
+  width: 200px;
+  max-height: 80px;
+  object-fit: contain;
+  padding: 4px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
 /* 表格在 390px 屏幕上会挤，允许横向滚动；打印时按 A4 宽度完整铺开 */
 .doc-table-wrap { overflow-x: auto; }
 

@@ -1000,6 +1000,7 @@ export function submitProjectOrder({ projectId, amount, signature, pin, userId =
     type: 'subscription',
     title: '認購申請已提交',
     body: `${pj ? projectTitle(pj, 'zh-HK') : projectId} · US$${amt.toLocaleString()}，待管理人定價確權。`,
+    link: `#subscription-doc/${rec.id}`,
   }, userId);
   Storage.save();
   return { ok: true, order: rec };
@@ -1034,6 +1035,7 @@ export function confirmProjectOrder(orderId) {
     type: 'subscription',
     title: '認購已確權',
     body: `${holding.projectName} · US$${Number(o.amount).toLocaleString()} 份額已計入持倉。`,
+    link: `#subscription-doc/${o.id}`,
   }, o.userId);
   Storage.save();
   return { ok: true, holding };
@@ -1050,6 +1052,7 @@ export function refundProjectOrder(orderId) {
     type: 'subscription',
     title: '認購未獲配 · 已退款',
     body: `${pj ? projectTitle(pj, 'zh-HK') : o.projectId} · US$${Number(o.amount).toLocaleString()} 已全額退回可用餘額。`,
+    link: `#subscription-doc/${o.id}`,
   }, o.userId);
   Storage.save();
   return { ok: true };
@@ -1067,6 +1070,7 @@ export function cancelProjectOrder(orderId, userId = myUid()) {
     type: 'subscription',
     title: '認購已撤銷',
     body: `${pj ? projectTitle(pj, 'zh-HK') : o.projectId} · 額度已解凍。`,
+    link: `#subscription-doc/${o.id}`,
   }, o.userId);
   Storage.save();
   return { ok: true };
@@ -1170,6 +1174,7 @@ export function requestPledgeDraw({ amount, note = '' }, userId = myUid()) {
     type: 'subscription',
     title: '質押提款申請已提交',
     body: `HK$${amt.toLocaleString()} · 客戶經理將與您確認額度與利率。`,
+    link: '#pledge',
   }, userId);
   Storage.save();
   return { ok: true, draw: rec };
@@ -1216,6 +1221,22 @@ export function getCashflowCalendar(userId = myUid(), months = 12) {
     }
   });
   return items.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
+export function getProjectOrderById(orderId, userId = myUid()) {
+  return projectOrders.find((o) => o.id === orderId && o.userId === userId) || null;
+}
+
+// 退出进度（2026-12-05）：只列当前用户持有项目的退出事件，已完成的也保留——
+// 它是「这笔钱怎么退出来的」的证据，不是待办。
+export function getMyExitProgress(userId = myUid()) {
+  const mine = holdings.filter((h) => h.userId === userId);
+  const ids = new Set(mine.map((h) => h.projectId).filter(Boolean));
+  const names = new Set(mine.map((h) => h.projectName).filter(Boolean));
+  return exitEvents
+    .filter((e) => (e.projectId && ids.has(e.projectId)) || (!e.projectId && names.has(e.projectName)))
+    .slice()
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
 export function getMaterialRequest(projectId, type, userId = myUid()) {
@@ -10523,9 +10544,9 @@ export const exitEvents = [
     handledBy: '王慧敏',
   },
   {
-    id: 'ee1', // 进行中：GreenCell 并购退出，待张三确认收款明细
+    id: 'ee1', // 进行中：DeepSeek 并购退出，待张三确认收款明细
     orderNo: genOrderNo('EXT', '2026-08-19 15:40:00'),
-    projectId: null,
+    projectId: 'p4',
     projectName: 'DeepSeek',
     exitType: 'trade_sale',
     pricePerShare: 9600,

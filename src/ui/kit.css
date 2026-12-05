@@ -6022,3 +6022,27 @@
   font-size: var(--hb-text-sm);
   color: var(--hb-muted);
 }
+
+/* 退出进度卡（2026-12-05 · 投资页）：与认购订单卡同构，复用 hb-osteps 三步条 */
+.hb-exit {
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: #fff;
+}
+.hb-exit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hb-exit-head strong {
+  font-size: var(--hb-text-md);
+  color: var(--hb-text);
+}
+.hb-exit-meta {
+  margin-top: 4px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}

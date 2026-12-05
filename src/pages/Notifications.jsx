@@ -108,7 +108,7 @@ export default function Notifications({ navigate, goBack }) {
                     key={n.id}
                     type="button"
                     className={`hb-noteitem${n.read ? '' : ' is-unread'}`}
-                    onClick={() => handleRead(n)}
+                    onClick={() => { handleRead(n); if (n.link) navigate(n.link); }}
                   >
                     <span className="hb-noteitem-icon"><Icon size={16} /></span>
                     <span className="hb-noteitem-body">
