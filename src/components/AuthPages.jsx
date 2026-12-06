@@ -229,7 +229,7 @@ export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }
       <AuthHero
         title={t('登录账户')}
         showRegister
-        onBack={() => navigate('#profile')}
+        onBack={() => goBack('#profile')}
       />
 
       <div className="auth-body">
@@ -404,7 +404,7 @@ function RebindPasskey({ onDone }) {
 // - 注册≠登录（UC 语义）：成功后进确认页，主动线「开始身份认证」免登进 KYC（向集团报备口径），
 //   次链接「去登录」严格走 UC 两段语义
 // - 注册账号落库为登录强制因子通道（P0）：仅邮箱注册 → currentUser.email
-export function RegisterPage({ navigate, setIsLoggedIn, setUser, setToast }) {
+export function RegisterPage({ navigate, goBack, setIsLoggedIn, setUser, setToast }) {
   const { t } = useLang();
   const [formData, setFormData] = useState({
     account: "",
@@ -585,7 +585,7 @@ export function RegisterPage({ navigate, setIsLoggedIn, setUser, setToast }) {
 
   return (
     <div className="auth-page">
-      <AuthHero title={t('建立您的账户')} subtitle={t('开启专业投资者服务')} showLogin onBack={() => navigate('#profile')} />
+      <AuthHero title={t('建立您的账户')} subtitle={t('开启专业投资者服务')} showLogin onBack={() => goBack('#profile')} />
 
       <div className="auth-body">
         <div className="auth-card">
@@ -731,7 +731,7 @@ export function RegisterPage({ navigate, setIsLoggedIn, setUser, setToast }) {
 }
 
 /* ================= 忘记密码（2026-08-26 重写：APP内验证码流程） ================= */
-export function ForgotPasswordPage({ navigate, setToast }) {
+export function ForgotPasswordPage({ navigate, goBack, setToast }) {
   const { t } = useLang();
   
   // 步骤状态：'input' → 'verify' → 'reset' → 'success'
@@ -885,7 +885,7 @@ export function ForgotPasswordPage({ navigate, setToast }) {
   if (step === 'reset') {
     return (
       <div className="auth-page">
-        <AuthHero compact title={t('设置新密码')} subtitle={t('请输入您的新密码')} onBack={() => navigate('#profile')} />
+        <AuthHero compact title={t('设置新密码')} subtitle={t('请输入您的新密码')} onBack={() => goBack('#profile')} />
         <div className="auth-body">
           <div className="auth-card">
             <form onSubmit={handleResetPassword}>
@@ -937,7 +937,7 @@ export function ForgotPasswordPage({ navigate, setToast }) {
   if (step === 'verify') {
     return (
       <div className="auth-page">
-        <AuthHero compact title={t('输入验证码')} subtitle={t('验证码已发送至 {}').replace('{}', account)} onBack={() => navigate('#profile')} />
+        <AuthHero compact title={t('输入验证码')} subtitle={t('验证码已发送至 {}').replace('{}', account)} onBack={() => goBack('#profile')} />
         <div className="auth-body">
           <div className="auth-card">
             
@@ -994,7 +994,7 @@ export function ForgotPasswordPage({ navigate, setToast }) {
   // 步骤1：输入账号页面（默认）
   return (
     <div className="auth-page">
-      <AuthHero compact title={t('忘记密码')} subtitle={t('输入您的注册邮箱，我们将发送验证码')} onBack={() => navigate('#profile')} />
+      <AuthHero compact title={t('忘记密码')} subtitle={t('输入您的注册邮箱，我们将发送验证码')} onBack={() => goBack('#profile')} />
       <div className="auth-body">
         <div className="auth-card">
           <form onSubmit={handleSendCode}>
@@ -1029,7 +1029,7 @@ export function ForgotPasswordPage({ navigate, setToast }) {
 }
 
 /* ================= 重置密码 ================= */
-export function ResetPasswordPage({ navigate, setToast }) {
+export function ResetPasswordPage({ navigate, goBack, setToast }) {
   const { t } = useLang();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -1074,7 +1074,7 @@ export function ResetPasswordPage({ navigate, setToast }) {
 
   return (
     <div className="auth-page">
-      <AuthHero compact title={t('重置密码')} subtitle={t('请输入您的新密码')} onBack={() => navigate('#profile')} />
+      <AuthHero compact title={t('重置密码')} subtitle={t('请输入您的新密码')} onBack={() => goBack('#profile')} />
 
       <div className="auth-body">
         <div className="auth-card">

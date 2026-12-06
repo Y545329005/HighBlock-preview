@@ -381,6 +381,12 @@ input, select, textarea {
 .privacy-list-page {
   padding-top: 0;
 }
+/* 2026-12-06：单据下载条吸底，给纸尾留出可滚动空间（打印时由 print 段归零） */
+.doc-page { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+/* 单据页也跟新基座同色：返回箭头与下载按钮不再是旧品牌蓝 #3660FF */
+.doc-page .back-btn { color: var(--brand-deep); }
+.doc-actions .btn-primary { background: var(--brand-deep); border-color: var(--brand-deep); }
+.doc-actions .btn-primary:active { background: var(--brand-deep-press); border-color: var(--brand-deep-press); }
 
 /* 法律清单页不进 hb-app（文档版式，内容归法务），但外壳动作要跟新基座同色：
    否则整站深蓝、唯独这一页返回箭头是旧品牌蓝 #3660FF。 */
@@ -7986,7 +7992,10 @@ input, select, textarea {
   letter-spacing: -0.02em;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+/* 长区间（3.6–4.0%）比 8–10% 多两字符，display-md 会把「4.0%」挤到第二行；降一档保住单行 */
+.p-fund-detail-target-value.is-long { font-size: var(--text-display-sm); }
 
 .p-fund-detail-nav {
   display: flex;
@@ -8640,35 +8649,8 @@ input, select, textarea {
   box-sizing: border-box;
 }
 
-/* 缩放开关：固定在 App 右缘、操作条上方（100% 默认，先看清字） */
-.doc-zoom {
-  position: fixed;
-  right: max(16px, calc((100vw - 430px) / 2 + 16px));
-  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  z-index: 30;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--bg-card);
-  box-shadow: var(--shadow-md);
-}
-
-.doc-zoom button {
-  min-height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.doc-zoom button[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--bg-card); /* 同 accompanying-btn.active：实底反色字 token 化（2026-11-30） */
-}
+/* 2026-12-06：缩放控件移除，单据固定按容器宽度适配；下载由页面底部吸底条承担。
+   保留 .doc-canvas 的 210mm 规格与 print 段收口。 */
 
 .doc-head {
   display: flex;
@@ -8897,10 +8879,21 @@ input, select, textarea {
 .doc-foot span:last-child { flex: none; white-space: nowrap; }
 .doc-nowrap { white-space: nowrap; }
 
-.doc-actions {
-  /* 三类单据页均为单主按钮（手动「发送到邮箱」2026-11-13 下线后） */
-  display: block;
+/* 单据操作条（2026-12-06）：单主按钮，固定在 App 宽度内、吸底；
+   查看器不再提供缩放，下载不必滚到纸尾。 */
+.bottom-action-bar.doc-actions {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-light);
+  z-index: 90;
 }
+.bottom-action-bar.doc-actions .btn { flex: 1; }
 
 .doc-unready-title {
   margin-bottom: 4px;
@@ -9250,7 +9243,6 @@ input, select, textarea {
   .doc-viewport { overflow: visible; padding: 0; }
   /* !important：contentWidth 调用方（如清单表 640）的内联宽度在打印时一律放开给 A4 纸面 */
   .doc-canvas { width: auto !important; margin: 0; zoom: 1 !important; }
-  .doc-zoom { display: none !important; }
   .doc-sheet {
     width: auto;
     min-height: 0;

@@ -39,6 +39,8 @@ const DECL_MAP = {
 export default function SubscriptionDoc({ id, goBack }) {
   const { t } = useLang();
   const order = getProjectOrderById(id);
+  // 返回上一页（2026-12-06 统一口径）：从财富条来就回财富，从认购进度来就回进度；
+  // 深链直入/刷新时 fallback 到财富页。
   const back = () => goBack('#invest');
 
   if (!order) {
@@ -59,7 +61,8 @@ export default function SubscriptionDoc({ id, goBack }) {
   const projectName = project ? projectTitle(project, 'zh-HK') : order.projectId;
   const offering = getProjectOffering(order.projectId);
   const title = TITLE_MAP[order.status] || TITLE_MAP.pending_confirm;
-  const sym = order.currency === 'USD' ? '$' : order.currency === 'CNY' ? '¥' : 'HK$';
+  // 币种符号与 App 内一致（US$ / CN¥ / HK$），不在单据里退回单字符 $
+  const sym = order.currency === 'USD' ? 'US$' : order.currency === 'CNY' ? 'CN¥' : 'HK$';
   const shares = order.status === 'confirmed' ? (Number(order.amount) / (order.nav || 1)) : null;
   const fields = [
     { label: '项目', value: projectName },

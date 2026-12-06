@@ -310,7 +310,7 @@ export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack 
                           <span className="p-funds-card-facts">
                             <span className="p-funds-card-fact">
                               <span className="p-funds-card-fact-k">{t('锁定期')}</span>
-                              <span className="p-funds-card-fact-v">{fundMonthsLabel(f.lockMonths, t)}</span>
+                              <span className="p-funds-card-fact-v">{fundMonthsLabel(f.lockMonths, t, t('无锁定'))}</span>
                             </span>
                             <span className="p-funds-card-fact">
                               <span className="p-funds-card-fact-k">{t('起投')}</span>

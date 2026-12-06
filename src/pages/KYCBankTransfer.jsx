@@ -125,7 +125,7 @@ export default function KYCBankTransfer({ navigate, goBack }) {
     <div className="kyc-page">
       <div className="kyc-header">
         <div className="kyc-header-inner">
-          <button className="kyc-back-btn" onClick={goBack}>
+          <button className="kyc-back-btn" onClick={() => goBack('#profile')}>
             <ArrowLeft size={20} />
             <span>{t('返回')}</span>
           </button>

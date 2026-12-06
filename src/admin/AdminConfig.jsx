@@ -594,7 +594,7 @@ export default function AdminConfig({ admin }) {
         return (
           <>
             <div className="admin-config-account-title">入口卡文案（三语，对所有 PI 客户展示）</div>
-            <p className="admin-form-hint">只做服务介绍与联系路径：不出现「立即投资」「开通即享」类行动词，不承诺收益。文案由法务定稿后在此维护，改字不发版。</p>
+            <p className="admin-form-hint">只做服务介绍与联系路径：不出现「立即投资」「开通即享」类行动词，不承诺收益。文案修改后即时生效，无需发版。</p>
             {[
               { key: 'title', label: '标题' },
               { key: 'desc', label: '说明' },
@@ -695,7 +695,7 @@ export default function AdminConfig({ admin }) {
                 <option value="service">联系客服</option>
               </select>
             </div>
-            <div className="admin-form-hint">所有值为 0 表示「待合规填写」，业务上不当作免费。协议逐份可覆盖这里的默认值。</div>
+            <div className="admin-form-hint">所有值为 0 表示该费用项尚未填写，业务上不当作免费。协议逐份可覆盖这里的默认值。</div>
             {mandateErr && <p className="form-error">{mandateErr}</p>}
             <div className="admin-form-actions">
               <button className="btn btn-primary btn-md" onClick={handleMandateSave}><Save size={15} /> 保存委托账户配置</button>

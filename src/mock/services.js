@@ -27,8 +27,8 @@ export const digitalAssetTerms = {
     'zh-HK': 'HighBlock Custody Limited',
     en: 'HighBlock Custody Limited',
   },
-  // 三份文件。agreementId 为 null = 法务尚未提供正文：同意句里只显示名称 +「待法務定稿」，
-  // 不给空正文（空弹窗比不弹更糟）；版本只进同意记录，不在界面展示。
+  // 三份文件。agreementId 为 null = 正文尚未提供：这类文件不进界面的同意句
+  //（空弹窗比不弹更糟，「待定稿」标签也不该出现在客户面前）；版本只进同意记录，不在界面展示。
   // 提供方已确认为独立主体 HighBlock Custody Limited：三份都必须是该主体自己的文本，
   // 尤其隐私政策——数据控制者不同，不能沿用 HighBlock Securities 的 v1.3。
   docs: [

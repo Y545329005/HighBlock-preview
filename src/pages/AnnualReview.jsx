@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import {
   getFavoriteProjects, getViewedProjects, getMyRegistrations, getProjectPortfolio,
-  getProjectDividends, subscriptions, fundOrders, currentUser, platformBrand,
+  getProjectDividends, subscriptions, fundOrders, currentUser,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import '../ui/tokens.css';
@@ -12,11 +12,12 @@ import '../ui/modules.css';
 // 年度投资足迹（2026-12-05）
 //
 // 年终回看是留存动作，不是收益宣传：只统计「参与过什么」，不出现金额、收益率、
-// 排名或与他人比较。分享卡同理——能分享的是参与密度，不是业绩。
+// 排名或与他人比较。（分享卡已于 2026-12-06 按标注删除：生成即一段可复制的文字，
+// 用户没有使用场景，留在页尾只是一枚没用的大按钮。）
 //
 // 数据全部来自已有记录（浏览 / 关注 / 报名 / 咨询 / 持仓 / 分红 / 基金交易），
 // 同一年内去重后按月聚合，不做任何补零以外的加工。
-export default function AnnualReview({ goBack, setToast }) {
+export default function AnnualReview({ goBack }) {
   const { t } = useLang();
   const year = new Date().getFullYear();
   const uid = currentUser.id;
@@ -55,23 +56,6 @@ export default function AnnualReview({ goBack, setToast }) {
 
   const maxMonth = Math.max(1, ...data.months);
   const peak = data.months.indexOf(Math.max(...data.months));
-  const [showCard, setShowCard] = useState(false);
-
-  const copyCard = async () => {
-    const lines = [
-      `${platformBrand.nameZh} · ${year} ${t('年度投资足迹')}`,
-      `${t('关注项目')} ${data.favorites}`,
-      `${t('参加路演')} ${data.regs}`,
-      `${t('发起咨询')} ${data.consults}`,
-      `${t('在持项目')} ${data.holdings}`,
-    ];
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      setToast?.(t('已复制分享文案'));
-    } catch (e) {
-      setToast?.(t('复制失败，请长按选择'));
-    }
-  };
 
   return (
     <div className="hb-app">
@@ -111,7 +95,7 @@ export default function AnnualReview({ goBack, setToast }) {
                 <i
                   key={i}
                   className={i === peak && data.months[i] > 0 ? 'hi' : undefined}
-                  style={{ height: `${Math.max(4, (v / maxMonth) * 100)}%` }}
+                  style={{ height: `${Math.max(4, (v / maxMonth) * 100)}%`, '--i': i }}
                   title={`${i + 1}${t('月')} · ${v}`}
                 />
               ))}
@@ -123,24 +107,6 @@ export default function AnnualReview({ goBack, setToast }) {
               {t('按月统计浏览、路演、分红与基金交易。')}
             </p>
           </div>
-
-          <button type="button" className="hb-ann-share" onClick={() => setShowCard((v) => !v)}>
-            {showCard ? t('收起分享卡') : t('生成分享卡')}
-          </button>
-
-          {showCard ? (
-            <div className="hb-ann-card">
-              <div className="brand">{platformBrand.nameZh.toUpperCase()} · {year}</div>
-              <h3>{t('年度投资足迹')}</h3>
-              <div className="row"><span>{t('关注项目')}</span><b>{data.favorites}</b></div>
-              <div className="row"><span>{t('参加路演')}</span><b>{data.regs}</b></div>
-              <div className="row"><span>{t('发起咨询')}</span><b>{data.consults}</b></div>
-              <div className="row"><span>{t('在持项目')}</span><b>{data.holdings}</b></div>
-              <button type="button" className="hb-ann-share" style={{ marginTop: 14 }} onClick={copyCard}>
-                {t('复制分享文案')}
-              </button>
-            </div>
-          ) : null}
 
           <p className="hb-note" style={{ marginTop: 'var(--hb-s5)' }}>
             {t('只统计参与记录，不含金额与收益，也不与其他用户比较。')}

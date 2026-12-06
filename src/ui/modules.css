@@ -34,6 +34,23 @@
 .hb-kv:first-child { border-top: 0; }
 .hb-kv span { color: var(--hb-muted); }
 .hb-kv b { font-weight: 600; }
+/* 可点行（2026-12-06）：缴款计划的每一行都能进认购回执。
+   button 默认边框/底色要清掉，但保留 .hb-kv 的发丝线；:first-child 的 0 边框特异性更高。 */
+.hb-kv--tap {
+  width: 100%;
+  appearance: none;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--hb-line);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.hb-kv--tap:active { background: var(--hb-panel); }
+.hb-kv--tap:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 2px;
+}
 
 /* 入口卡：探索页 / 资产页共用，进新模块的唯一正向入口 */
 .hb-entry {
@@ -399,10 +416,25 @@
 .hb-ann-stat b { display: block; font-size: 22px; line-height: 1; font-weight: 700; }
 .hb-ann-stat span { font-size: var(--hb-text-2xs); color: var(--hb-muted); display: block; margin-top: 4px; }
 .hb-ann-chart { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: var(--hb-s4); }
-.hb-ann-chart i { flex: 1; background: rgba(18, 45, 94, 0.14); border-radius: 1px; min-height: 2px; }
+/* 入场：12 根按月依次从底部生长（2026-12-06 标注）。只动 transform，
+   容器 64px 与下方月份行的位置不变，不会把页面顶来顶去；
+   顺序由渲染时写入的 --i 决定，媒体查询关掉时直接给终态。 */
+.hb-ann-chart i {
+  flex: 1;
+  background: rgba(18, 45, 94, 0.14);
+  border-radius: 1px;
+  min-height: 2px;
+  transform-origin: bottom;
+  animation: hb-ann-grow 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: calc(80ms + var(--i, 0) * 30ms);
+}
+@keyframes hb-ann-grow { from { transform: scaleY(0); } }
 .hb-ann-chart i.hi { background: var(--hb-gold); }
 .hb-ann-months { display: flex; gap: 4px; margin-top: 4px; }
 .hb-ann-months span { flex: 1; text-align: center; font-size: 12px; color: var(--hb-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .hb-ann-chart i { animation: none; }
+}
 .hb-ann-share {
   width: 100%;
   height: 40px;
@@ -415,17 +447,6 @@
   font-weight: 600;
   margin-top: var(--hb-s5);
 }
-.hb-ann-card {
-  border: 1px solid var(--hb-gold-line);
-  background: var(--hb-gold-soft);
-  border-radius: var(--hb-r1);
-  padding: var(--hb-s5);
-  margin-top: var(--hb-s4);
-}
-.hb-ann-card .brand { font-size: var(--hb-text-2xs); letter-spacing: 0.18em; color: var(--hb-lock); }
-.hb-ann-card h3 { margin: 6px 0 12px; font-size: var(--hb-text-3xl); }
-.hb-ann-card .row { display: flex; justify-content: space-between; font-size: var(--hb-text-sm); padding: 5px 0; }
-.hb-ann-card .row span { color: var(--hb-muted); }
 
 /* --------------------------------- 7 投资计算器 -------------------------- */
 .hb-calc-field {
@@ -826,6 +847,8 @@
   margin-top: var(--hb-s4);
 }
 .hb-fund-pi .hb-btn { align-self: flex-start; }
+/* 公开层唯一的产品入口（2026-12-06）：路演列表底部的「专业投资者活动与基金服务」。
+   金色柔底 + 锁形语义，不列任何产品名。 */
 .hb-pi-entry {
   display: flex;
   align-items: center;
@@ -914,113 +937,228 @@
   padding-top: var(--hb-s4);
 }
 .hb-invest-top .hb-display { margin: 0; }
-/* 组合诊断入口：页面右上角文字按钮，不再占底部整卡 */
-.hb-invest-tool {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  appearance: none;
-  border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r-pill);
-  padding: 6px 12px;
-  background: var(--hb-bg);
-  color: var(--hb-text);
-  font: inherit;
-  font-size: var(--hb-text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.hb-invest-tool::after {
-  content: "";
-  position: absolute;
-  inset: -7px -6px;
-}
-.hb-invest-tool:active { background: var(--hb-panel); }
-.hb-invest-tool svg { color: var(--hb-muted); flex: none; }
 
-/* 持仓市值卡（2026-12-06）：材质复用 .hb-pfolio（基金首页 / 持仓详情同一块深蓝），
-   财富页与两个下钻页同一张「钱的面」；本页只覆盖圆角与金额字号。
-   深底涨跌另配一档：#0f7a3d 在 #0b1f42 上过不了对比，跌用 #f2a5a5（与 .hb-pfolio 同源）。 */
+/* 持仓市值卡（2026-12-06 减负）：材质复用 .hb-pfolio（基金首页 / 持仓详情同一块深蓝），
+   财富页与两个下钻页同一张「钱的面」；这里只补金顶线、眼睛与收益胶囊。
+   收益构成三格已撤（2026-12-06 二轮）：解释性信息去组合结构，不占首屏。 */
 .hb-invest-mast {
+  position: relative;
+  overflow: hidden;
   margin: var(--hb-s3) 0 0;
   border-radius: var(--hb-r4);
+  padding-top: 20px;
 }
 .hb-invest-mast .hb-pfolio-v { font-size: 32px; }
-.hb-invest-mast .hb-pfolio-pnl.is-down strong,
-.hb-invest-mast .hb-pfolio-pnl.is-down span { color: #f2a5a5; }
-.hb-invest-mast-rule {
-  width: 26px;
-  height: 2px;
-  margin-bottom: 10px;
-  background: var(--hb-gold);
-}
-
-/* 服务入口宫格（2026-12-06 · 二审）：不再自带一套 .hb-svc-*，直接复用资金页的
-   .asset-grid / .asset-tile——无边框、无副文案，图标 40px 软底 + 12px 标签，
-   两页从此共用一条实现。这里只补本页需要的上边距与两格铺满。 */
-.hb-invest-svc { margin-top: var(--hb-s3); }
-.asset-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-/* 待确权订单（2026-12-06）：不再是独立提示块，而是「项目持仓」段内的首行。
-   浅灰底 + 圆角把它和真持仓分开——它还没有市值，金额是认购额；
-   行内副行直接写「无需操作」，块头也不再说「处理中」。 */
-.hb-invest-row.is-pending {
-  margin-bottom: 2px;
-  padding: 11px 12px;
-  border-radius: var(--hb-r1);
-  background: var(--hb-panel);
-}
-/* 浅灰块本身已经是分隔：紧跟其后的第一条真持仓不再叠一条线 */
-.hb-invest-row.is-pending + .hb-invest-row { border-top: 0; }
-.hb-invest-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  margin-top: 3px;
-  color: var(--hb-gold-text);
-  font-size: var(--hb-text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.hb-invest-go svg { flex: none; }
-
-/* 段尾收口（2026-12-06）：缴款计划全站唯一入口，挂在项目持仓段末尾。
-   左「繳款計劃 ›」右「下一筆 日期」；一行、无底色，不当第二张卡。 */
-.hb-invest-tail {
+.hb-invest-mast-k {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--hb-s3);
-  width: 100%;
+  gap: var(--hb-s2);
+}
+.hb-invest-mast-rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin: 0;
+  background: linear-gradient(90deg, transparent, var(--hb-gold) 50%, transparent);
+}
+.hb-invest-eye {
   appearance: none;
   border: 0;
-  border-top: 1px solid var(--hb-line);
-  margin-top: 4px;
-  padding: 11px 0 2px;
-  background: none;
+  margin: -6px -4px 0 0;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hb-r-pill);
+  background: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.78);
+  flex: none;
+}
+.hb-invest-eye:active { background: rgba(255, 255, 255, 0.18); }
+.hb-invest-pnlpill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 9px;
+  padding: 4px 10px;
+  border-radius: var(--hb-r-pill);
+  background: rgba(126, 226, 184, 0.14);
+  color: var(--hb-on-dark-pos);
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hb-invest-pnlpill.is-down {
+  background: rgba(242, 165, 165, 0.14);
+  color: var(--hb-on-dark-neg);
+}
+/* 深底上的小标签：旗舰卡的「市值 / 份额 / 单位净值」用；英雄卡的三格已撤 */
+.hb-invest-fact-k {
+  display: block;
+  font-size: var(--hb-text-2xs);
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.60);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* 待确权行（2026-12-06 四轮）：没有市值/收益/估值，三列统一用弱化色显示 `--`。 */
+.hb-invest-nums.is-muted .hb-invest-val,
+.hb-invest-nums.is-muted .hb-invest-pnl {
+  color: var(--hb-muted);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.hb-invest-nums.is-muted .hb-invest-date { line-height: 1.4; }
+.hb-invest-nums.is-muted .hb-invest-val svg { color: var(--hb-muted); }
+/* 待确权行没有三列数据：三个 `--` 并排，避免行高被三条空行拉长 */
+.hb-invest-row.is-pending-row .hb-invest-nums {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.hb-invest-row.is-pending-row .hb-invest-pnl,
+.hb-invest-row.is-pending-row .hb-invest-date { margin-top: 0; }
+.hb-invest-pend-chev {
+  color: var(--hb-muted);
+  flex: none;
+  align-self: center;
+}
+
+/* 分组白卡（方案 A，2026-12-06）：段头收进卡头，行与行之间是发丝线，卡与页面同宽。
+   画布仍是白底——只靠 1px 描边分组，不与探索 / 资金两页换底。 */
+.hb-invest-card {
+  margin-top: var(--hb-s3);
+  padding: 0 var(--hb-s3);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r4);
+  background: var(--hb-bg);
+}
+.hb-invest-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0 10px;
+  border-bottom: 1px solid var(--hb-line);
+}
+.hb-invest-card-head h2 {
+  margin: 0;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+/* 行首 monogram：深蓝方块 + 金色字；Latin 缩写走 is-tiny，不缩中文名 */
+.hb-invest-mono {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--hb-text);
+  color: var(--hb-gold);
+  font-size: var(--hb-text-sm);
+  font-weight: 800;
+  letter-spacing: .01em;
+}
+.hb-invest-mono.is-tiny {
+  font-size: var(--hb-text-2xs);
+  letter-spacing: 0;
+}
+.hb-invest-card > .hb-invest-row:first-child,
+.hb-invest-card-head + .hb-invest-row { border-top: 0; }
+.hb-invest-card > .hb-invest-row:last-child { padding-bottom: 13px; }
+
+/* 旗舰卡（月度开放产品 = 多策略 FOF）：一行金额装不下「窗口 + 锁定期」，改三格事实。 */
+.hb-invest-card.is-flagship {
+  display: block;
+  width: 100%;
+  appearance: none;
+  padding: 13px var(--hb-s3) 14px;
   font: inherit;
   color: inherit;
   text-align: left;
 }
-.hb-invest-tail-k {
-  display: inline-flex;
+.hb-invest-card.is-flagship:active { background: var(--hb-panel); }
+.hb-invest-flag-head {
+  display: flex;
   align-items: center;
-  gap: 1px;
-  font-size: var(--hb-text-xs);
-  font-weight: 600;
-  color: var(--hb-gold-text);
-  white-space: nowrap;
+  justify-content: space-between;
+  gap: 10px;
 }
-.hb-invest-tail-k svg { flex: none; }
-.hb-invest-tail-v {
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
+.hb-invest-flag-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.hb-invest-flag-name {
+  display: block;
+  min-width: 0;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.hb-invest-flag-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--hb-s2);
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hb-line);
+}
+.hb-invest-flag-facts > span { min-width: 0; }
+.hb-invest-flag-facts .hb-invest-fact-k { color: var(--hb-muted); }
+.hb-invest-flag-facts b {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-base);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.hb-invest-tail:active .hb-invest-tail-k { color: var(--hb-text); }
+
+/* ≤360：FOF 旗舰卡的头与三格在窄屏会互相挤——标题被锁定期胶囊压成一字一行，
+   市值被省略号截断。改为标题占满一行、胶囊换到名下，三格变「标签左 / 值右」三行。 */
+@media (max-width: 360px) {
+  .hb-invest-flag-head { flex-wrap: wrap; row-gap: 6px; }
+  .hb-invest-flag-title { flex: 1 1 100%; }
+  .hb-invest-flag-head .hb-pill { align-self: flex-start; margin-left: 46px; }
+  .hb-invest-flag-facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .hb-invest-flag-facts > span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 0;
+    border-top: 1px solid var(--hb-line);
+  }
+  .hb-invest-flag-facts > span:first-child { border-top: 0; }
+  .hb-invest-flag-facts b {
+    margin-top: 0;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+/* 服务入口宫格（2026-12-06 二轮）：复用资金页的 .asset-grid / .asset-tile。
+   有持仓时三格：投后简报 / 组合结构 / 财富规划；无持仓时只剩财富规划，单列铺满。 */
+.hb-invest-svc { margin-top: var(--hb-s3); }
+.asset-grid.is-one { grid-template-columns: 1fr; }
+
+/* 项目 / 基金页签（2026-12-06 三轮）：与探索页同款的一级页签（金色下划线、墨色文字）。
+   标签只放文字；金额留在卡头/行内。 */
+.hb-invest-tabs { margin-top: var(--hb-s4); }
 
 /* 段头：与探索「精選項目 6 個」同档 */
 .hb-invest-sec {
@@ -1045,7 +1183,13 @@
   font-variant-numeric: tabular-nums;
 }
 .hb-invest-sec-sum b { color: var(--hb-text); font-weight: 700; }
-/* 基金段头入口：基金小计已在 hero，段头不重复；12px 文字动作，命中区外扩到 44px */
+/* 页签下沿已经是分隔线：紧跟页签的基金段头不再叠一条 border-top */
+.hb-invest-sec.is-tabbed {
+  margin-top: var(--hb-s3);
+  padding-top: 0;
+  border-top: 0;
+}
+/* 基金段头入口：基金小计在页签上，这里不重复；12px 文字动作，命中区外扩到 44px */
 .hb-invest-sec-link {
   position: relative;
   flex: none;
@@ -1073,12 +1217,13 @@
    项目封面与基金字标块撤掉——图上那 52px 一列只重复了名称，还占掉名称的行宽。 */
 .hb-invest-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   column-gap: 10px;
-  align-items: start;
+  align-items: center;
   width: 100%;
   appearance: none;
   border: 0;
+  border-top: 1px solid var(--hb-line);
   padding: 12px 0;
   background: none;
   font: inherit;
@@ -1187,15 +1332,221 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ≤360：金额/收益/日期落到第二行；不藏数据。去掉封面列后单列排，
-   英文 pill（Pending confirmation）+ 长项目名不会再压到金额。 */
+/* ≤360：金额/收益/日期落到第二行；monogram 与名称留在第一行，不藏数据。 */
 @media (max-width: 360px) {
   .hb-invest-top { gap: 10px; }
-  .hb-invest-row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
-  .hb-invest-nums { grid-column: 1; grid-row: 2; }
+  .hb-invest-row { grid-template-columns: 36px minmax(0, 1fr); row-gap: 2px; }
+  .hb-invest-nums { grid-column: 1 / -1; grid-row: 2; text-align: right; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hb-history-toggle svg { transition: none; }
+}
+
+/* ------------------------- 闲置资金 / 自动申购（2026-12-06） -------------------------
+   授权控制台，不是第二个基金页：上半页拆解「这次能扫多少」，中间开关与保留金额，
+   下半页是扫入记录。口径见 data.js getMmfSweepQuote。 */
+.mmf-hero { margin: var(--hb-s4) 0 var(--hb-s4); }
+.mmf-hint { margin: 6px 0 0; }
+.mmf-note {
+  margin: 8px 0 0;
+  color: var(--hb-gold-text);
+  font-weight: 600;
+}
+.mmf-h2 { margin-top: var(--hb-s6); }
+/* 拆解表比设置页的行更密：四行是同一个公式的四项，不是四个可点入口 */
+.mmf-lines .hb-listrow {
+  min-height: 0;
+  padding: 10px 0;
+}
+.mmf-lines .hb-listrow-label,
+.mmf-lines .hb-listrow-value {
+  font-size: var(--hb-text-md);
+}
+.mmf-lines .hb-listrow-value {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mmf-card {
+  padding: 13px var(--hb-s3);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r4);
+  background: var(--hb-bg);
+}
+.mmf-switchrow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hb-line);
+}
+.mmf-switchtext strong {
+  display: block;
+  font-size: var(--hb-text-lg);
+}
+.mmf-switchtext span {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--hb-text-xs);
+  line-height: 1.65;
+  color: var(--hb-muted);
+}
+.mmf-switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  margin-top: 2px;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-panel);
+  box-shadow: inset 0 0 0 1px var(--hb-line);
+}
+.mmf-switch.is-on {
+  background: var(--hb-action);
+  box-shadow: none;
+}
+.mmf-switch i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--hb-bg);
+  box-shadow: 0 1px 2px rgba(18, 45, 94, 0.20);
+  transition: transform .18s ease;
+}
+.mmf-switch.is-on i { transform: translateX(18px); }
+.mmf-threshold { padding-top: 12px; }
+.mmf-threshold label {
+  display: block;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.mmf-threshold-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mmf-prefix {
+  font-size: var(--hb-text-md);
+  color: var(--hb-muted);
+}
+.mmf-input {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  padding: 9px 10px;
+  background: var(--hb-bg);
+  font: inherit;
+  font-size: var(--hb-text-md);
+  color: var(--hb-text);
+  font-variant-numeric: tabular-nums;
+}
+.mmf-save {
+  appearance: none;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  padding: 9px 12px;
+  background: var(--hb-panel);
+  font: inherit;
+  font-size: var(--hb-text-xs);
+  font-weight: 600;
+  color: var(--hb-text);
+}
+.mmf-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  appearance: none;
+  margin-top: var(--hb-s3);
+  padding: 12px var(--hb-s3);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r4);
+  background: var(--hb-bg);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.mmf-product:active { background: var(--hb-panel); }
+.mmf-product b {
+  display: block;
+  font-size: var(--hb-text-lg);
+}
+.mmf-product-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.mmf-product svg { color: var(--hb-muted); flex: none; }
+.mmf-foot {
+  margin-top: var(--hb-s5);
+  padding-top: 12px;
+  border-top: 1px solid var(--hb-line);
+  line-height: 1.75;
+}
+.mmf-terms ul {
+  margin: 0 0 var(--hb-s4);
+  padding-left: 18px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.8;
+  color: var(--hb-muted);
+}
+.mmf-terms li + li { margin-top: 4px; }
+.mmf-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 var(--hb-s4);
+  font-size: var(--hb-text-sm);
+}
+.mmf-check input { margin-top: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .mmf-switch i { transition: none; }
+}
+
+/* 质押功能预览（2026-12-06）：锁定态下的只读试算，示例条款必须与真页面同屏可辨 */
+.pledge-preview-note {
+  margin: var(--hb-s4) 0;
+  padding: 10px 12px;
+  border-radius: var(--hb-r1);
+  background: var(--hb-gold-soft);
+  color: var(--hb-gold-text);
+}
+.pledge-demo {
+  margin: var(--hb-s4) 0 var(--hb-s5);
+  padding: 12px 13px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+}
+.pledge-demo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.pledge-demo-head b {
+  color: var(--hb-text);
+  font-size: var(--hb-text-lg);
+  font-variant-numeric: tabular-nums;
+}
+.pledge-demo input[type="range"] {
+  width: 100%;
+  margin-top: 10px;
+  accent-color: var(--hb-action);
 }
 
 /* ----------------------------- 资金页（2026-12-05 F2 版 · 半圆弧 + 宫格） -----------------------------
@@ -1384,6 +1735,64 @@
 }
 .asset-cta { margin-top: var(--hb-s4); }
 
+/* 闲置资金入口（2026-12-06）：宫格之前的一整行。左图标 + 状态，右「可扫入」金额。
+   它回答的是「现金还能做什么」，不是工具箱里的第七格。 */
+.asset-sweep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  appearance: none;
+  margin-top: var(--hb-s4);
+  padding: 11px 13px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r4);
+  background: var(--hb-bg);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.asset-sweep:active { background: var(--hb-panel); }
+.asset-sweep-ico {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hb-r1);
+  background: var(--hb-data-teal-soft);
+  color: var(--hb-data-teal);
+}
+.asset-sweep-text { min-width: 0; flex: 1; }
+.asset-sweep-text b {
+  display: block;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+}
+.asset-sweep-text span {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.asset-sweep-num {
+  flex: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.asset-sweep-k {
+  display: block;
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-muted);
+}
+.asset-sweep-num b {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--hb-text-base);
+  white-space: nowrap;
+}
+.asset-sweep-go { flex: none; color: var(--hb-muted); }
+
 /* 3×2 宫格：账户 + 服务；锁定项灰显 + 图标右上角小锁（2026-12-06：不再占一行副文案） */
 .asset-grid {
   display: grid;
@@ -1453,6 +1862,27 @@
   color: var(--hb-muted);
   font-size: var(--hb-text-sm);
   text-align: center;
+}
+
+/* 零余额空态（2026-12-06）：不再画空弧与三行 0.00%，用一张说明卡回答「为什么是 0、下一步做什么」 */
+.asset-zero {
+  margin: var(--hb-s4) 0 var(--hb-s2);
+  padding: 30px 18px;
+  border-radius: var(--hb-r4);
+  background: var(--hb-panel);
+  text-align: center;
+}
+.asset-zero-k {
+  display: block;
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+}
+.asset-zero-p {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.7;
+  color: var(--hb-muted);
 }
 
 /* 持仓行次行：日期不拆行（英文 "Valued 2026-07-29" 曾在 320 断成 2026-07-/29） */

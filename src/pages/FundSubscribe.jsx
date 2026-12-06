@@ -69,8 +69,12 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
       setError(t(res.error));
       return;
     }
-    setToast && setToast(t('申购申请已提交，资金已冻结，等待财务确认'));
-    navigate('#fund-orders');
+    // 货基 T+0（2026-12-06）：提交即确认，文案与落点都不能再说「冻结 / 等财务确认」。
+    const instant = fund?.dealing?.instantConfirm === true;
+    setToast && setToast(instant
+      ? t('申购已确认，份额已入账')
+      : t('申购申请已提交，资金已冻结，等待财务确认'));
+    navigate(instant ? '#funds/holdings' : '#fund-orders');
   };
 
   // 未上架 / 不存在：不可进入申购流程（数据层 submitFundOrder 也拦 status）
@@ -104,8 +108,8 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
       <div className="p-fund-trade-ident">
         <div className="p-fund-trade-ident-name">{t(fund.name)}</div>
         <div className="p-fund-trade-ident-meta">
-          <span>{t('锁定')} {fundMonthsLabel(fund.lockMonths, t)}</span>
-          <span>{t('期限')} {fundMonthsLabel(fund.termMonths, t)}</span>
+          <span>{t('锁定')} {fundMonthsLabel(fund.lockMonths, t, t('无锁定'))}</span>
+          <span>{t('期限')} {fundMonthsLabel(fund.termMonths, t, t('无固定期限'))}</span>
           {/* 身份条写产品条款（首笔）；追加门槛是持仓状态相关口径，动态提示在下方输入区 */}
           <span>{t('首笔')} {currency} {formatExactAmount(minInvestment)}</span>
         </div>
@@ -222,7 +226,9 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
 
       {/* 口径说明：私募按确认日净值复核，估算≠成交。这是本页最容易被误解的一条，常显不折叠 */}
       <p className="p-fund-trade-note">
-        {t('本页数字按最近净值估算；私募基金按确认日净值复核，实际成交份额可能不同。提交后资金立即冻结，财务确认前可撤销。')}
+        {fund?.dealing?.instantConfirm
+          ? t('货基按最近净值即时确认，份额立即入账；赎回同样 T+0。')
+          : t('本页数字按最近净值估算；私募基金按确认日净值复核，实际成交份额可能不同。提交后资金立即冻结，财务确认前可撤销。')}
       </p>
       {/* 特殊申购（2026-11-13 会议）：经董事批准的例外（如首笔降档）走线下人工审批，前端不放开 */}
       <p className="p-fund-trade-note">
@@ -270,7 +276,9 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
             </dl>
 
             <p className="p-fund-trade-sheet-note">
-              {t('提交后资金立即冻结，财务按确认日净值复核后份额入账；确认前可撤销。')}
+              {fund?.dealing?.instantConfirm
+                ? t('提交后按最近净值即时确认，份额立即入账。')
+                : t('提交后资金立即冻结，财务按确认日净值复核后份额入账；确认前可撤销。')}
             </p>
 
             <div className="p-fund-trade-sheet-actions">

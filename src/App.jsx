@@ -233,15 +233,41 @@ export default function App() {
 
   // 返回上一页（原路径返回）。fallback = 栈空（深链直入/刷新）时的默认目标，
   // 即各页面原有的写死返回目标。栈非空时优先回栈顶（hashchange 自动弹栈）。
+  // 2026-12-06：候选页必须「当前身份进得去」。门控重定向已改 replace（不再把被拦页记进栈），
+  // 但登出 / 切账号 / KYC·PI 状态变化后旧栈项可能已不可达——弹到它只会再被门控弹走，
+  // 表现为返回键点了没反应或页面之间死循环。这里逐层弹掉不可达项，再决定落点。
   const goBack = useCallback((fallback) => {
-    const stack = navStackRef.current;
-    const target = stack[stack.length - 1] || fallback || 'projects';
     const current = parseHash(window.location.hash).full || 'projects';
-    if (target !== current) {
-      goBackFallbackRef.current = stack.length === 0;
-      window.location.hash = target;
+    const canEnter = (full) => {
+      if (!full || full === current) return false;
+      const target = parseHash(`#${full}`);
+      // 发布预览靠一次性 token 渲染，不在导航栈语义内；赛道地图已下线（旧深链落项目列表）
+      if (target.path === 'publish-preview' || target.path === 'sector-map') return false;
+      // 游客态认证页（登录 / 注册 / 找回 / 重置）由 App 早退分支或门控直接渲染，
+      // resolveGate 对它们只会给「要登录」——放行，否则返回会跳过登录页（忘记密码 → 探索）。
+      if (!isLoggedIn && AUTH_PATHS.has(target.path)) return true;
+      return !resolveGate({ path: target.path, isLoggedIn, user: currentUserData });
+    };
+    const stack = [...navStackRef.current];
+    let target = '';
+    while (stack.length) {
+      const candidate = stack[stack.length - 1];
+      if (!canEnter(candidate)) { stack.pop(); continue; }
+      target = candidate;
+      break;
     }
-  }, []);
+    if (!target) {
+      // 兜底也要过门控：#profile 对游客与 KYC/PI 未过用户恒可达，作为最后落点
+      const fb = String(fallback || '').replace(/^#/, '');
+      target = canEnter(fb) ? fb : (canEnter('profile') ? 'profile' : '');
+      // 兜底页就是当前页（无处可去）时保持原样，不构造自跳转
+      if (!target) { navStackRef.current = stack; return; }
+      goBackFallbackRef.current = true;
+    }
+    // 已弹掉的不可达项先落盘；选中的栈顶保留，交给 hashchange 统一弹栈
+    navStackRef.current = stack;
+    if (target !== current) window.location.hash = target;
+  }, [isLoggedIn]);
 
   const isAdmin = hash.path === 'admin';
   const isInIframe = window.parent !== window;
@@ -342,7 +368,7 @@ export default function App() {
     : null;
 
   if (!isLoggedIn && ['register', 'forgot-password', 'reset-password'].includes(hash.path)) {
-    const authProps = { navigate, setIsLoggedIn, setUser, setToast };
+    const authProps = { navigate, goBack, setIsLoggedIn, setUser, setToast };
     const authPage = (() => {
       switch (hash.path) {
         case 'register': return <RegisterPage {...authProps} />;
@@ -381,7 +407,7 @@ export default function App() {
         // 直接渲染登录页（避免副作用循环）
       }
       return (
-        <AdminLogin onLogin={handleAdminLogin} onBack={() => navigate('#projects')} />
+        <AdminLogin onLogin={handleAdminLogin} onBack={() => goBack('#projects')} />
       );
     }
     // 路由守卫（2026-08-24 · 角色权限管理配套）：此前权限只挡侧边栏菜单不挡 URL，直敲 hash 可越权进无权模块。
@@ -502,10 +528,19 @@ export default function App() {
     }
     const gate = resolveGate({ path: hash.path, isLoggedIn, user: currentUserData });
     if (gate?.type === 'login') {
+      // 游客门控（2026-12-06）：URL 真正落地成 #login?from=<被拦页>——
+      // 此前只把页面渲染成登录页、地址栏仍停在 #crypto/#asset，返回键无从知道来处。
+      // replace 不产生历史条目、不压栈；from 供 finishLogin 登录成功后回原页。
+      if (hash.path !== 'login') {
+        replaceNavigate(`#login?from=${encodeURIComponent(`#${hash.full}`)}`);
+      }
       return <LoginPage navigate={navigate} setIsLoggedIn={setIsLoggedIn} setUser={setUser} setToast={setToast} goBack={goBack} />;
     }
     if (gate?.type === 'redirect') {
-      navigate(gate.to);
+      // 门控重定向一律 replace（2026-12-06）：用 navigate 会把被拦页压进「上一页」，
+      // 返回时又被门控弹回来（#asset ⇄ #kyc-submitted 实测死循环）。replace 后
+      // 用户真正来处仍留在栈顶，返回键回到进入被拦页之前的那一页。
+      replaceNavigate(`#${gate.to}`);
       return null;
     }
     return renderAppPage(hash.path, hash.param, { navigate, replaceNavigate, goBack, setToast, isLoggedIn, setIsLoggedIn, param2: hash.param2, param3: hash.param3 });

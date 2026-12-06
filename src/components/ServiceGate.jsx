@@ -1,8 +1,9 @@
 // 数字资产账户开通（2026-12-04 由「服务确认」改名）：进入数字资产账户前的闸门。
 // 数字资产是资产域里的托管账户，不是与「探索」平级的服务——所以动作是「开通账户」，
 // 不是「切换服务」。提供方、保管关系与文件仍在同一页确认。
-// 待法务确认的三件事：用户对手方（直签 / 平台代理）、托管方牌照与可用词、
-// 子账户对账单由谁出具。定稿前 intro 沿用 2026-12-03 的独立主体表述。
+// 未定事项（用户对手方、托管方牌照与可用词、对账单出具方）不进界面：
+// 只写已确认的事实（提供方名称 + 独立主体表述），待确认项记录在项目决策清单里。
+// 文件同理——只有拿到正文（agreementId 存在）的才列入同意句，不以「待定稿」占位。
 // 只留对客做决定必需的三类事实：谁保管、什么不可逆、不受哪些保障。
 // 风险条目按托管口径写——客户不持有私钥、控制方式是授权批准（自托管文案不能照搬）。
 // 复用 terms-gate 的合规语义：遮罩点击不关闭、无 Esc 关闭、勾选前 CTA 禁用。
@@ -31,6 +32,9 @@ export default function ServiceGate({ onClose, onAgreed }) {
   const [viewingDoc, setViewingDoc] = useState(null);
   const entity = providerName(lang);
   const fill = (text) => text.replace('{entity}', entity);
+  // 三份文件名照列（2026-12-06）：同意对象必须完整，原型是示意用的。
+  // 有正文（agreementId）的渲染成可点链接；没有正文的只显示普通文字——
+  // 不挂「待法务定稿」这类内部进度标签，也不做成点了没反应的可点样式。
   // 并列文件之间的顿号/逗号属于排版标点，不单独进词典；书名称号只用于中文
   const sep = lang === 'en' ? ', ' : '、';
   const wrapDoc = (name) => (lang === 'en' ? name : `《${name}》`);
@@ -89,10 +93,7 @@ export default function ServiceGate({ onClose, onAgreed }) {
                         {wrapDoc(docName(d.id, t))}
                       </button>
                     ) : (
-                      <span className="hb-svcgate-pending">
-                        {wrapDoc(docName(d.id, t))}
-                        <i>{t('待法务定稿')}</i>
-                      </span>
+                      <span>{wrapDoc(docName(d.id, t))}</span>
                     )}
                   </span>
                 ))}

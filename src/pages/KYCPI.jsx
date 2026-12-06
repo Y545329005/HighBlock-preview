@@ -3,7 +3,7 @@ import { ArrowLeft, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useLang } from '../i18n';
 import { currentUser, submitPiCertification, recordAgreement } from '../mock/data';
 import AgreementModal from '../components/AgreementModal';
-import { HbButton, HbList, HbRow } from '../ui/components';
+import { HbButton, HbList, HbRow, HbSheet } from '../ui/components';
 import { HbFlowCta, HbUpload } from '../ui/flow';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -12,7 +12,7 @@ import '../ui/kit.css';
 // 独立于 KYC 的资格审核：类型二选一（资产达标 / 持牌人士），资产类型上传证明，
 // 持牌类型填 SFC NO + 机构名（后台凭公开记录核验）。提交后进入 PI 审核队列。
 // 逻辑零改动：validateForm / submitPiCertification / recordAgreement 三份声明留痕。
-export default function KYCPI({ navigate, goBack }) {
+export default function KYCPI({ navigate, exitFlow }) {
   const { t } = useLang();
   const profile = currentUser.kyc_profile || {};
 
@@ -27,6 +27,9 @@ export default function KYCPI({ navigate, goBack }) {
   const [piFile, setPiFile] = useState(profile.piProof ? { name: profile.piProof } : null);
   const [errors, setErrors] = useState({});
   const [viewingDoc, setViewingDoc] = useState(null); // PI 条款文档弹窗（2026-09-15）
+  // 退出确认（2026-12-06）：PI 表单整页在组件 state 里，提交才落库——
+  // 此前 ← 直接返回，填了一半的内容无声丢失。现在与 KYC 同一套出口与文案口径。
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   const update = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -89,7 +92,7 @@ export default function KYCPI({ navigate, goBack }) {
         <div className="hb-sticky">
           <div className="hb-detailbar" style={{ padding: '0 0 10px' }}>
             <div className="hb-titlegroup">
-              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#profile')}>
+              <button className="hb-back" aria-label={t('返回')} onClick={() => setShowExitConfirm(true)}>
                 <ArrowLeft size={20} />
               </button>
               <h1 className="hb-display" style={{ fontSize: 'var(--hb-display-sm)', margin: 0 }}>
@@ -204,6 +207,14 @@ export default function KYCPI({ navigate, goBack }) {
           <HbButton block onClick={handleSubmit}>{t('确认提交')}</HbButton>
         </HbFlowCta>
 
+        {/* 退出确认（2026-12-06）：退出 = 离开认证流程，统一落「个人信息」 */}
+        <HbSheet open={showExitConfirm} title={t('退出专业投资者认证？')} onClose={() => setShowExitConfirm(false)}>
+          <p className="hb-sheet-note">{t('退出后已填写的内容不会保留，下次需要重新填写。')}</p>
+          <div className="hb-btnrow">
+            <HbButton variant="outline" block onClick={exitFlow}>{t('离开')}</HbButton>
+            <HbButton block onClick={() => setShowExitConfirm(false)}>{t('继续填写')}</HbButton>
+          </div>
+        </HbSheet>
         {/* PI 条款文档弹窗 */}
         {viewingDoc && <AgreementModal agreementId={viewingDoc} onClose={() => setViewingDoc(null)} />}
       </div>

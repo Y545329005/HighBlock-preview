@@ -1,4 +1,4 @@
-import { Settings, Info, Copy, User, HelpCircle, ArrowLeft, Star, CalendarDays, ArrowLeftRight, FolderOpen, Footprints } from 'lucide-react';
+import { Settings, Info, Copy, User, HelpCircle, ArrowLeft, Star, CalendarDays, ArrowLeftRight, FolderOpen, Footprints, MessageCircle } from 'lucide-react';
 import { currentUser, getInvestorNo, getRiskAssessment } from '../mock/data';
 import { kycMetaOf, piMetaOf, piStateOf } from '../lib/accountStatus';
 import AccountManager from '../components/AccountManager';
@@ -21,7 +21,7 @@ import '../ui/modules.css';
 // 2026-12-05 收口（16 行 → 7 行）：
 // ① 投资计算器回基金详情、日历回资产页——两处都已有正向入口，这里不再留第二入口；
 // ② 「专属服务」与「待办」两页先后下线：动作类提示留在拦截点，等待类留在业务页
-//    （咨询 / 规划 / 缴款 / 简报在财富页，客户经理本页已有）；
+//    （规划 / 缴款 / 简报在财富页，咨询记录在本页服务与记录，客户经理本页已有）；
 // ③ 帮助 / 设定 / 关于回顶层；税务并入个人信息；多主体下线（entities: hidden），
 //    「账户与设置」二级页取消——它只剩两项，为一个二级页付一层导航不值；
 // ④ 邀请好友未开闸，入口下线（features.invite = hidden）；
@@ -125,8 +125,10 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
   // 服务与记录（2026-12-05）：只留「我手里有什么」。
   // 待办页已下线：动作类提示留在拦截点（申购 / 认购 / 认证），等待类留在业务页；
   // 角标不再有承载——一个数着「等平台」的角标永远清不掉，只是噪音。
+  // 2026-12-06：咨询记录从财富页移到这里——它是服务过程，不是资产。
   const primaryItems = [
     { icon: FolderOpen, label: '文件中心', hash: '#documents' },
+    { icon: MessageCircle, label: '咨询记录', hash: '#inquiries' },
     { icon: Footprints, label: '年度投资足迹', hash: '#annual-review' },
   ];
 

@@ -1573,16 +1573,18 @@
 }
 
 /* 托管根页：环境胶囊与探索同构（2026-12-06）。根页没有返回箭头；
-   子页（充值 / 提现 / 地址簿 / 记录）仍用 detailbar 返回。 */
+   子页（充值 / 提现 / 地址簿 / 记录）仍用 detailbar 返回。
+   胶囊必须钉在 y=20，与探索页头完全一致：探索那枚在 32px 行里居中（18+2），
+   这里没有行容器，靠 padding 20 补上；原先 8 让来回切换时胶囊上下跳 10px。 */
 .hb-envhead {
   display: flex;
   justify-content: center;
-  padding: 8px 0 0;
+  padding: var(--hb-s5) 0 var(--hb-s5);
 }
 
 .hb-cw-title {
   font-size: var(--hb-display-sm);
-  margin: 8px 0 2px;
+  margin: 0 0 2px;
 }
 
 /* 标题区（当前服务 chip + 大标题）：随内容滚走。
@@ -1606,6 +1608,13 @@
    （页头高度必须锁死，见 2026-12-01 那条）。 */
 .hb-disc-title {
   position: relative;
+}
+
+/* 大标题与上方胶囊行之间留 20px（2026-12-06 标注）：原来标题上距 8px，
+   37px 的字顶与 28px 的胶囊底只隔 10px，读起来挤。上距取 --hb-s4（18），
+   与页头自身 18px 上留白同一档；下距维持 12px，页签基线不动。 */
+.hb-disc-title .hb-display {
+  margin: var(--hb-s4) 0 12px;
 }
 
 /* 统计位与标题同基线，且必须落在右上角动作（EN / 铃铛）下方：
@@ -1698,14 +1707,16 @@
 .hb-headbtn.hb-disc-me {
   margin-right: auto;
   border-radius: 999px;
-  background: var(--hb-panel);
-  border: 1px solid var(--hb-line);
-  color: var(--hb-text);
+  /* 与「我的」页头像同一套（2026-12-06）：同一身份入口两处不得一个浅灰一个金，
+     否则读者会当成两个不同的东西。 */
+  background: var(--hb-gold-soft);
+  border: 1px solid var(--hb-gold-line);
+  color: var(--hb-gold-text);
 }
 
 .hb-headbtn.hb-disc-me:active {
-  background: var(--hb-panel);
-  color: var(--hb-text);
+  background: var(--hb-gold-soft);
+  color: var(--hb-gold-text);
   opacity: 0.8;
 }
 
@@ -1733,26 +1744,29 @@
   /* 低于条款/开户协议闸门（200）：首次进入时开户协议必须先签，服务确认其次 */
   z-index: 190;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: center;
   background: var(--hb-mask);
 }
 
+/* 开通确认是整页，不是贴底弹层（2026-12-06 标注）：
+   贴底时胶囊跟着内容高度浮动（实测 y=260），与探索页头（20）和托管根页（20）不一致，
+   来回切 Web3 看起来在上下抖。整页化后三处胶囊都钉在 y=20；
+   代价是顶部圆角与遮罩留白消失——观感从「弹层」变成「开通账户这一页」，与动作本身相符。 */
 .hb-svcgate {
   display: flex;
   flex-direction: column;
   width: min(430px, 100%);
-  max-height: 92vh;
-  border-radius: var(--hb-r4) var(--hb-r4) 0 0;
+  height: 100%;
   background: var(--hb-bg);
-  box-shadow: var(--hb-shadow-sheet);
 }
 
-/* 开通确认顶部也放环境胶囊：进入 Web3 的第一步就已经有「切回投资」的同一交互 */
+/* 开通确认顶部也放环境胶囊：进入 Web3 的第一步就已经有「切回投资」的同一交互。
+   20px 与探索页头、托管根页同一个落点，切换时胶囊不动。 */
 .hb-svcgate-env {
   display: flex;
   justify-content: center;
-  padding: var(--hb-s3) 0 0;
+  padding: var(--hb-s5) 0 0;
 }
 
 .hb-svcgate-head {
@@ -1760,7 +1774,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--hb-s3);
-  padding: var(--hb-s5) var(--hb-s5) var(--hb-s3);
+  padding: var(--hb-s5) var(--hb-s6) var(--hb-s3);
   border-bottom: 1px solid var(--hb-line);
 }
 
@@ -1784,7 +1798,7 @@
 .hb-svcgate-body {
   flex: 1;
   overflow-y: auto;
-  padding: var(--hb-s4) var(--hb-s5);
+  padding: var(--hb-s4) var(--hb-s6);
 }
 
 .hb-svcgate-intro {
@@ -1873,16 +1887,9 @@
   outline-offset: 2px;
 }
 
-.hb-svcgate-pending i {
-  margin-left: 2px;
-  font-style: normal;
-  font-size: var(--hb-text-2xs);
-  color: var(--hb-muted);
-  white-space: nowrap;
-}
 
 .hb-svcgate-foot {
-  padding: var(--hb-s3) var(--hb-s5) calc(var(--hb-s5) + env(safe-area-inset-bottom));
+  padding: var(--hb-s3) var(--hb-s6) calc(var(--hb-s5) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--hb-line);
 }
 
@@ -2331,10 +2338,12 @@
   display: grid;
   place-items: center;
   border-radius: var(--hb-r3);
-  /* 默认头像回到品牌深蓝（2026-12-02 反馈：浅灰让整页发素）——
-     图形仍是通用人形，不带姓名首字 */
-  background: var(--hb-action);
-  color: var(--hb-action-text);
+  /* 浅金软底 + 深金线稿（2026-12-06 标注，与探索页左上头像同一套）：
+     实心金会把身份区变成全页最亮的色块，压过邮箱；浅金只做底与描边，
+     金色仍是装饰，不承载关键信息。线稿用 --hb-gold-text（#7a5f2c，5.4:1）。 */
+  background: var(--hb-gold-soft);
+  border: 1px solid var(--hb-gold-line);
+  color: var(--hb-gold-text);
 }
 
 .hb-profile-id {
@@ -4459,7 +4468,10 @@
   position: sticky;
   left: 0;
   z-index: 1;
+  /* 44 + 44：表格宽 100% 时浏览器会把「行标题列」挤到十几个像素，
+     320 宽下「起投門檻」就变成一字一行（实测）。min-width 保住两字一行。 */
   width: 44px;
+  min-width: 44px;
   padding: 12px 8px 12px 0;
   border-bottom: 1px solid var(--hb-line);
   background: var(--hb-bg);
@@ -4480,6 +4492,11 @@
   vertical-align: top;
   font-weight: 600;
   line-height: 1.4;
+}
+
+/* 该项不存在（无认购的档案）：比正文低一档，读起来是「没有」而不是「一个值」 */
+.hb-cmp-na {
+  color: var(--hb-muted);
 }
 
 .hb-cmp-col {

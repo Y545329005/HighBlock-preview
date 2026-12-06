@@ -60,7 +60,7 @@ const Insights = lazy(() => import('../pages/Insights'));
 const InsightDetail = lazy(() => import('../pages/InsightDetail'));
 const SectorDetail = lazy(() => import('../pages/SectorDetail'));
 const HoldingDetail = lazy(() => import('../pages/HoldingDetail'));
-// 服务域（2026-12-05）：分配通知单 + 投后简报 / 规划 / 缴款计划。
+// 服务域（2026-12-05）：分配通知单 + 投后简报 / 规划 / 认购进度（原缴款计划）。
 // 专属服务页与待办页均已下线：动作类提示留在拦截点，等待类留在业务页。
 const DistributionNotice = lazy(() => import('../pages/DistributionNotice'));
 const Briefing = lazy(() => import('../pages/Briefing'));
@@ -69,6 +69,8 @@ const PaymentPlan = lazy(() => import('../pages/PaymentPlan'));
 // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历已并入 #calendar
 const WealthOverview = lazy(() => import('../pages/WealthOverview'));
 const Pledge = lazy(() => import('../pages/Pledge'));
+// 闲置资金自动申购（2026-12-06）：资金页入口 → 授权控制台
+const IdleCash = lazy(() => import('../pages/IdleCash'));
 // 项目认购单据（2026-12-05）：回执 / 份额确认 / 退款 / 撤销四态共用一页
 const SubscriptionDoc = lazy(() => import('../pages/SubscriptionDoc'));
 // 多主体与税务（2026-12-05）：只读合并视图
@@ -210,6 +212,13 @@ export function renderAppPage(path, param, ctx) {
 
 function renderAppPageInner(path, param, ctx) {
   const { navigate, replaceNavigate, goBack, setToast, isLoggedIn, setIsLoggedIn, embed, param2, param3 } = ctx;
+  // 认证流程的统一出口（2026-12-06）：认证页的「关闭 / 离开」是一次有目的地的动作，
+  // 不是导航回退——此前用 goBack('#profile')，栈顶就是上一步，表现为
+  // 「3/3 点离开落回 2/3，且上传件与 eKYC 已被清空」的半状态页。
+  // 落点选「个人信息」：它在 COMPLIANCE_PATHS 里，任何 KYC 状态都进得去，
+  // 并且一页就回答「我是谁 / 哪道闸门没过 / 下一步做什么」。
+  // 用 replace 而不是 push：退出后系统返回不该再回到那张流程页。
+  const exitVerification = () => replaceNavigate('#personal-info');
   switch (path) {
     case 'search':
       return <SearchPage navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
@@ -382,7 +391,7 @@ function renderAppPageInner(path, param, ctx) {
     case 'advisor':
       return <AdvisorPage navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'annual-review':
-      return <AnnualReview goBack={goBack} setToast={setToast} />;
+      return <AnnualReview goBack={goBack} />;
     case 'fee-calculator':
       return <FeeCalculator goBack={goBack} />;
     // 第二批（2026-12-05）
@@ -401,6 +410,8 @@ function renderAppPageInner(path, param, ctx) {
       return <Briefing navigate={navigate} goBack={goBack} />;
     case 'planning':
       return <Planning navigate={navigate} goBack={goBack} />;
+    // 认购进度（2026-12-06 三轮）：原「缴款计划」页；线上直扣后不再排缴款日，
+    // 只列待确权/已确权/已结束。路由名保留 payment-plan，避免旧深链断掉。
     case 'payment-plan':
       return <PaymentPlan navigate={navigate} goBack={goBack} />;
     // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历并入 #calendar/cash
@@ -408,11 +419,24 @@ function renderAppPageInner(path, param, ctx) {
       return <WealthOverview goBack={goBack} />;
     case 'cashflow':
       return <ManageCalendar view="cash" from="asset" goBack={goBack} />;
+    // 闲置资金（2026-12-06）：货基自动申购授权控制台
+    case 'idle-cash':
+      return <IdleCash navigate={navigate} goBack={goBack} />;
     // 质押额度（2026-12-05）：形态属第 8 类证券保证金融资，1/4/9 不含 → 锁态。
     case 'pledge':
       return isFeatureLocked('pledge')
-        ? <ComingSoon feature="pledge" preview={lockedPreview('pledge')} onBack={() => goBack('#asset')} />
+        ? (
+          <ComingSoon
+            feature="pledge"
+            preview={lockedPreview('pledge')}
+            onPreview={() => navigate('#pledge-preview')}
+            onBack={() => goBack('#asset')}
+          />
+        )
         : <Pledge goBack={goBack} />;
+    // 质押功能预览（2026-12-06）：锁定态下单独可达的只读试算页，不写任何数据
+    case 'pledge-preview':
+      return <Pledge goBack={goBack} preview />;
     case 'subscription-doc':
       return <SubscriptionDoc id={param} goBack={goBack} />;
     case 'entities':
@@ -425,7 +449,14 @@ function renderAppPageInner(path, param, ctx) {
     // 通用「敬请期待」落点（2026-12-03）：未开通功能从入口进来有统一解释
     case 'coming-soon': {
       const key = param || 'invite';
-      return <ComingSoon feature={key} preview={lockedPreview(key)} onBack={() => goBack('#profile')} />;
+      return (
+        <ComingSoon
+          feature={key}
+          preview={lockedPreview(key)}
+          onPreview={key === 'pledge' ? () => navigate('#pledge-preview') : undefined}
+          onBack={() => goBack('#profile')}
+        />
+      );
     }
     // 2026-11-24：个人信息收集清单（法务定稿披露页；COMPLIANCE_PATHS 白名单放行，见 guard.js）
     case 'privacy-list':
@@ -445,16 +476,17 @@ function renderAppPageInner(path, param, ctx) {
     case 'personal-info':
       return <PersonalInfo navigate={navigate} goBack={goBack} />;
     // KYC 流程页面（3 步：基本信息 → 证件上传 → 地址证明 + 提交后等待审核）
+    // exitFlow：退出认证的统一出口（见 renderAppPageInner 顶部注释），不再用 goBack 冒充退出
     case 'kyc-start':
-      return <KYCStart navigate={navigate} goBack={goBack} setIsLoggedIn={setIsLoggedIn} />;
+      return <KYCStart navigate={navigate} exitFlow={exitVerification} setIsLoggedIn={setIsLoggedIn} />;
     case 'kyc-id-upload':
-      return <KYCIdUpload navigate={navigate} goBack={goBack} setIsLoggedIn={setIsLoggedIn} />;
+      return <KYCIdUpload navigate={navigate} exitFlow={exitVerification} setIsLoggedIn={setIsLoggedIn} />;
     case 'kyc-address-proof':
-      return <KYCAddressProof navigate={navigate} goBack={goBack} setIsLoggedIn={setIsLoggedIn} setToast={setToast} />;
+      return <KYCAddressProof navigate={navigate} exitFlow={exitVerification} setIsLoggedIn={setIsLoggedIn} setToast={setToast} />;
     case 'kyc-submitted':
       return <KYCSubmitted navigate={navigate} goBack={goBack} />;
     case 'kyc-pi':
-      return <KYCPI navigate={navigate} goBack={goBack} />;
+      return <KYCPI navigate={navigate} exitFlow={exitVerification} />;
     case 'pi-submitted':
       return <PISubmitted navigate={navigate} goBack={goBack} />;
     default:

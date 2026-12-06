@@ -3,20 +3,20 @@ import { Check, AlertCircle, Globe, ChevronDown } from "lucide-react";
 import { useLang } from "../i18n";
 import { currentUser, updateKycProfile, submitKyc } from "../mock/data";
 import { HbButton, HbSheet } from "../ui/components";
-import { HbFlowHead, HbFlowCta, HbPicker, HbUpload } from "../ui/flow";
+import { HbFlowHead, HbFlowCta, HbPicker, HbUpload, savedUpload } from "../ui/flow";
 import "../ui/tokens.css";
 import "../ui/kit.css";
 
 // KYC 第 3 步：地址证明 + 财务资料 + CRS（2026-12-02 迁到新基座）
 // 只换视图：地址证明文件、就业状态、收入来源、税务居民地与逐地 TIN/无编号原因、
 // 声明勾选与校验规则全部原样；提交仍落 updateKycProfile 并进入第 4 步银行转账认证。
-export default function KYCAddressProof({ navigate, goBack, setToast }) {
+export default function KYCAddressProof({ navigate, exitFlow, setToast }) {
   const { t } = useLang();
   const profile = currentUser.kyc_profile || {};
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   const [addressDocType, setAddressDocType] = useState(profile.addressProofType || "utility");
-  const [addressFile, setAddressFile] = useState(null);
+  const [addressFile, setAddressFile] = useState(savedUpload(profile.addressProof));
   const [errors, setErrors] = useState({});
 
   // B 组（2026-10-16）：POF 瘦身——就业状态 + 收入来源，风险评级最低素材
@@ -367,11 +367,11 @@ export default function KYCAddressProof({ navigate, goBack, setToast }) {
           <HbButton block onClick={handleSubmit}>{t('提交审核')}</HbButton>
         </HbFlowCta>
 
-        {/* 离开确认：进度已按步保存，这里只说「下次可继续」，不登出 */}
-        <HbSheet open={showExitConfirm} title={t('离开实名认证？')} onClose={() => setShowExitConfirm(false)}>
-          <p className="hb-sheet-note">{t('认证进度已保存，下次登录可从这一步继续。')}</p>
+        {/* 退出确认（2026-12-06）：没有草稿，离开 = 退出流程（统一落「个人信息」） */}
+        <HbSheet open={showExitConfirm} title={t('退出实名认证？')} onClose={() => setShowExitConfirm(false)}>
+          <p className="hb-sheet-note">{t('退出后需从第 1 步重新开始；已提交过的步骤会保留，本步尚未提交的内容不会保留。')}</p>
           <div className="hb-btnrow">
-            <HbButton variant="outline" block onClick={() => goBack('#profile')}>{t('离开')}</HbButton>
+            <HbButton variant="outline" block onClick={exitFlow}>{t('离开')}</HbButton>
             <HbButton block onClick={() => setShowExitConfirm(false)}>{t('继续填写')}</HbButton>
           </div>
         </HbSheet>

@@ -125,7 +125,7 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
         </div>
 
         <div className="hb-disc-title">
-          <h1 className="hb-display" style={{ margin: '8px 0 12px' }}>{t('探索')}</h1>
+          <h1 className="hb-display">{t('探索')}</h1>
           {count != null ? (
             <div className="hb-disc-stat">
               <b>{count}</b>

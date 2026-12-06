@@ -18,7 +18,7 @@ import '../ui/kit.css';
 //   2. 遮罩不可点关、无 Esc、无关闭键——它是「还没开」，不是付费墙；
 //   3. 金额必须不可辨（blur 7px + 深蓝遮罩；29px 的总额也要糊掉），不能被读成「托管已在运行」。
 // 没有实体页的功能（路演回放等）继续走原来的纯文字锁页，不为统一硬造空壳。
-export default function ComingSoon({ feature, onBack, preview }) {
+export default function ComingSoon({ feature, onBack, preview, onPreview }) {
   const { t } = useLang();
   const meta = FEATURES[feature] || {};
 
@@ -29,7 +29,10 @@ export default function ComingSoon({ feature, onBack, preview }) {
       <h1 id="hb-lock-title">{t(meta.title || '')}</h1>
       <p>{t(meta.note || '该功能即将开放，敬请期待。')}</p>
       <p className="hb-small">{t('开放后会通过消息通知提醒您。')}</p>
-      <HbButton variant="outline" onClick={onBack}>{t('返回')}</HbButton>
+      {onPreview ? (
+        <HbButton block variant="outline" onClick={onPreview}>{t('查看功能预览')}</HbButton>
+      ) : null}
+      <HbButton block variant="outline" onClick={onBack}>{t('返回')}</HbButton>
     </div>
   );
 

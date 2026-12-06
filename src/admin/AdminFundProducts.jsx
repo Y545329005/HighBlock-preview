@@ -36,6 +36,8 @@ import { useDrawerFocus } from './useDrawerFocus';
 // 2000px 表单墙的第四屏提到一次点击；状态流转（发布/下架/删除）常驻抽屉顶部，任何分段下都够得着。
 const SOURCE_LABEL = { self: '自营（HighBlock 管理）', external: '代销（第三方管理）' };
 const OPEN_FREQ_LABEL = {
+  'daily': '每个营业日',
+  'monthly-end': '每月最后一个营业日',
   'quarterly-start': '每季度首个营业日',
   'quarterly-end': '每季度最后营业日',
   'semi-annual-start': '每半年首个营业日',

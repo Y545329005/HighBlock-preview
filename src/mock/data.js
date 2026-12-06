@@ -962,17 +962,6 @@ export function getProjectOrders(userId = myUid()) {
   return projectOrders.filter((o) => o.userId === userId);
 }
 
-/** 缴款日 = 签约日 + 30 天（2026-12-06）。财富页段尾与缴款计划页共用这一条口径，
-    不要把「+30 天」抄到第二个文件——同一事实两处落地必漂移。 */
-const DAY_MS = 86400000;
-export function paymentDate(signedAt) {
-  const d = new Date(`${String(signedAt || '').slice(0, 10)}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return '';
-  const t2 = new Date(d.getTime() + 30 * DAY_MS);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${t2.getFullYear()}-${pad(t2.getMonth() + 1)}-${pad(t2.getDate())}`;
-}
-
 /** 该项目最近一笔仍有效的订单（已确认 / 已退款 / 已撤销都不算「进行中」）。 */
 export function getActiveProjectOrder(projectId, userId = myUid()) {
   return projectOrders.find((o) => o.userId === userId && o.projectId === projectId
@@ -1477,7 +1466,8 @@ function weeksSince(ym) {
 export const FUND_OPTIONS = {
   // 来源：自营 = HighBlock 管理；代销 = 第三方管理（须披露分销关系）
   sources: ['self', 'external'],
-  types: ['另类投资', '权益投资', '固定收益', '多策略'],
+  // 货币市场（2026-12-06）：闲置资金的停泊产品，T+0 确认，与私募产品同列但条款完全不同
+  types: ['另类投资', '权益投资', '固定收益', '多策略', '货币市场'],
   // 风险阶梯：APP 只对「高风险」着色，其余为普通文字，档位顺序即风险从低到高
   riskLevels: ['低风险', '中低风险', '中风险', '中高风险', '高风险'],
   returnLabels: ['目标回报', '预期年化'],
@@ -1485,7 +1475,8 @@ export const FUND_OPTIONS = {
   returnNotes: ['非保证', '保证'],
   redemptionModes: ['manual', 'auto'],
   // 开放日：枚举存 key，文案在页面里拼（与 dealing.openFrequency 同源）
-  openFrequencies: ['quarterly-start', 'quarterly-end', 'semi-annual-start'],
+  // daily = 每个营业日（货基）；monthly-end = 每月最后一个营业日（月度开放 FOF）
+  openFrequencies: ['daily', 'monthly-end', 'quarterly-start', 'quarterly-end', 'semi-annual-start'],
   docTypes: ['kfs', 'ppm', 'other'],
   // 产品三态（2026-10-29）：草稿只在后台可见；发布后投资人才看得到；下架保留历史但不进列表。
   // 此前用 status + openForSubscription 两个字段表达同一件事，收敛成单一事实源。
@@ -1778,6 +1769,98 @@ export const funds = [
       { name: '隐私政策', type: 'privacy-policy' },
     ],
   },
+  {
+    // 货币市场基金（2026-12-06）：闲置资金的默认停泊处，也是「自动扫入」的唯一标的。
+    // T+0 由 dealing.instantConfirm / instantRedeem 驱动：下单即确认、赎回即回款，
+    // 否则自动扫入会把可用现金冻成一张待运营确认的单，反而不像现金。
+    id: 'f7',
+    name: '货币市场基金',
+    source: 'self',
+    returnLabel: '预期年化',
+    returnValue: '3.6-4.0%',
+    returnNote: '非保证',
+    type: '货币市场',
+    riskLevel: '低风险',
+    minInvestment: 10000,
+    stepInvestment: 1000,
+    minRedemption: 0,
+    status: 'open',
+    currency: ['HKD'],
+    redemptionDays: 0,
+    redemptionMode: 'auto',
+    lockMonths: 0,
+    minHoldMonths: 0,
+    termMonths: 0,      // 无固定存续期：开放式产品
+    inceptionDate: '2024-06',
+    fundSizeYi: 8.6,
+    navSeries: makeNavSeries(707, 6.4, weeksSince('2024-06')),
+    navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
+    economics: { managementFeePct: 0.15, performanceFeePct: 0 },
+    dealing: {
+      openFrequency: 'daily', confirmDays: 0, redemptionNoticeDays: 0,
+      instantConfirm: true, instantRedeem: true,
+    },
+    parties: { custodian: null, administrator: null, auditor: null },
+    fundDocuments: [
+      { name: '产品资料概要', type: 'kfs', url: null },
+      { name: '要约备忘录（PPM）', type: 'ppm', url: null },
+    ],
+    manager: 'HighBlock Securities Limited',
+    managerNote: '',
+    description: '主要投资于短期存款、存款证及高流动性货币市场工具，为闲置资金提供低风险的停泊选择。',
+    underlyingAssets: '短期存款、存款证及货币市场工具',
+    strategy: '以本金稳定与流动性为先，收益按净值体现，不另计利息。',
+    riskDisclosureRef: 'risk-disclosure',
+    documents: [
+      { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
+      { name: 'HIGHBLOCK 用户协议', type: 'terms-of-use' },
+      { name: '隐私政策', type: 'privacy-policy' },
+    ],
+  },
+  {
+    // 多策略 FOF（2026-12-06）：新增自营产品，不改造现有 f4 环球多策略（代销）。
+    // 月度开放 + 6 个月锁定：非开放日赎回由页面提示顺延，数据层仍按锁定期门控，不新增状态机。
+    id: 'f8',
+    name: '多策略 FOF',
+    source: 'self',
+    returnLabel: '目标回报',
+    returnValue: '8-10%',
+    returnNote: '非保证',
+    type: '多策略',
+    riskLevel: '中风险',
+    minInvestment: 500000,
+    stepInvestment: 100000,
+    minRedemption: 10000,
+    status: 'open',
+    currency: ['HKD'],
+    redemptionDays: 7,
+    redemptionMode: 'manual',
+    lockMonths: 6,
+    minHoldMonths: 6,
+    termMonths: 0,      // 开放式：月度申赎，无固定存续期
+    inceptionDate: '2024-11',
+    fundSizeYi: 1.6,
+    navSeries: makeNavSeries(808, 9.6, weeksSince('2024-11')),
+    navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
+    economics: { managementFeePct: 1.2, performanceFeePct: 15 },
+    dealing: { openFrequency: 'monthly-end', confirmDays: 3, redemptionNoticeDays: 10 },
+    parties: { custodian: null, administrator: null, auditor: null },
+    fundDocuments: [
+      { name: '产品资料概要', type: 'kfs', url: null },
+      { name: '要约备忘录（PPM）', type: 'ppm', url: null },
+    ],
+    manager: 'HighBlock Securities Limited',
+    managerNote: '',
+    description: '配置于股票多空、事件驱动、宏观与相对价值等多策略子基金，按月度开放申赎。',
+    underlyingAssets: '多策略子基金组合',
+    strategy: '由管理人挑选并动态调整子基金权重，控制单一策略与单一管理人的集中度。',
+    riskDisclosureRef: 'risk-disclosure',
+    documents: [
+      { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
+      { name: 'HIGHBLOCK 用户协议', type: 'terms-of-use' },
+      { name: '隐私政策', type: 'privacy-policy' },
+    ],
+  },
 ];
 
 // Term Sheet 种子值（2026-11-13 会议 + Jackson 模板对齐）：集中注入而非逐只内联，
@@ -2043,8 +2126,10 @@ export function formatFundSize(yi, lang) {
   return `HK$ ${v}${lang === 'zhHK' ? '億' : '亿'}`;
 }
 
-export function fundMonthsLabel(months, t) {
+export function fundMonthsLabel(months, t, zeroText = '-') {
   const n = Number(months);
+  // 0 = 无锁定 / 无固定期限（2026-12-06 货基）：显示 '-' 会被读成「未披露」，不是「没有」
+  if (Number.isFinite(n) && n <= 0 && zeroText !== '-') return zeroText;
   if (!Number.isFinite(n) || n <= 0) return '-';
   return t('{} 个月').replace('{}', n);
 }
@@ -2954,6 +3039,90 @@ export const FUND_SEED_RESULT = { redeemNet: 0, redeemAt: '' };
   }
 })();
 
+// ========== 货基 / FOF 种子持仓（2026-12-06 四轮） ==========
+// 演示要求：基金列表里能同时看到「无锁定的货基」「6 个月锁定的 FOF 旗舰卡」。
+// 两笔都走正常申购单 + 结单 + 持仓，和真实确认路径同构；FOF 买在 8 周前，
+// 6 个月锁定期内，旗舰卡显示「锁定期至」而不是「可赎回」。
+(function seedCashAndFof() {
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const seeds = [
+    { key: 'mmf', fundId: 'f7', amount: 500000, weeksAgo: 12 },
+    { key: 'fof', fundId: 'f8', amount: 1200000, weeksAgo: 8 },
+  ];
+
+  seeds.forEach(({ key, fundId, amount, weeksAgo }) => {
+    const fund = funds.find((f) => f.id === fundId);
+    if (!fund) return;
+    const nav = navWeeksAgo(fund, weeksAgo);
+    if (!(nav > 0)) return;
+    const feeAmount = Math.round(amount * FUND_FEE_RATE.subscribe);
+    const shares = Math.floor((amount - feeAmount) / nav);
+    if (!(shares > 0)) return;
+    const confirmedAt = weeksAgoStamp(weeksAgo);
+    const navDate = weeksAgoDate(weeksAgo);
+    const orderId = `fo-seed-${key}`;
+    const statementId = `fst-seed-${key}`;
+
+    fundOrders.push({
+      id: orderId,
+      type: 'subscribe',
+      fundId: fund.id,
+      fundName: fund.name,
+      userId: 'u1',
+      currency: 'HKD',
+      amount,
+      feeRate: FUND_FEE_RATE.subscribe,
+      feeAmount,
+      shares,
+      nav,
+      navDate,
+      status: FUND_ORDER_STATUS.CONFIRMED,
+      createdAt: confirmedAt,
+      updatedAt: confirmedAt,
+      confirmedAt,
+      confirmedBy: '财务专员',
+      statementId,
+      history: [{ type: 'confirmed', timestamp: confirmedAt, actor: '财务专员', note: '种子数据：货基 / FOF 持仓' }],
+    });
+
+    fundStatements.push({
+      id: statementId,
+      orderId,
+      userId: 'u1',
+      fundId: fund.id,
+      fundName: fund.name,
+      type: 'trade',
+      tradeType: '认购',
+      currency: 'HKD',
+      amount,
+      feeAmount,
+      shares,
+      nav,
+      navDate,
+      statementNo: genOrderNo('FS', confirmedAt),
+      confirmedAt,
+      date: navDate,
+      settleDate: navDate,
+    });
+
+    fundHoldings.push({
+      id: `fh-seed-${key}`,
+      userId: 'u1',
+      fundId: fund.id,
+      fundName: fund.name,
+      currency: 'HKD',
+      shares,
+      frozenShares: 0,
+      redeemedShares: 0,
+      realizedPnl: 0,
+      costAmount: amount,
+      avgNav: r2(amount / shares),
+      firstConfirmedAt: confirmedAt,
+      updatedAt: confirmedAt,
+    });
+  });
+})();
+
 // ========== 结单接收邮箱 + 导出记录（2026-11-12；2026-11-13 手动发送下线） ==========
 // 为什么单独一个邮箱、不复用登录邮箱：结单要发到客户长期可查的邮箱（常常不是登录邮箱）。
 // 2026-11-13 起 UI 侧手动「发送到邮箱」下线（三类单据按 SFC 口径自动送达），
@@ -3693,7 +3862,9 @@ export function getAvailableCash(currency, userId = currentUser.id) {
 }
 
 // 提交申购（余额冻结式：不扣款，确认时才扣；驳回/撤销只是释放派生冻结）
-export function submitFundOrder({ fundId, currency, amount }) {
+// instant（2026-12-06）：货基 T+0——下单后立即按最新净值确认，不生成待确认单。
+// source：订单来源（mmf-sweep = 闲置资金自动/手动扫入），用于列表与审计区分，不参与校验。
+export function submitFundOrder({ fundId, currency, amount, instant = false, source = null }) {
   const fund = funds.find(f => f.id === fundId);
   if (!fund) return { ok: false, error: '基金不存在' };
   // 闸门只认 status（2026-10-29 收敛）：此前 status 与 openForSubscription 是两套值，
@@ -3731,6 +3902,7 @@ export function submitFundOrder({ fundId, currency, amount }) {
   if (amt > getAvailableCash(cur)) return { ok: false, error: '可用余额不足' };
 
   const now = formatNow();
+  const isInstant = instant || fund?.dealing?.instantConfirm === true;
   const order = {
     id: `fo${Date.now()}`,
     type: 'subscribe',
@@ -3743,15 +3915,30 @@ export function submitFundOrder({ fundId, currency, amount }) {
     status: FUND_ORDER_STATUS.PENDING,
     createdAt: now,
     updatedAt: now,
-    history: [{ type: 'submitted', timestamp: now, actor: 'user', note: '提交申购申请（余额冻结）' }],
+    history: [{ type: 'submitted', timestamp: now, actor: 'user', note: isInstant ? '提交申购申请（T+0 即时确认）' : '提交申购申请（余额冻结）' }],
   };
+  if (source) order.source = source;
   fundOrders.unshift(order);
-  pushNotification({
-    type: 'fund',
-    title: '申购申请已提交',
-    body: '{fund} {cur} {amt} 申购申请已提交，财务确认后份额入账。', args: { fund: fund.name, cur, amt: amt.toLocaleString() },
-  }, currentUser.id);
+  // 即时确认的产品不等运营：提交那一刻就说清楚是「已确认」，别再发「待确认」的通知
+  if (!isInstant) {
+    pushNotification({
+      type: 'fund',
+      title: '申购申请已提交',
+      body: '{fund} {cur} {amt} 申购申请已提交，财务确认后份额入账。', args: { fund: fund.name, cur, amt: amt.toLocaleString() },
+    }, currentUser.id);
+  }
   Storage.save();
+  if (isInstant) {
+    const conf = confirmFundOrder(order.id, { operator: '系统（T+0 即时确认）' });
+    if (!conf.ok) {
+      // 确认失败就撤单，避免留下一张永远待确认的单占着「可用」的派生冻结
+      order.status = FUND_ORDER_STATUS.CANCELLED;
+      order.history = [...(order.history || []), { type: 'cancelled', timestamp: formatNow(), actor: 'system', note: conf.error || '即时确认失败' }];
+      Storage.save();
+      return { ok: false, error: conf.error || '即时确认失败' };
+    }
+    return { ok: true, order: conf.order, statement: conf.statement, instant: true };
+  }
   return { ok: true, order };
 }
 
@@ -3944,6 +4131,8 @@ export function submitRedemptionOrder({ holdingId, shares }) {
   }
 
   const now = formatNow();
+  // 货基 T+0（2026-12-06）：赎回提交即按最新净值确认并回款，不生成待确认单
+  const isInstantRedeem = fund?.dealing?.instantRedeem === true;
   const order = {
     id: `fo${Date.now()}`,
     type: 'redeem',
@@ -3964,12 +4153,27 @@ export function submitRedemptionOrder({ holdingId, shares }) {
   holding.frozenShares = Math.max(0, (holding.frozenShares || 0) + n);
   holding.updatedAt = now;
   fundOrders.unshift(order);
-  pushNotification({
-    type: 'fund',
-    title: '赎回申请已提交',
-    body: '{fund} 赎回 {shares} 份已提交，财务确认后回款至可用余额。', args: { fund: fund.name, shares: formatShares(n) },
-  }, holding.userId);
+  if (!isInstantRedeem) {
+    pushNotification({
+      type: 'fund',
+      title: '赎回申请已提交',
+      body: '{fund} 赎回 {shares} 份已提交，财务确认后回款至可用余额。', args: { fund: fund.name, shares: formatShares(n) },
+    }, holding.userId);
+  }
   Storage.save();
+  if (isInstantRedeem) {
+    const conf = confirmRedemptionOrder(order.id, { operator: '系统（T+0 即时到账）' });
+    if (!conf.ok) {
+      // 即时回款失败：释放冻结并撤单，不能让份额卡在一张失败的单里
+      holding.frozenShares = Math.max(0, (holding.frozenShares || 0) - n);
+      holding.updatedAt = formatNow();
+      order.status = FUND_ORDER_STATUS.CANCELLED;
+      order.history = [...(order.history || []), { type: 'cancelled', timestamp: formatNow(), actor: 'system', note: conf.error || '即时回款失败' }];
+      Storage.save();
+      return { ok: false, error: conf.error || '即时回款失败' };
+    }
+    return { ok: true, order: conf.order, instant: true };
+  }
   return { ok: true, order };
 }
 
@@ -4080,6 +4284,160 @@ function releaseRedemptionFreeze(order) {
   if (!holding) return;
   holding.frozenShares = Math.max(0, (holding.frozenShares || 0) - (order.shares || 0));
   holding.updatedAt = formatNow();
+}
+
+// ========== 闲置资金自动申购（2026-12-06） ==========
+// 一句话口径：把「可用现金 − 保留金额 − 待缴款预留」按 1,000 向下取整后扫入货基。
+// 为什么先扣待缴款：认购签约后钱还没扣，但已经名花有主；先扫走会让用户在确权扣款时
+// 发现「钱买了基金、单子却等着扣款」。这是本功能唯一会伤到用户的失败模式。
+export const MMF_FUND_ID = 'f7';
+export const MMF_SWEEP_TERMS = { version: 'v1.0', updatedAt: '2026-12-06' };
+// 授权状态（刷新保留）；授权的签署证据在 agreementRecords（type=mmf-sweep），两者分开：
+// 开关可以关掉，签署记录不删——「曾经授权过」本身是审计事实。
+export const mmfSweep = {
+  enabled: false,
+  threshold: 50000,
+  enabledAt: null,
+};
+
+export function getMmfFund() {
+  return funds.find(f => f.id === MMF_FUND_ID) || null;
+}
+
+export function hasAgreedMmfSweep(userId = currentUser.id) {
+  return agreementRecords.some(r => r.userId === userId
+    && r.type === 'mmf-sweep'
+    && r.termsVersion === MMF_SWEEP_TERMS.version);
+}
+
+export function agreeMmfSweep(operator = '用户') {
+  const rec = {
+    id: `ar${Date.now()}`,
+    userId: currentUser.id,
+    type: 'mmf-sweep',
+    agreementIds: ['mmf-sweep-authorization'],
+    versions: [MMF_SWEEP_TERMS.version],
+    termsVersion: MMF_SWEEP_TERMS.version,
+    signedAt: formatNow(),
+    signatureImage: null,
+  };
+  agreementRecords.unshift(rec);
+  logAudit({
+    operator,
+    category: 'fundProduct',
+    action: 'sign',
+    target: `${currentUser.name || '用户'}`,
+    targetId: rec.id,
+    note: `闲置资金自动申购授权（${MMF_SWEEP_TERMS.version}）`,
+  });
+  Storage.save();
+  return rec;
+}
+
+export function setMmfSweepEnabled(enabled, operator = '用户') {
+  if (enabled && !hasAgreedMmfSweep()) return { ok: false, error: '请先签署授权' };
+  mmfSweep.enabled = !!enabled;
+  mmfSweep.enabledAt = enabled ? formatNow() : null;
+  logAudit({
+    operator,
+    category: 'fundProduct',
+    action: enabled ? 'enable' : 'disable',
+    target: `${currentUser.name || '用户'}`,
+    targetId: '',
+    note: `闲置资金自动申购${enabled ? '开启' : '关闭'}`,
+  });
+  Storage.save();
+  return { ok: true };
+}
+
+export function setMmfSweepThreshold(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return { ok: false, error: '保留金额无效' };
+  mmfSweep.threshold = Math.round(n);
+  Storage.save();
+  return { ok: true };
+}
+
+/** 本次可扫入：可用现金 − 待缴款预留 − 保留金额，按 1,000 取整；低于起投额不扫。 */
+export function getMmfSweepQuote(userId = currentUser.id) {
+  const fund = getMmfFund();
+  const available = getAvailableCash('HKD', userId);
+  // getAvailableCash 已扣申购/提现/换汇冻结，但不含认购在途——这里补上「待缴款预留」。
+  // 订单可能是 USD（种子里的 5 万美元单），按同一口径折 HKD 预留：确权时要么扣美元、
+  // 要么先换汇，两种都会占用这笔港币现金，不能当它不存在。
+  const inFlight = getProjectFundsInFlight(userId);
+  const committed = ['HKD', 'USD', 'CNY']
+    .reduce((s, c) => s + convertToHKD(inFlight[c] || 0, c), 0);
+  const threshold = Math.max(0, Number(mmfSweep.threshold) || 0);
+  const usable = Math.max(0, available - committed);
+  const rounded = Math.floor(Math.max(0, usable - threshold) / 1000) * 1000;
+  const min = Number(fund?.minInvestment) || 10000;
+  return {
+    fund,
+    available,
+    committed,
+    threshold,
+    min,
+    // 低于起投不扫（不是「按起投额补齐」——那会动到保留金额）
+    sweepable: rounded >= min ? rounded : 0,
+    belowMin: rounded > 0 && rounded < min,
+    raw: rounded,
+  };
+}
+
+export function myMmfSweepOrders(userId = currentUser.id) {
+  return fundOrders.filter(o => o.userId === userId
+    && o.fundId === MMF_FUND_ID
+    && o.source === 'mmf-sweep');
+}
+
+export function sweepToMmf({ amount = null, trigger = 'manual' } = {}) {
+  const q = getMmfSweepQuote();
+  if (!q.fund) return { ok: false, error: '产品未上架' };
+  // PI 门控（2026-12-06）：基金申购在基金页由 PI 拦截，闲置资金页是第二个入口，
+  // 不能在这里绕过去；非 PI 用户只能看额度，不能扫入。
+  if (getPiStatusForUser(currentUser.id) !== PI_STATUS.APPROVED) {
+    return { ok: false, error: '需完成 PI 认证方可申购' };
+  }
+  const amt = amount == null ? q.sweepable : Math.floor(Number(amount) / 1000) * 1000;
+  if (!(amt > 0)) return { ok: false, error: '没有可扫入的闲置资金' };
+  if (amt < q.min) return { ok: false, error: '低于起投金额' };
+  if (amt > q.sweepable) return { ok: false, error: '超出本次可扫入金额' };
+  const res = submitFundOrder({
+    fundId: MMF_FUND_ID,
+    currency: 'HKD',
+    amount: amt,
+    instant: true,
+    source: 'mmf-sweep',
+  });
+  if (!res.ok) return res;
+  logAudit({
+    operator: trigger === 'auto' ? '系统' : '用户',
+    category: 'fundProduct',
+    action: '申购',
+    target: q.fund.name,
+    targetId: res.order?.id || '',
+    note: `闲置资金${trigger === 'auto' ? '自动' : '手动'}扫入 HKD ${amt.toLocaleString()}`,
+  });
+  return { ok: true, order: res.order, amount: amt };
+}
+
+// 入金核销后自动扫入一次（approveDepositRequest 末尾调用）。只认演示账户 + HKD：
+// 其他客户的钱不归本端管，其他币种不在货基的申购范围。
+function maybeAutoSweepOnDeposit(userId) {
+  if (!mmfSweep.enabled || userId !== currentUser.id) return null;
+  const q = getMmfSweepQuote(userId);
+  if (q.sweepable <= 0) return null;
+  const res = sweepToMmf({ amount: q.sweepable, trigger: 'auto' });
+  if (res.ok) {
+    pushNotification({
+      type: 'fund',
+      title: '闲置资金已自动申购',
+      body: '按授权将 {amt} 自动申购了货币市场基金，可随时赎回。',
+      args: { amt: `HK$${Number(res.amount).toLocaleString()}` },
+    }, userId);
+  }
+  return res;
 }
 
 export function rejectFundOrder(orderId, reason = '', operator = '运营专员') {
@@ -6840,7 +7198,7 @@ export const agreements = [
     version: 'v1.0',
     effectiveAt: '2026-09-01',
     // 2026-11-04：由「服务协议」改为「条款」——原文只有三节规则，没有变更/终止/争议解决，
-    // 叫「协议」会让人以为已是法务定稿的双方合意文本。⚠️ 本文本为原型自拟，上线前必须法务确认。
+    // 叫「协议」会让人以为已是双方合意的定稿文本。本文本为原型自拟，确认事项见待确认清单 C-11。
     title: AG('银行卡及出入金条款', '銀行卡及出入金條款', 'Bank Card and Transfer Terms'),
     sections: [
       { h: AG('一、白名单机制', '一、白名單機制', '1. Whitelist Mechanism'), p: AG(
@@ -7002,6 +7360,7 @@ export const E_SIGNATURE_NOTICE_TEXT = AG(
 
 // ---- 协议签署留痕（2026-09-15 · 全局统一台账） ----
 // type: register(注册) / pi(PI 声明) / bank-card(银行卡协议) / terms-update(条款更新重同意)
+//       / digital-asset(数字资产服务) / mmf-sweep(闲置资金自动申购授权，2026-12-06)
 // （2026-09-15 裁决：KYC 内声明/电子签署移除，KYC 不再产生签署留痕）
 export const agreementRecords = [
   // 预置：approved 账号已完成注册留痕
@@ -9952,8 +10311,10 @@ export function approveDepositRequest(reqId, { actualAmount, actualCurrency, ban
     body: '{label}入金 {sym}{amt} 已确认到账，可用资金已更新。', args: { label: w.label, sym: w.symbol, amt: credited.toLocaleString() },
   }, req.userId);
   logAudit({ operator: operator || '运营后台', category: 'fundProduct', action: 'approve', target: req.userName, targetId: reqId, note: `充值确认到账 ${w.symbol}${credited.toLocaleString()}${toMandate ? `（委托账户 ${req.mandateAccountNo || req.mandateAccountId}）` : ''}${diffNote}${cardVerified ? `；首充加白 ${depositCard.maskedNo}` : ''}` });
+  // 闲置资金自动扫入（2026-12-06）：钱到账后立刻按授权扫一次；只对演示账户的 HKD 入金生效。
+  const sweep = !toMandate && cur === 'HKD' ? maybeAutoSweepOnDeposit(req.userId) : null;
   Storage.save();
-  return { ok: true, cardVerified };
+  return { ok: true, cardVerified, sweep: sweep?.ok ? sweep : null };
 }
 
 export function rejectDepositRequest(reqId, reason, operator = '') {
@@ -13481,6 +13842,8 @@ export const Storage = {
         exitEvents: exitEvents,                   // 持仓退出·事件驱动分配（2026-08-21 重构，替代 exitRequests）
         dividendRequests: dividendRequests,   // 投后分红（2026-08-14）
         agreementRecords: agreementRecords,   // 协议签署留痕（2026-09-15 · 注册/KYC/PI/银行卡/条款重同意）
+        // 闲置资金自动申购（2026-12-06）：开关与保留金额刷新保留；签署证据在 agreementRecords
+        mmfSweep: mmfSweep,
         agreements: agreements,               // 协议文案（2026-11-03 · 后台法务维护协议内容，保存刷新保留）
         termsState: termsState,               // 条款版本与用户已同意版本（2026-09-15 · 条款更新重新同意）
         broadcastLogs: broadcastLogs,         // 广播台账（2026-08-14 通知触达广播台账化）
@@ -13884,6 +14247,15 @@ export const Storage = {
       if (Array.isArray(data.agreementRecords)) {
         agreementRecords.length = 0;
         data.agreementRecords.forEach(r => agreementRecords.push(r));
+      }
+      // 闲置资金授权（2026-12-06）：开关/阈值刷新保留；授权记录不在快照里就视为未授权，
+      // 开关必须跟着关掉——否则会出现「开着自动申购，却查不到任何签署」的状态。
+      if (data.mmfSweep) {
+        if (Number.isFinite(Number(data.mmfSweep.threshold))) {
+          mmfSweep.threshold = Math.max(0, Number(data.mmfSweep.threshold));
+        }
+        mmfSweep.enabledAt = data.mmfSweep.enabledAt || null;
+        mmfSweep.enabled = data.mmfSweep.enabled === true && hasAgreedMmfSweep();
       }
       // agreements：协议文案恢复（2026-11-03 · 后台法务维护；旧快照缺键 → 保持代码种子值，无需升版）
       // 2026-11-16 修复：按 id 合并，不再整体重建。原先 `length = 0` + 全量 push 会把

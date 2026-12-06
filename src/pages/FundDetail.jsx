@@ -25,7 +25,7 @@ import '../ui/bridge.css';
 // 3) 认购费/赎回费从 FUND_FEE_RATE 派生，economics 只存管理费/表现费——账务与展示必须同源。
 // 4) 第三方机构（托管/行政/审计）缺值显示「详见基金文件」，原型不编造具名机构（审核会逐一点名核查）。
 // 5) 基金文件没有 url 时不渲染成按钮：点了没反应的死链比不提供更糟。
-// 6) 合规声明整句收成单个 i18n key，法务定稿后只换文案、不动结构。
+// 6) 合规声明整句收成单个 i18n key，文案调整只换词条、不动结构（口径见待确认清单 C-06）。
 
 const RISK_HIGH = '高风险';
 
@@ -50,6 +50,8 @@ const money = (amount, currency) => `${String(currency || 'HKD').toUpperCase() =
 
 // 开放日枚举 → 文案（数据层存枚举，后台将来用下拉框，不填死文本）
 const OPEN_FREQ = {
+  'daily': '每个营业日',
+  'monthly-end': '每月最后一个营业日',
   'quarterly-start': '每季度首个营业日',
   'quarterly-end': '每季度最后营业日',
   'semi-annual-start': '每半年首个营业日',
@@ -181,7 +183,7 @@ export default function FundDetail({ id, navigate, goBack }) {
             {/* 2026-11-13：标签行只留「目标回报」，口径说明下沉到卡底脚注——
                 三段小字挤一行等于没有重点（学富途上标脚注法）。returnNote 不再在此渲染。 */}
             <span className="p-fund-detail-target-label">{t(fund.returnLabel)}</span>
-            <span className="p-fund-detail-target-value">
+            <span className={`p-fund-detail-target-value${prettyReturn(t(fund.returnValue)).length > 6 ? ' is-long' : ''}`}>
               {prettyReturn(t(fund.returnValue))}
               <sup className="p-fund-detail-fn-mark">1</sup>
             </span>
@@ -194,9 +196,9 @@ export default function FundDetail({ id, navigate, goBack }) {
         </div>
 
         <div className="p-fund-detail-facts">
-          <div><span>{t('锁定期')}</span><strong>{fundMonthsLabel(fund.lockMonths, t)}</strong></div>
+          <div><span>{t('锁定期')}</span><strong>{fundMonthsLabel(fund.lockMonths, t, t('无锁定'))}</strong></div>
           <div><span>{t('起投')}</span><strong>{money(fund.minInvestment, navCurrency)}</strong></div>
-          <div><span>{t('期限')}</span><strong>{fundMonthsLabel(fund.termMonths, t)}</strong></div>
+          <div><span>{t('期限')}</span><strong>{fundMonthsLabel(fund.termMonths, t, t('无固定期限'))}</strong></div>
         </div>
 
         {/* 目标回报脚注：整句一个 i18n key（同页底合规声明的纪律）；页底整段法务不动 */}
@@ -268,7 +270,7 @@ export default function FundDetail({ id, navigate, goBack }) {
           </div>
           <div><dt>{t('最低赎回数量')}</dt><dd>{money(fund.minRedemption > 0 ? fund.minRedemption : 0, navCurrency)}</dd></div>
           {/* 锁定期不可赎回已由结论卡「锁定期」+ 风险披露第一条覆盖，行内不再复述 */}
-          <div><dt>{t('最短持有期')}</dt><dd>{fundMonthsLabel(fund.lockMonths, t)}</dd></div>
+          <div><dt>{t('最短持有期')}</dt><dd>{fundMonthsLabel(fund.lockMonths, t, t('无锁定'))}</dd></div>
         </dl>
 
         {/* 交易节点时间线：替代表内「确认日」「赎回到账」两行（净增零行，同一事实不两处落地） */}
@@ -327,7 +329,7 @@ export default function FundDetail({ id, navigate, goBack }) {
               <div>
                 <dt>{t('最低持有期与通知期')}</dt>
                 <dd>
-                  {`${fundMonthsLabel(fund.minHoldMonths, t)} · ${dealing.redemptionNoticeDays ? t('{} 天').replace('{}', dealing.redemptionNoticeDays) : t('详见基金文件')}`}
+                  {`${fundMonthsLabel(fund.minHoldMonths, t, t('无锁定'))} · ${dealing.redemptionNoticeDays ? t('{} 天').replace('{}', dealing.redemptionNoticeDays) : t('详见基金文件')}`}
                 </dd>
               </div>
             </dl>
@@ -417,7 +419,7 @@ export default function FundDetail({ id, navigate, goBack }) {
 
       </div>
 
-      {/* 合规声明：整句一个 i18n key，等法务定稿后只替换文案（示意版本，未定稿） */}
+      {/* 合规声明：整句一个 i18n key；文本口径记录在 docs/decisions/文案与口径待确认清单-2026-12-06.md（C-06） */}
       <p className="p-fund-detail-disclaimer">{t('本基金并非香港证监会认可基金，仅向专业投资者提供；本页资料仅供参考，不构成任何要约、招揽或投资建议。过往业绩不代表将来表现。收益率仅供参考，实际以正式结单为准。')}</p>
 
       {legalDoc && <AgreementModal agreementId={legalDoc} onClose={() => setLegalDoc(null)} />}

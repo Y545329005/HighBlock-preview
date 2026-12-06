@@ -16,7 +16,7 @@ import { useDrawerFocus } from './useDrawerFocus';
 // 编号可追溯、双方见证、持牌代表 + CE 号、语言版本、费率与附录限制。
 //
 // 协议里所有 [ ] 空值（费率/限制/最低投资额）都做成可配字段：合规填之前是 0，
-// 0 在业务上等于「待填」，不当作免费——展示层必须保留「待合规填写」的提示。
+// 0 在业务上等于「未填写」，不当作免费——展示层必须保留「未填写」的提示。
 //
 // IA 二次拍板（2026-11-17）：协议是开户流程的第一步，签序 = 流程序，台账独立成「协议」签。
 // 抽屉走组件内 state（低频台账，不占 URL 深链；旧深链由 ADMIN_ROUTE_ALIAS 落本签）。
@@ -368,7 +368,7 @@ export default function MandateAgreementLedger({ admin, onChanged }) {
             </div>
 
             <div className="card">
-              <div className="card-title">费用表（协议留空项，0 = 待合规填写）</div>
+              <div className="card-title">费用表（协议留空项，0 = 未填写）</div>
               <div className="form-row">
                 <div className="form-group">
                   <label className="form-label">管理费 %/年（按 NAV，月末）</label>

@@ -12,11 +12,11 @@ import "../ui/kit.css";
 //
 // 只换视图：字段名、校验规则、提交字段（含 fullName/fullNameEn 的桥梁）、PEP 分支一律不动。
 // 三个结构性变化：
-// 1) 顶栏从「退出登录 + 假居中占位」换成「关闭 + 第几步」：认证途中离开不是登出，
-//    进度已按步落库，离开只需告知「下次可继续」；
+// 1) 顶栏从「退出登录 + 假居中占位」换成「关闭 + 第几步」：认证途中离开不是登出；
+//    没有草稿，离开 = 退出流程（统一落「个人信息」），下次从第 1 步重新开始；
 // 2) 四段文字的步骤条换成一条进度线：320 宽与英文长标签都不会挤；
 // 3) 原生卡片 + 内联样式换成 .hb-field / .hb-choice，主按钮固定在页面底部。
-export default function KYCStart({ navigate, goBack }) {
+export default function KYCStart({ navigate, exitFlow }) {
   const { t, lang } = useLang();
   const profile = currentUser.kyc_profile || {};
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -307,11 +307,13 @@ export default function KYCStart({ navigate, goBack }) {
           <HbButton block onClick={handleSubmit}>{t('下一步：上传证件')}</HbButton>
         </HbFlowCta>
 
-        {/* 离开确认：进度已按步保存，这里只说「下次可继续」，不登出 */}
-        <HbSheet open={showExitConfirm} title={t('离开实名认证？')} onClose={() => setShowExitConfirm(false)}>
-          <p className="hb-sheet-note">{t('认证进度已保存，下次登录可从这一步继续。')}</p>
+        {/* 退出确认（2026-12-06）：认证页没有草稿，进度不会跨步骤保存。
+            此前写「进度已保存、下次可续做」是假承诺（离开实际是上一步）。
+            现在只说事实：重新从第 1 步开始，已提交过的步骤保留，本步未提交的内容丢弃。 */}
+        <HbSheet open={showExitConfirm} title={t('退出实名认证？')} onClose={() => setShowExitConfirm(false)}>
+          <p className="hb-sheet-note">{t('退出后需从第 1 步重新开始；已提交过的步骤会保留，本步尚未提交的内容不会保留。')}</p>
           <div className="hb-btnrow">
-            <HbButton variant="outline" block onClick={() => goBack('#profile')}>{t('离开')}</HbButton>
+            <HbButton variant="outline" block onClick={exitFlow}>{t('离开')}</HbButton>
             <HbButton block onClick={() => setShowExitConfirm(false)}>{t('继续填写')}</HbButton>
           </div>
         </HbSheet>

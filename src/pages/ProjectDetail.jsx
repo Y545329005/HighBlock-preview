@@ -286,6 +286,18 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
 
   const allocation = d.allocation || null;
   const allocStatus = allocation?.status;
+  // 条款四行只列有值的字段（2026-12-06）：此前缺值一律写「待确认」，
+  // 72 条档案里 68 条没有 allocation，等于一排「待确认」——
+  // 内部还没给定的条款不该以「待确认」出现在客户面前；
+  // 缺的字段宁可不出现（来源没记录 ≠ 事实为零）。
+  const allocationRows = allocation
+    ? [
+      { label: t('项目类型'), value: L(allocation.type) },
+      { label: t('持有结构'), value: L(allocation.structure) },
+      { label: t('前端费用'), value: L(allocation.entryFee) },
+      { label: t('退出费用'), value: L(allocation.exitFee) },
+    ].filter((row) => row.value)
+    : [];
   // 无 offering 的档案（72 条里的绝大多数）目前都没有 allocation 数据：
   // 统一写「暂无可供份额」，不再给「库存待确认 / 联系客户经理」这种半线下口径。
   const allocLabel = allocStatus === 'available' ? t('有可供份额') : t('暂无可供份额');
@@ -1052,16 +1064,9 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   </p>
                 </div>
 
-                {/* 库存待确认 / 暂无可供份额：结构与有库存时完全一样，缺的值写「待确认」。
-                    原来换成一块「预览有库存时的样式（虚构示例）」，等于给用户看别人家的数据。 */}
-                <HbProfileRows
-                  items={[
-                    { label: t('项目类型'), value: L(allocation?.type) || t('待确认') },
-                    { label: t('持有结构'), value: L(allocation?.structure) || t('待确认') },
-                    { label: t('前端费用'), value: L(allocation?.entryFee) || t('待确认') },
-                    { label: t('退出费用'), value: L(allocation?.exitFee) || t('待确认') },
-                  ]}
-                />
+                {/* 暂无可供份额时只给状态与动作；条款四行只在真有数据时出现。
+                    不再用「预览有库存时的样式（虚构示例）」——那是拿别家的费率给用户看。 */}
+                {allocationRows.length > 0 && <HbProfileRows items={allocationRows} />}
               </PiLock>
 
               {isLoggedIn ? (

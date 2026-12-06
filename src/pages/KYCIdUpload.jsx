@@ -4,7 +4,7 @@ import DateWheelPicker from "../components/DateWheelPicker";
 import { useLang } from "../i18n";
 import { currentUser, updateKycProfile } from "../mock/data";
 import { HbButton, HbSheet } from "../ui/components";
-import { HbFlowHead, HbFlowCta, HbPicker, HbUpload } from "../ui/flow";
+import { HbFlowHead, HbFlowCta, HbPicker, HbUpload, savedUpload } from "../ui/flow";
 import "../ui/tokens.css";
 import "../ui/kit.css";
 
@@ -21,7 +21,7 @@ const EKYC_MAX_ATTEMPTS = 3; // 重试次数限制（24h 内，mock 会话级）
 // KYC 第 2 步：身份证件（2026-12-02 迁到新基座）
 // 只换视图：FileReader 落 base64、证件类型切换清空图片、有效期永久分支、eKYC 状态机与
 // 落档字段（idDocFront/idDocBack/ekycResult）全部原样保留。
-export default function KYCIdUpload({ navigate, goBack }) {
+export default function KYCIdUpload({ navigate, exitFlow }) {
   const { t, lang } = useLang();
   const profile = currentUser.kyc_profile || {};
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -58,13 +58,23 @@ export default function KYCIdUpload({ navigate, goBack }) {
   const [idExpiry, setIdExpiry] = useState(profile.idDocExpiry === 'permanent' ? "" : (profile.idDocExpiry || ""));
   const [idNoExpiry, setIdNoExpiry] = useState(profile.idDocExpiry === 'permanent');
   const [showExpirySheet, setShowExpirySheet] = useState(false);   // 有效期 wheel picker 弹层（2026-11-18 替代原生 date input）
-  const [frontFile, setFrontFile] = useState(null);
-  const [backFile, setBackFile] = useState(null);
+  // 回填已提交的步骤（2026-12-06）：下一步时 idDocFront / idDocBack / ekycResult 已写进
+  // kyc_profile，此前初值一律 null / IDLE，退出再进来会表现成「证件号还在、图没了、
+  // eKYC 要重做」。这里只读已存字段，不新增任何草稿机制。
+  const [frontFile, setFrontFile] = useState(savedUpload(profile.idDocFront));
+  const [backFile, setBackFile] = useState(savedUpload(profile.idDocBack));
   const [errors, setErrors] = useState({});
   // eKYC 核验状态（T3）
-  const [ekycState, setEkycState] = useState(EKYC_STATE.IDLE);
+  const savedEkyc = profile.ekycResult && typeof profile.ekycResult === 'object' ? profile.ekycResult : null;
+  const [ekycState, setEkycState] = useState(
+    savedEkyc?.status === 'passed'
+      ? EKYC_STATE.PASSED
+      : savedEkyc?.status === 'failed'
+        ? EKYC_STATE.FAILED
+        : EKYC_STATE.IDLE
+  );
   const [attempts, setAttempts] = useState(0);
-  const [ekycResult, setEkycResult] = useState(null);
+  const [ekycResult, setEkycResult] = useState(savedEkyc);
 
   const handleFrontUpload = (e) => {
     const file = e.target.files[0];
@@ -348,11 +358,11 @@ export default function KYCIdUpload({ navigate, goBack }) {
           </HbButton>
         </HbFlowCta>
 
-        {/* 离开确认：进度已按步保存，这里只说「下次可继续」，不登出 */}
-        <HbSheet open={showExitConfirm} title={t('离开实名认证？')} onClose={() => setShowExitConfirm(false)}>
-          <p className="hb-sheet-note">{t('认证进度已保存，下次登录可从这一步继续。')}</p>
+        {/* 退出确认（2026-12-06）：没有草稿，离开 = 退出流程（统一落「个人信息」） */}
+        <HbSheet open={showExitConfirm} title={t('退出实名认证？')} onClose={() => setShowExitConfirm(false)}>
+          <p className="hb-sheet-note">{t('退出后需从第 1 步重新开始；已提交过的步骤会保留，本步尚未提交的内容不会保留。')}</p>
           <div className="hb-btnrow">
-            <HbButton variant="outline" block onClick={() => goBack('#profile')}>{t('离开')}</HbButton>
+            <HbButton variant="outline" block onClick={exitFlow}>{t('离开')}</HbButton>
             <HbButton block onClick={() => setShowExitConfirm(false)}>{t('继续填写')}</HbButton>
           </div>
         </HbSheet>

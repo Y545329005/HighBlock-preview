@@ -68,6 +68,14 @@ export function HbPicker({ open, title, options, value, onSelect, onClose }) {
 }
 
 // 证件/证明上传位（KYC 各步共用）：未选时是虚线框，选中后转实线 + 文件名 + 「重新选择」
+// 已落库值 → HbUpload 需要的 { name } 形状：历史种子存的是路径字符串
+// （images/demo-id-front.jpg），新数据存 { name, size, dataUrl }。
+// 回填已提交步骤时必须用它，否则重进步骤会显示成「未上传」（2026-12-06）。
+export function savedUpload(v) {
+  if (!v) return null;
+  if (typeof v === 'string') return { name: v.split('/').pop() };
+  return v;
+}
 export function HbUpload({ label, hint, file, error, onPick, accept = 'image/*' }) {
   const { t: t_ } = useLang();
   return (

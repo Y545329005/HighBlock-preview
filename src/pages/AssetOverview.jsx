@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import {
-  ArrowLeftRight, CalendarDays, CreditCard, Eye, EyeOff, FileText, History, Lock,
+  ArrowLeftRight, CalendarDays, ChevronRight, Coins, CreditCard, Eye, EyeOff, FileText, History, Lock,
 } from 'lucide-react';
 import {
   getFundPortfolio, cryptoModuleEnabled,
   getMandateSummaryForUser, cryptoPortfolioOf, hasAgreedDigitalAssets,
   convertToHKD, getProjectFundsInFlight, formatMoney,
+  getMmfSweepQuote, mmfSweep,
 } from '../mock/data';
 import { fmtCryptoExact } from '../components/CryptoBits';
 import { useLang } from '../i18n';
@@ -41,7 +42,8 @@ const CRYPTO_SEG = ['c1', 'c2', 'c3'];
 export default function AssetOverview({ navigate }) {
   const { t } = useLang();
   const [hidden, setHidden] = useState(false);
-  const [tab, setTab] = useState('fiat');
+  // null = 跟随数据落点：法币为 0 且数币有余额时默认看数币，避免先甩一个 0。
+  const [tabPref, setTab] = useState(null);
 
   const p = getFundPortfolio();
 
@@ -92,6 +94,9 @@ export default function AssetOverview({ navigate }) {
     row: r,
   }));
 
+  // 只有数币有余额时默认落数币；法币为 0 不再先甩一个空弧。
+  const defaultTab = cashTotalHKD === 0 && crypto ? 'crypto' : 'fiat';
+  const tab = tabPref || defaultTab;
   const isCrypto = tab === 'crypto';
   const segments = isCrypto ? cryptoSegments : fiatSegments;
   const total = isCrypto ? (crypto ? crypto.totalHKD : 0) : cashTotalHKD;
@@ -111,6 +116,9 @@ export default function AssetOverview({ navigate }) {
 
   const mask = '••••';
   const pledgeLocked = isFeatureLocked('pledge');
+  // 闲置资金（2026-12-06）：入口放宫格之前——它是「现金还能做什么」的第一顺位，
+  // 而不是同一层级的工具箱。数字是「本次可扫入」，不是账户余额。
+  const mmfQuote = getMmfSweepQuote();
 
   // 6 项宫格：3×2；入金 / 出金不在这里，单独一行主行动。
   // 数字资产入口已移除（探索页有），换汇接回为可用，质押保留锁态。
@@ -158,20 +166,27 @@ export default function AssetOverview({ navigate }) {
                 {t('数币')}
               </button>
             </div>
-            <button
-              type="button"
-              className="asset-eye"
-              aria-label={hidden ? t('显示金额') : t('隐藏金额')}
-              aria-pressed={hidden}
-              onClick={() => setHidden(v => !v)}
-            >
-              {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
+            {total > 0 ? (
+              <button
+                type="button"
+                className="asset-eye"
+                aria-label={hidden ? t('显示金额') : t('隐藏金额')}
+                aria-pressed={hidden}
+                onClick={() => setHidden(v => !v)}
+              >
+                {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            ) : null}
           </div>
 
           {isCrypto && !crypto ? (
             <div className="asset-crypto-empty">
               {cryptoLocked ? t('数字资产托管尚未开放') : t('数字资产托管尚未开通')}
+            </div>
+          ) : !isCrypto && cashTotalHKD === 0 ? (
+            <div className="asset-zero">
+              <span className="asset-zero-k">{t('还没有资金余额')}</span>
+              <span className="asset-zero-p">{t('入金后即可开始配置，资金构成会在这里显示。')}</span>
             </div>
           ) : (
             <>
@@ -242,8 +257,29 @@ export default function AssetOverview({ navigate }) {
 
         <div className="hb-btnrow asset-cta">
           <HbButton onClick={() => navigate('#fund-operation/deposit')}>{t('入金')}</HbButton>
-          <HbButton variant="outline" onClick={() => navigate('#fund-operation/withdraw')}>{t('出金')}</HbButton>
+          <HbButton
+            variant="outline"
+            disabled={cashTotalHKD === 0}
+            onClick={() => navigate('#fund-operation/withdraw')}
+          >
+            {t('出金')}
+          </HbButton>
         </div>
+
+        {cashTotalHKD > 0 ? (
+          <button type="button" className="asset-sweep" onClick={() => navigate('#idle-cash')}>
+            <span className="asset-sweep-ico" aria-hidden="true"><Coins size={18} /></span>
+            <span className="asset-sweep-text">
+              <b>{t('闲置资金')}</b>
+              <span>{mmfSweep.enabled ? t('自动申购已开启') : t('自动申购货币基金')}</span>
+            </span>
+            <span className="asset-sweep-num">
+              <span className="asset-sweep-k">{t('可扫入')}</span>
+              <b>{hidden ? mask : formatMoney(mmfQuote.sweepable)}</b>
+            </span>
+            <ChevronRight size={15} className="asset-sweep-go" aria-hidden="true" />
+          </button>
+        ) : null}
 
         <div className="asset-grid">
           {gridItems.map(({ key, Icon, label, tone, hash, locked }) => (

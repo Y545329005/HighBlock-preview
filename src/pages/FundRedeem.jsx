@@ -89,7 +89,7 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
         <div className="p-fund-trade-ident">
           <div className="p-fund-trade-ident-name">{t(fund.name)}</div>
           <div className="p-fund-trade-ident-meta">
-            <span>{t('锁定')} {fundMonthsLabel(fund.lockMonths, t)}</span>
+            <span>{t('锁定')} {fundMonthsLabel(fund.lockMonths, t, t('无锁定'))}</span>
           <span>{t('期限')} {fundMonthsLabel(fund.termMonths, t)}</span>
           <span>{t('到账')} {fundRedemptionLabel(fund.redemptionDays, fund.redemptionMode, t)}</span>
           </div>
@@ -124,8 +124,11 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
       setError(t(res.error));
       return;
     }
-    setToast && setToast(t('赎回申请已提交，份额已冻结，等待财务确认'));
-    navigate('#fund-orders');
+    const instant = fund?.dealing?.instantRedeem === true;
+    setToast && setToast(instant
+      ? t('赎回已确认，回款已到账')
+      : t('赎回申请已提交，份额已冻结，等待财务确认'));
+    navigate(instant ? '#funds/holdings' : '#fund-orders');
   };
 
   return (
@@ -173,6 +176,12 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
             </div>
           )}
         </dl>
+
+        {fund.dealing?.openFrequency === 'monthly-end' ? (
+          <p className="p-fund-trade-alert is-plain">
+            {t('该产品每月最后一个营业日开放赎回；非开放日提交的申请将顺延至下一开放日处理。')}
+          </p>
+        ) : null}
 
         <div className="p-fund-trade-labelrow">
           <label className="p-fund-trade-label" htmlFor="red-shares">{t('赎回份额')}</label>
@@ -237,7 +246,9 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
       </div>
 
       <p className="p-fund-trade-note">
-        {t('本页数字按最近净值估算；私募基金按确认日净值复核，实际回款可能不同。提交后份额立即冻结，财务确认前可撤销。')}
+        {fund?.dealing?.instantRedeem
+          ? t('货基按最近净值即时确认，回款立即进入可用余额。')
+          : t('本页数字按最近净值估算；私募基金按确认日净值复核，实际回款可能不同。提交后份额立即冻结，财务确认前可撤销。')}
       </p>
 
       {error && <p className="form-error">{error}</p>}
@@ -278,7 +289,9 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
             </dl>
 
             <p className="p-fund-trade-sheet-note">
-              {t('提交后份额立即冻结，财务按确认日净值复核后回款进入可用余额；确认前可撤销。')}
+              {fund?.dealing?.instantRedeem
+                ? t('提交后按最近净值即时确认，回款立即进入可用余额。')
+                : t('提交后份额立即冻结，财务按确认日净值复核后回款进入可用余额；确认前可撤销。')}
             </p>
 
             <div className="p-fund-trade-sheet-actions">
