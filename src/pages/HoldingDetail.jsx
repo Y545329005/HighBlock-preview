@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import {
   getProjectPortfolio, getLiveProjectById, projectTitle, contentText,
-  getProjectDividends, getMyExitProgress, formatExactAmount, formatShares,
+  getProjectDividends, getMyExitProgress, exitEvents, confirmExitEvent,
+  formatExactAmount, formatShares,
 } from '../mock/data';
 import { updatesForProject } from '../mock/projectUpdates';
 import { useLang } from '../i18n';
-import { HbButton } from '../ui/components';
+import { HbButton, HbSheet } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
@@ -25,11 +27,15 @@ const TYPE_LABEL = {
   valuation: '估值更新',
 };
 
-export default function HoldingDetail({ id, navigate, goBack }) {
+export default function HoldingDetail({ id, navigate, goBack, setToast }) {
   const { t, lang } = useLang();
+  const [, setTick] = useState(0);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const pf = getProjectPortfolio();
   const holding = pf.rows.find((r) => r.projectId === id);
   const project = getLiveProjectById(id);
+  // 已退出：持仓在完成分配时被移除，此时空态要说清「钱去哪了」，不能只显示「没有找到」
+  const exited = !holding && exitEvents.some((e) => e.projectId === id && e.status === 'completed');
 
   if (!holding) {
     return (
@@ -45,8 +51,14 @@ export default function HoldingDetail({ id, navigate, goBack }) {
               </h1>
             </div>
           </div>
-          <p className="hb-meta-line">{t('没有找到这笔持仓。')}</p>
-          <HbButton variant="outline" onClick={() => navigate('#invest')}>{t('返回我的投资')}</HbButton>
+          <p className="hb-meta-line">
+            {exited ? t('这笔持仓已退出，回款见资金明细。') : t('没有找到这笔持仓。')}
+          </p>
+          {exited ? (
+            <HbButton variant="outline" block onClick={() => navigate('#transactions')}>{t('查看资金明细')}</HbButton>
+          ) : (
+            <HbButton variant="outline" onClick={() => navigate('#invest')}>{t('返回我的投资')}</HbButton>
+          )}
         </div>
       </div>
     );
@@ -65,9 +77,22 @@ export default function HoldingDetail({ id, navigate, goBack }) {
   const updates = updatesForProject(id);
   // 退出进度（2026-12-05）：从财富页移入——退出是这笔持仓的过程记录，不是列表页的事实。
   const exitEvent = getMyExitProgress().find((e) => e.projectId === id);
+  // 步骤与数据层状态值必须同名：状态机是 announced → paying → completed（原写 'confirmed'，
+  // 第二步永远不亮）
   const exitStep = exitEvent
-    ? (exitEvent.status === 'completed' ? 3 : exitEvent.status === 'confirmed' ? 2 : 1)
+    ? (exitEvent.status === 'completed' ? 3 : exitEvent.status === 'paying' ? 2 : 1)
     : 0;
+  const handleConfirmExit = () => {
+    if (!exitEvent) return;
+    const res = confirmExitEvent(exitEvent.id);
+    setConfirmOpen(false);
+    if (!res.ok) {
+      setToast?.(t(res.error === '收款明细已确认，等待平台打款' ? '收款明细已确认，等待平台打款' : '操作失败，请刷新后重试'));
+      return;
+    }
+    setToast?.(t('已确认收款明细，等待平台打款'));
+    setTick((n) => n + 1);
+  };
 
   const entries = [
     ...updates.map((u) => ({
@@ -158,6 +183,15 @@ export default function HoldingDetail({ id, navigate, goBack }) {
                 {t(exitEvent.exitType === 'ipo' ? 'IPO 退出' : '股权转让')}
                 {exitEvent.createdAt ? ` · ${String(exitEvent.createdAt).slice(0, 10)}` : ''}
               </p>
+              {exitEvent.status === 'announced' ? (
+                <>
+                  <p className="hb-meta-line">{t('确认收款明细后，平台将发起打款，预计 5-10 个工作日到账。')}</p>
+                  <HbButton block onClick={() => setConfirmOpen(true)}>{t('确认收款明细')}</HbButton>
+                </>
+              ) : null}
+              {exitEvent.status === 'paying' ? (
+                <p className="hb-meta-line">{t('收款明细已确认，等待平台打款。')}</p>
+              ) : null}
             </div>
           ) : null}
 
@@ -202,6 +236,20 @@ export default function HoldingDetail({ id, navigate, goBack }) {
             {t('估值由管理人提供，按最近一次更新日回显；本页不含买卖与出入金。')}
           </p>
         </div>
+
+        <HbSheet open={confirmOpen} title={t('确认收款明细')} onClose={() => setConfirmOpen(false)}>
+          {exitEvent ? (
+            <>
+              <div className="hb-kv"><span>{t('退出方式')}</span><b>{t(exitEvent.exitType === 'ipo' ? 'IPO 退出' : '股权转让')}</b></div>
+              <div className="hb-kv"><span>{t('本金')}</span><b>HK${formatExactAmount(exitEvent.costAmount)}</b></div>
+              <div className="hb-kv"><span>{t('毛收益')}</span><b>HK${formatExactAmount(exitEvent.gainAmount)}</b></div>
+              <div className="hb-kv"><span>{t('业绩报酬')}</span><b>−HK${formatExactAmount(exitEvent.carryAmount)}</b></div>
+              <div className="hb-kv"><span>{t('预计净额')}</span><b>HK${formatExactAmount(exitEvent.netAmount)}</b></div>
+              <p className="hb-meta-line">{t('确认后平台将发起打款，预计 5-10 个工作日到账。')}</p>
+              <HbButton block onClick={handleConfirmExit}>{t('确认收款明细')}</HbButton>
+            </>
+          ) : null}
+        </HbSheet>
       </div>
     </div>
   );

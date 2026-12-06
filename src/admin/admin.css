@@ -4808,3 +4808,24 @@
 .admin-table--materials .admin-table-row:hover { background: var(--primary-light); }
 .admin-table--materials .col-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fund-trade-src { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--text-secondary); }
+
+/* 投后（2026-12-06）：分红发放与退出分配。两者都是项目级低频作业，放在项目查看抽屉里，
+   与「客户意向 / 客户提问」同构；不新开一级菜单（只有两张表，独立菜单会空）。 */
+.admin-postop-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; margin-bottom: var(--space-2); }
+.admin-postop-field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.admin-postop-field label { font-size: var(--text-sm); color: var(--text-secondary); }
+.admin-postop-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border-light); }
+.admin-postop-row:first-of-type { border-top: 0; }
+.admin-postop-main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.admin-postop-main strong { font-size: var(--text-md); font-weight: 600; }
+.admin-postop-card { padding: var(--space-3); border: 1px solid var(--border-light); border-radius: var(--radius-md); margin-bottom: var(--space-2); }
+.admin-postop-card-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.admin-postop-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px var(--space-3); font-size: var(--text-base); }
+.admin-postop-kv span { color: var(--text-secondary); }
+
+/* 协议签署留痕（2026-12-06 · 用户抽屉「协议」签）：四字类型 + 文件清单左，版本/时间/未签署右 */
+.admin-agreement-row { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border-light); }
+.admin-agreement-row:first-of-type { border-top: 0; }
+.admin-agreement-main { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.admin-agreement-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-agreement-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; font-size: var(--text-base); }

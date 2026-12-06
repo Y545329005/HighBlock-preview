@@ -402,7 +402,7 @@ function renderAppPageInner(path, param, ctx) {
     case 'sector':
       return <SectorDetail key={param} id={param} from={param2} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'holding':
-      return <HoldingDetail key={param} id={param} navigate={navigate} goBack={goBack} />;
+      return <HoldingDetail key={param} id={param} navigate={navigate} goBack={goBack} setToast={setToast} />;
     // 分配通知单复用单据版式；待办页已下线，深链由 features.tasks 落 #profile
     case 'distribution':
       return <DistributionNotice key={param} id={param} navigate={navigate} goBack={goBack} />;

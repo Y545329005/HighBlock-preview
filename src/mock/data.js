@@ -11395,11 +11395,14 @@ export function createExitEvent({ projectId, exitType, pricePerShare }, operator
 }
 
 // 投资人确认收款明细（announced → paying；打款时效文案挂载点）
+// 2026-12-06 投后闭环：返回值统一为 { ok, error }——此前 return false，调用方拿不到原因。
 export function confirmExitEvent(eventId) {
   const ev = exitEvents.find(e => e.id === eventId);
-  if (!ev || ev.status !== 'announced') return false;
+  if (!ev) return { ok: false, error: '退出事件不存在' };
+  if (ev.status === 'paying') return { ok: false, error: '收款明细已确认，等待平台打款' };
+  if (ev.status !== 'announced') return { ok: false, error: '该退出分配已完成' };
   // 本人持有校验（mock 单用户视角：holdings 即 currentUser 持仓）
-  if (!holdings.some(h => h.projectId === ev.projectId)) return false;
+  if (!holdings.some(h => h.projectId === ev.projectId)) return { ok: false, error: '您在该项目没有持仓' };
   ev.status = 'paying';
   ev.confirmedAt = formatNow();
   pushNotification({
@@ -11409,22 +11412,36 @@ export function confirmExitEvent(eventId) {
   });
   logAudit({ operator: currentUser.name || '投资人', category: 'exit', action: 'confirm', target: ev.projectName, targetId: ev.id, note: `确认收款明细（净回款 HK$${formatCurrency(ev.netAmount)}）` });
   Storage.save();
-  return true;
+  return { ok: true, event: ev };
 }
 
 // 运营确认到账并完成分配（paying → completed；回款 + 持仓移除 + 交易留痕 + 清算收尾联动）
+// 2026-12-06 投后闭环：完成退出会移除持仓，故先卡「该项目尚有未发放分红」——
+// 一旦持仓被删，pending 分红记录再没有可入账的持有人，等于永久挂在「待发放」。
 export function completeExitEvent(eventId, operator = '') {
   const ev = exitEvents.find(e => e.id === eventId);
-  if (!ev || ev.status !== 'paying') return false;
+  if (!ev) return { ok: false, error: '退出事件不存在' };
+  if (ev.status !== 'paying') {
+    return { ok: false, error: ev.status === 'announced' ? '客户尚未确认收款明细' : '该退出分配已完成' };
+  }
   const hlds = holdings.filter(h => h.projectId === ev.projectId);
-  if (hlds.length === 0) return false;
-  const w = wallet.hkd;
+  if (hlds.length === 0) return { ok: false, error: '该项目已无持仓，无法完成分配' };
+  const pendingDiv = dividendRecords.filter(r => r.projectId === ev.projectId && r.status !== 'paid');
+  if (pendingDiv.length) {
+    return { ok: false, error: `该项目还有 ${pendingDiv.length} 笔分红未发放，请先结清分红再完成退出（退出会移除持仓）` };
+  }
   let paidTotal = 0;
+  let selfPaid = 0;
   hlds.forEach(h => {
     // 按登记册逐户结算（mock 仅当前用户有持仓；真实后端按项目登记册分发各持有人）
     const split = calcExitSplit(ev.pricePerShare, h.shares, ev.carryRate);
-    w.balance += split.netAmount;
     paidTotal += split.netAmount;
+    // 2026-12-06：钱按持有人分流（applyWalletDelta 护栏）——原先所有持仓一律写演示账户钱包，
+    // 多客户演示时会把别人的退出款加进 u1。
+    const self = h.userId === currentUser.id || !h.userId;
+    if (self) selfPaid += split.netAmount;
+    applyWalletDelta(h.userId, 'HKD', split.netAmount);
+    if (!self) return;
     transactions.unshift({
       id: `t${Date.now()}-${h.id}`,
       orderNo: genOrderNo('TX'),
@@ -11439,7 +11456,7 @@ export function completeExitEvent(eventId, operator = '') {
       note: `本金 HK$${formatCurrency(split.costAmount)} · 收益 HK$${formatCurrency(split.gainAmount)} · Carry(${ev.carryRate}) −HK$${formatCurrency(split.carryAmount)}`,
     });
   });
-  currentUser.account.hkd = w.balance;
+  if (selfPaid) updateLatestTotal(selfPaid);
   for (let i = holdings.length - 1; i >= 0; i--) {
     if (holdings[i].projectId === ev.projectId) holdings.splice(i, 1);
   }
@@ -11453,12 +11470,14 @@ export function completeExitEvent(eventId, operator = '') {
   });
   logAudit({ operator: operator || '运营后台', category: 'exit', action: 'complete', target: ev.projectName, targetId: ev.id, note: `确认到账并完成分配，净回款 HK$${formatCurrency(paidTotal)}（含 Carry 计提 HK$${formatCurrency(ev.carryAmount)}）` });
   Storage.save();
-  return true;
+  return { ok: true, event: ev, paidTotal, selfPaid };
 }
 
 // ========== 投后分红（2026-08-14 · 项目盈利分配：平台发起 → 按份额分配 → 审批发放回流账户） ==========
 // 2026-10-22 RO 整改：分红粒度由 SPV 改为项目（去 SPV 概念）
 // mock 单用户简化：发放对象 = currentUser 在该项目的持仓份额（接后端由真实账户体系按份额入账）
+// ⚠ 2026-12-06 起本表与下面三个函数已废弃（全站零引用）：前台读的是 dividendRecords，
+//    新链路见文件末尾 issueProjectDividend / payDividendRecord。保留仅为历史数据与审计引用，勿再接。
 export const dividendRequests = [
   {
     id: 'dv1',
@@ -11558,6 +11577,100 @@ export function rejectDividendRequest(reqId, reason, operator = '') {
   logAudit({ operator: operator || '运营后台', category: 'fundProduct', action: 'reject', target: req.projectName, targetId: reqId, note: `分红发放拒绝：${req.rejectReason}` });
   Storage.save();
   return true;
+}
+
+// ========== 投后分红 · 运营发起与发放（2026-12-06 · 单一事实源：dividendRecords）==========
+// 收敛背景：前台 5 处（持仓详情 / 分配通知单 / 简报 / 年度足迹 / 资金日历）读的都是
+// dividendRecords，而上面这条 dividendRequests 审批链全站零引用（死代码）——两边各写各的，
+// 结果「钱从哪发、记录什么时候变成已发放」没有一处对得上。
+// 现约定：dividendRecords 是唯一展示与资金事实；运营按项目发起（每位持有人一条，份额取快照），
+// 逐条发放即入账。dividendRequests 及其三个函数保留只做历史存档，新代码不要再接。
+/** 某项目的分红记录（后台抽屉按项目看） */
+export function getProjectDividendRecords(projectId) {
+  return dividendRecords
+    .filter(r => r.projectId === projectId)
+    .slice()
+    .sort((a, b) => String(b.payDate || '').localeCompare(String(a.payDate || '')));
+}
+/** 运营发起分红：按项目全体持有人生成待发放记录（份额在此刻快照，之后改持仓不影响已发起记录） */
+export function issueProjectDividend({ projectId, perShare, payDate } = {}, operator = '') {
+  const project = getProjectById(projectId);
+  if (!project) return { ok: false, error: '项目不存在' };
+  const per = Number(perShare);
+  if (!Number.isFinite(per) || per <= 0) return { ok: false, error: '请填写每份分红金额' };
+  const holders = holdings.filter(h => h.projectId === projectId && (h.shares || 0) > 0);
+  if (!holders.length) return { ok: false, error: '该项目暂无持仓，无法发起分红' };
+  const at = formatNow();
+  const batchId = `dvb${Date.now()}`;
+  const day = String(payDate || '').trim() || at.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, error: '发放日格式应为 YYYY-MM-DD' };
+  const created = holders.map((h, i) => ({
+    id: `${batchId}-${i + 1}`,
+    batchId,
+    userId: h.userId || null,
+    projectId,
+    projectName: h.projectName || project.title,
+    shares: h.shares,
+    perShare: per,
+    amount: Math.round(h.shares * per),
+    payDate: day,
+    status: 'pending',
+    issuedAt: at,
+    issuedBy: operator || '运营后台',
+    paidAt: null,
+    paidBy: null,
+  }));
+  dividendRecords.unshift(...created);
+  logAudit({
+    operator: operator || '运营后台', category: 'fundProduct', action: 'apply',
+    target: project.title, targetId: batchId,
+    note: `发起分红：每份 HK$ ${per.toLocaleString()} × ${holders.reduce((s, h) => s + h.shares, 0)} 份，${created.length} 位持有人待发放`,
+  });
+  Storage.save();
+  return { ok: true, batchId, records: created };
+}
+/** 发放单条分红记录：写钱包（按持有人分流）+ 流水 + 持仓累计分红 + 状态 */
+export function payDividendRecord(recordId, operator = '') {
+  const rec = dividendRecords.find(r => r.id === recordId);
+  if (!rec) return { ok: false, error: '分红记录不存在' };
+  if (rec.status === 'paid') return { ok: false, error: '这笔分红已发放' };
+  const holding = holdings.find(h => h.projectId === rec.projectId && (h.userId || null) === (rec.userId || null));
+  if (!holding) return { ok: false, error: '该持有人已无此项目持仓，请先核对份额' };
+  const amount = Math.round((rec.shares || 0) * (rec.perShare || 0));
+  if (!amount) return { ok: false, error: '分红金额为 0，无法发放' };
+  const self = !rec.userId || rec.userId === currentUser.id;
+  applyWalletDelta(rec.userId, 'HKD', amount);
+  if (self) {
+    updateLatestTotal(amount);
+    transactions.unshift({
+      id: `t${Date.now()}`,
+      orderNo: genOrderNo('TX'),
+      type: 'dividend',
+      amount,
+      currency: 'HKD',
+      status: 'completed',
+      createdAt: formatNow(),
+      projectName: rec.projectName,
+      method: '项目分红',
+      reference: `DIV${recordId}`,
+    });
+  }
+  holding.dividendReceived = (holding.dividendReceived || 0) + amount;
+  rec.status = 'paid';
+  rec.paidAt = formatNow();
+  rec.paidBy = operator || '运营后台';
+  pushNotification({
+    type: 'wallet',
+    title: '分红到账',
+    body: '{fund} 分红 HK${amt} 已发放至资金账户。',
+    args: { fund: rec.projectName, amt: amount.toLocaleString() },
+  }, self ? currentUser.id : rec.userId);
+  logAudit({
+    operator: operator || '运营后台', category: 'fundProduct', action: 'approve',
+    target: rec.projectName, targetId: rec.id, note: `分红发放：每份 HK$ ${rec.perShare.toLocaleString()} × ${rec.shares} 份 = HK$ ${amount.toLocaleString()}`,
+  });
+  Storage.save();
+  return { ok: true, record: rec, amount };
 }
 
 // ========== 工具函数（2026-08-07 从各页面去重抽离） ==========

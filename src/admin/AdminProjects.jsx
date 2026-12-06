@@ -6,6 +6,8 @@ import {
   unpublishContent, withdrawSubmission, submitForReview, projectQuestions, replyProjectQuestion,
   interests, testAccounts, getProjectOffering, upsertProjectOffering, removeProjectOffering,
   projectStatusOf, formatExactAmount,
+  holdings, getProjectDividendRecords, issueProjectDividend, payDividendRecord,
+  exitEvents, createExitEvent, completeExitEvent, EXIT_TYPE_META,
 } from '../mock/data';
 
 /* ===== 项目管理（2026-12-06 · 按新档案模型重做）=====
@@ -131,6 +133,13 @@ export default function AdminProjects({ admin = null }) {
   const [errors, setErrors] = useState({});
   const [replyDrafts, setReplyDrafts] = useState({});
   const [, setQTick] = useState(0);
+  // 投后（2026-12-06）：分红发放与退出分配——两条链此前数据层有函数、没有任何调用方，
+  // 客户看到的「待发放 / 已公告」永远停在那里。
+  const [divForm, setDivForm] = useState({ perShare: '', payDate: '' });
+  const [divMsg, setDivMsg] = useState('');
+  const [exitForm, setExitForm] = useState({ exitType: 'trade_sale', pricePerShare: '' });
+  const [exitMsg, setExitMsg] = useState('');
+  const [, setPostTick] = useState(0);
   const drawerRef = useRef(null);
 
   const refresh = () => setItems([...projects]);
@@ -174,6 +183,10 @@ export default function AdminProjects({ admin = null }) {
     setEditingId(null);
     setDetail(null);
     setErrors({});
+    setDivForm({ perShare: '', payDate: '' });
+    setDivMsg('');
+    setExitForm({ exitType: 'trade_sale', pricePerShare: '' });
+    setExitMsg('');
   };
 
   /* ---- 新建 / 编辑 ---- */
@@ -334,7 +347,67 @@ export default function AdminProjects({ admin = null }) {
   const detailPubRec = detailProject ? getPublishRecord('project', detailProject.id) : null;
   const detailQuestions = detailProject ? projectQuestions.filter((q) => q.projectId === detailProject.id) : [];
   const detailIntents = detailProject ? interests.filter((i) => i.projectId === detailProject.id) : [];
-  const userNameOf = (uid) => Object.values(testAccounts).find((a) => a.id === uid)?.name || uid;
+  const userNameOf = (uid) => Object.values(testAccounts).find((a) => a.id === uid)?.name || uid || '未关联账户';
+  // 投后派生（读模块数组，setPostTick 触发重算）
+  const detailHoldings = detailProject ? holdings.filter((h) => h.projectId === detailProject.id) : [];
+  const detailShares = detailHoldings.reduce((s, h) => s + (h.shares || 0), 0);
+  const detailDividends = detailProject ? getProjectDividendRecords(detailProject.id) : [];
+  const pendingDividends = detailDividends.filter((r) => r.status !== 'paid');
+  const detailExits = detailProject ? exitEvents.filter((e) => e.projectId === detailProject.id) : [];
+  const activeExit = detailExits.find((e) => e.status !== 'completed') || null;
+
+  const afterPostAction = (msg, setter) => {
+    setter(msg);
+    refresh();
+    setPostTick((n) => n + 1);
+  };
+
+  const handleIssueDividend = () => {
+    if (!detailProject) return;
+    const res = issueProjectDividend(
+      { projectId: detailProject.id, perShare: divForm.perShare, payDate: divForm.payDate },
+      operator,
+    );
+    if (!res.ok) { setDivMsg(res.error); return; }
+    setDivForm({ perShare: '', payDate: '' });
+    afterPostAction(`已生成 ${res.records.length} 条待发放记录（合计 HK$ ${formatExactAmount(res.records.reduce((s, r) => s + r.amount, 0))}）`, setDivMsg);
+  };
+
+  const handlePayDividend = (id) => {
+    const res = payDividendRecord(id, operator);
+    afterPostAction(res.ok ? `已发放 HK$ ${formatExactAmount(res.amount)}` : res.error, setDivMsg);
+  };
+
+  const handlePayAllDividends = () => {
+    if (!pendingDividends.length) return;
+    if (!window.confirm(`确认发放 ${pendingDividends.length} 笔分红？发放后立即计入客户资金账户与交易流水。`)) return;
+    let paid = 0;
+    let err = '';
+    pendingDividends.forEach((r) => {
+      const res = payDividendRecord(r.id, operator);
+      if (res.ok) paid += 1;
+      else err = res.error;
+    });
+    afterPostAction(paid ? `已发放 ${paid} 笔${err ? ` · ${err}` : ''}` : (err || '没有可发放的记录'), setDivMsg);
+  };
+
+  const handleCreateExit = () => {
+    if (!detailProject) return;
+    if (!window.confirm('发起退出分配：客户将在持仓页看到公告并确认收款明细，平台确认到账后持仓移除。确认发起？')) return;
+    const res = createExitEvent(
+      { projectId: detailProject.id, exitType: exitForm.exitType, pricePerShare: exitForm.pricePerShare },
+      operator,
+    );
+    if (!res.ok) { setExitMsg(res.error); return; }
+    setExitForm((f) => ({ ...f, pricePerShare: '' }));
+    afterPostAction(`已发起，净回款 HK$ ${formatExactAmount(res.event.netAmount)}，等待客户确认收款明细`, setExitMsg);
+  };
+
+  const handleCompleteExit = (id) => {
+    if (!window.confirm('确认已向客户打款并完成分配？完成后该持仓移除，不可撤回。')) return;
+    const res = completeExitEvent(id, operator);
+    afterPostAction(res.ok ? `已完成分配，净回款 HK$ ${formatExactAmount(res.paidTotal)}` : res.error, setExitMsg);
+  };
 
   const handleReplyQuestion = (qid) => {
     const text = String(replyDrafts[qid] || '').trim();
@@ -714,6 +787,144 @@ export default function AdminProjects({ admin = null }) {
                         )}
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                <div className="admin-form-section">
+                  <div className="admin-form-section-title">投后 · 分红（{pendingDividends.length} 笔待发放 / 共 {detailDividends.length} 笔）</div>
+                  <div className="admin-form-section-body">
+                    {detailHoldings.length === 0 ? (
+                      <p className="admin-form-hint">该项目暂无持仓，无法发起分红。</p>
+                    ) : (
+                      <>
+                        <div className="admin-postop-form">
+                          <div className="admin-postop-field">
+                            <label htmlFor="div-per-share">每份分红（HKD）</label>
+                            <input
+                              id="div-per-share"
+                              className="form-input"
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              placeholder="例如 80"
+                              value={divForm.perShare}
+                              onChange={(e) => setDivForm((f) => ({ ...f, perShare: e.target.value }))}
+                            />
+                          </div>
+                          <div className="admin-postop-field">
+                            <label htmlFor="div-pay-date">发放日</label>
+                            <input
+                              id="div-pay-date"
+                              className="form-input"
+                              type="date"
+                              value={divForm.payDate}
+                              onChange={(e) => setDivForm((f) => ({ ...f, payDate: e.target.value }))}
+                            />
+                          </div>
+                          <button className="btn btn-md btn-primary" onClick={handleIssueDividend}>发起分红</button>
+                          {pendingDividends.length > 1 ? (
+                            <button className="btn btn-md btn-secondary" onClick={handlePayAllDividends}>全部发放</button>
+                          ) : null}
+                        </div>
+                        <p className="admin-form-hint">
+                          按当前持仓 {detailShares.toLocaleString()} 份为每位持有人生成一条待发放记录；份额在此刻快照，之后改持仓不影响已发起的记录。
+                        </p>
+                      </>
+                    )}
+                    {divMsg ? <p className="admin-form-hint">{divMsg}</p> : null}
+                    {detailDividends.length === 0 ? (
+                      <p className="admin-form-hint">暂无分红记录。</p>
+                    ) : detailDividends.map((r) => (
+                      <div className="admin-postop-row" key={r.id}>
+                        <span className="admin-postop-main">
+                          <strong>HK$ {formatExactAmount(r.amount)}</strong>
+                          <span className="text-muted text-sm">
+                            {userNameOf(r.userId)} · {r.shares} 份 × HK$ {formatExactAmount(r.perShare)} · 发放日 {r.payDate}
+                            {r.paidAt ? ` · ${r.paidAt} 已发放` : ''}
+                          </span>
+                        </span>
+                        <span className={`status-badge ${r.status === 'paid' ? 'admin-status-approved' : 'admin-status-pending'}`}>
+                          {r.status === 'paid' ? '已发放' : '待发放'}
+                        </span>
+                        {r.status !== 'paid' ? (
+                          <button className="btn btn-md btn-secondary" onClick={() => handlePayDividend(r.id)}>发放</button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="admin-form-section">
+                  <div className="admin-form-section-title">投后 · 退出分配（{detailExits.length} 笔）</div>
+                  <div className="admin-form-section-body">
+                    {pendingDividends.length ? (
+                      <p className="admin-form-hint">
+                        该项目还有 {pendingDividends.length} 笔分红未发放——完成退出会移除持仓，需先结清分红才能完成分配。
+                      </p>
+                    ) : null}
+                    {exitMsg ? <p className="admin-form-hint">{exitMsg}</p> : null}
+                    {detailExits.map((ev) => {
+                      const meta = EXIT_TYPE_META[ev.exitType] || { label: ev.exitType };
+                      const statusText = ev.status === 'completed' ? '已完成' : ev.status === 'paying' ? '待平台确认到账' : '等待客户确认收款明细';
+                      return (
+                        <div className="admin-postop-card" key={ev.id}>
+                          <div className="admin-postop-card-head">
+                            <strong>{meta.label} · {ev.orderNo}</strong>
+                            <span className={`status-badge ${ev.status === 'completed' ? 'admin-status-approved' : 'admin-status-pending'}`}>{statusText}</span>
+                          </div>
+                          <div className="admin-postop-kv">
+                            <span>每份对价</span><b>HK$ {formatExactAmount(ev.pricePerShare)}</b>
+                            <span>覆盖份额</span><b>{ev.totalShares.toLocaleString()} 份</b>
+                            <span>本金</span><b>HK$ {formatExactAmount(ev.costAmount)}</b>
+                            <span>毛收益</span><b>HK$ {formatExactAmount(ev.gainAmount)}</b>
+                            <span>Carry（{ev.carryRate}）</span><b>−HK$ {formatExactAmount(ev.carryAmount)}</b>
+                            <span>净回款</span><b>HK$ {formatExactAmount(ev.netAmount)}</b>
+                          </div>
+                          <p className="admin-form-hint">
+                            发起 {ev.createdAt || '—'}
+                            {ev.confirmedAt ? ` · 客户确认 ${ev.confirmedAt}` : ''}
+                            {ev.completedAt ? ` · 完成 ${ev.completedAt}` : ''}
+                          </p>
+                          {ev.status === 'paying' ? (
+                            <div className="admin-drawer-actions admin-drawer-actions--inline">
+                              <button className="btn btn-md btn-primary" onClick={() => handleCompleteExit(ev.id)}>确认到账并完成分配</button>
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                    {!activeExit && detailHoldings.length > 0 ? (
+                      <div className="admin-postop-form">
+                        <div className="admin-postop-field">
+                          <label htmlFor="exit-type">退出方式</label>
+                          <select
+                            id="exit-type"
+                            className="form-input"
+                            value={exitForm.exitType}
+                            onChange={(e) => setExitForm((f) => ({ ...f, exitType: e.target.value }))}
+                          >
+                            {Object.entries(EXIT_TYPE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                          </select>
+                        </div>
+                        <div className="admin-postop-field">
+                          <label htmlFor="exit-price">每份对价（HKD）</label>
+                          <input
+                            id="exit-price"
+                            className="form-input"
+                            type="number"
+                            min="0"
+                            step="1"
+                            placeholder="例如 9600"
+                            value={exitForm.pricePerShare}
+                            onChange={(e) => setExitForm((f) => ({ ...f, pricePerShare: e.target.value }))}
+                          />
+                        </div>
+                        <button className="btn btn-md btn-primary" onClick={handleCreateExit}>发起退出分配</button>
+                      </div>
+                    ) : null}
+                    {detailHoldings.length === 0 && !detailExits.length ? (
+                      <p className="admin-form-hint">该项目暂无持仓，无可发起的退出分配。</p>
+                    ) : null}
                   </div>
                 </div>
               </>

@@ -5,7 +5,7 @@ import {
   accountManagers, kycSubmissions, testAccounts, subscriptions, eventRegistrationsList,
   exitEvents, depositRequests, withdrawRequests, holdings, notifications, currentUser,
   bankCards, KYC_STATUS, PI_STATUS, maskName, formatCurrency, riskAssessments,
-  projects, upsertProjectHolding,
+  projects, upsertProjectHolding, getAgreementById,
   cryptoPortfolioOf, cryptoAddresses, agreementRecords,
 } from '../mock/data';
 import { useDrawerFocus } from './useDrawerFocus';
@@ -44,6 +44,18 @@ const FILTERS = [
 ];
 
 const PAGE_SIZE = 8;
+
+// 协议签署留痕（2026-12-06）：注册 / 开户 / 银行卡 / PI / 数字资产 / 自动扫入六类都有记录，
+// 此前后台只显示后两类，合规按客户查签署原件只能翻审计日志。类型是「应有同意面」的清单：
+// 没有记录的显示未签署，回答的是「这个客户的同意面完整吗」。
+const AGREEMENT_TYPES = [
+  { type: 'register', label: '用户协议（注册）' },
+  { type: 'onboarding', label: '开户协议三件套' },
+  { type: 'bank-card', label: '银行卡服务协议' },
+  { type: 'pi', label: '专业投资者声明' },
+  { type: 'digital-asset', label: '数字资产服务' },
+  { type: 'mmf-sweep', label: '闲置资金自动扫入授权' },
+];
 
 export default function AdminUsers({ navigate, detailId, admin }) {
   const [users, setUsers] = useState(() => getInvestorUsers());
@@ -186,8 +198,11 @@ export default function AdminUsers({ navigate, detailId, admin }) {
   // 客服无法解释「为什么多了一笔货基」「这个地址为什么不能提现」。
   const selCrypto = sel ? cryptoPortfolioOf(sel.userId) : null;
   const selCryptoAddrs = sel ? cryptoAddresses.filter((a) => a.userId === sel.userId) : [];
-  const selCryptoAgreement = sel ? agreementRecords.filter((a) => a.userId === sel.userId && a.type === 'digital-asset').slice(-1)[0] : null;
-  const selSweepAgreement = sel ? agreementRecords.filter((a) => a.userId === sel.userId && a.type === 'mmf-sweep').slice(-1)[0] : null;
+  // 协议签署（2026-12-06）：全部类型进「协议」签；这里只保留派生数据，不在资料签重复展示。
+  const selAgreements = sel ? agreementRecords.filter((a) => a.userId === sel.userId) : [];
+  const latestAgreementOf = (type) => selAgreements
+    .filter((a) => a.type === type)
+    .sort((a, b) => String(b.signedAt || '').localeCompare(String(a.signedAt || '')))[0] || null;
 
   const openHoldingForm = (h) => {
     setHoldMsg('');
@@ -356,6 +371,7 @@ export default function AdminUsers({ navigate, detailId, admin }) {
             <button className={`admin-tab ${tab === 'profile' ? 'active' : ''}`} onClick={() => setTab('profile')}>资料</button>
             <button className={`admin-tab ${tab === 'assets' ? 'active' : ''}`} onClick={() => setTab('assets')}>资产</button>
             <button className={`admin-tab ${tab === 'records' ? 'active' : ''}`} onClick={() => setTab('records')}>记录</button>
+            <button className={`admin-tab ${tab === 'agreements' ? 'active' : ''}`} onClick={() => setTab('agreements')}>协议</button>
             <button className={`admin-tab ${tab === 'actions' ? 'active' : ''}`} onClick={() => setTab('actions')}>操作</button>
           </div>
           <div className="admin-drawer-body">
@@ -426,14 +442,6 @@ export default function AdminUsers({ navigate, detailId, admin }) {
               <div className="kyc-review-row">
                 <span>提现地址</span>
                 <strong>{selCryptoAddrs.length ? `${selCryptoAddrs.filter((a) => a.status === 'active').length} 个可用 / 共 ${selCryptoAddrs.length} 个` : '未添加'}</strong>
-              </div>
-              <div className="kyc-review-row">
-                <span>数字资产协议</span>
-                <strong>{selCryptoAgreement ? `已同意 · ${selCryptoAgreement.signedAt || '—'}` : '未同意'}</strong>
-              </div>
-              <div className="kyc-review-row">
-                <span>闲置资金自动扫入</span>
-                <strong>{selSweepAgreement ? `已签署授权 · ${selSweepAgreement.signedAt || '—'}` : '未签署'}</strong>
               </div>
             </div>
             </>
@@ -575,6 +583,42 @@ export default function AdminUsers({ navigate, detailId, admin }) {
 
             {/* 2026-08-15 去通知触达卡：未来推送多易信息爆炸，全量查看走 AdminNotifications 菜单 */}
             </>
+            )}
+            {/* Tab 协议（2026-12-06）：六类应有同意一屏看全，未签也列出来——
+                合规按客户查「签过哪些、版本对不对」时，不需要再去翻审计日志。 */}
+            {tab === 'agreements' && (
+              <div className="card kyc-review-block">
+                <h4 className="card-title"><ShieldCheck size={14} /> 协议签署留痕</h4>
+                <p className="admin-form-hint">
+                  按类型取最近一次签署；版本与时间来自 agreementRecords，签署动作同时写审计日志。
+                  项目认购的手绘签名留痕在「项目认购」模块，不在此重复。
+                </p>
+                {AGREEMENT_TYPES.map(({ type, label }) => {
+                  const rec = latestAgreementOf(type);
+                  const count = selAgreements.filter((a) => a.type === type).length;
+                  const files = rec
+                    ? rec.agreementIds.map((id) => getAgreementById(id)?.title?.['zh-CN'] || id).join(' · ')
+                    : '';
+                  return (
+                    <div className="admin-agreement-row" key={type}>
+                      <div className="admin-agreement-main">
+                        <strong>{label}</strong>
+                        <span className="text-muted text-sm">{rec ? files : '—'}</span>
+                      </div>
+                      <div className="admin-agreement-meta">
+                        {rec ? (
+                          <>
+                            <span>{rec.versions.join(' / ') || '—'}</span>
+                            <span className="text-muted text-sm">{rec.signedAt || '—'}{count > 1 ? ` · 共 ${count} 次` : ''}</span>
+                          </>
+                        ) : (
+                          <span className="status-badge admin-status-closed">未签署</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
             {/* Tab4 操作：账户级操作（顾问分配 + 风控禁用）—— 2026-08-14 操作区从底部折叠改为 tab 化
                2026-08-15 重设计：浅橙背景操作区 + 顶部「操作区」提示，与上方资料卡群视觉区分 */}
