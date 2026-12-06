@@ -15,9 +15,9 @@ import { useLang } from '../i18n';
 //   注意：原型层数据仍在内存里；生产环境应由 API 按权限裁剪，不能只靠前端不渲染。
 const GATE = {
   [PI_STATUS.NOT_SUBMITTED]: {
-    hint: '完成 PI 认证后可见',
-    cta: '立即认证',
-    target: '#kyc-pi',
+    hint: '完成专业投资者认证后可见',
+    cta: '了解专业投资者服务',
+    target: '#pi-services',
   },
   [PI_STATUS.PENDING_REVIEW]: {
     hint: '认证审核中 · 1–3 个工作日',
@@ -27,12 +27,12 @@ const GATE = {
   [PI_STATUS.REJECTED]: {
     hint: '认证未通过，可重新提交',
     cta: '重新认证',
-    target: '#kyc-pi',
+    target: '#pi-services',
   },
   [PI_STATUS.EXPIRED]: {
-    hint: '专业投资者资格已过期，请重新认证',
-    cta: '重新认证',
-    target: '#kyc-pi',
+    hint: '专业投资者资格已过期，请续期认证',
+    cta: '续期认证',
+    target: '#pi-services',
   },
 };
 
@@ -49,9 +49,9 @@ export function usePiGate(forceLocked = false) {
     return {
       pi,
       locked: true,
-      hintKey: '登录后可查看全部项目资料',
-      ctaKey: '登录',
-      target: '#login',
+      hintKey: '登录并完成专业投资者认证后查看',
+      ctaKey: '了解专业投资者服务',
+      target: '#pi-services',
     };
   }
   return {
@@ -78,6 +78,36 @@ export default function PiLock({ children, navigate, locked = false }) {
         <span>{t(gate.hintKey)}</span>
       </div>
       <button type="button" className="hb-lock-cta" onClick={() => navigate(gate.target)}>
+        {t(gate.ctaKey)}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * 整页 PI 锁定态（2026-12-06）：用于「这一页整体属于 PI 层」的场景，
+ * 例如项目路演详情（具体标的）与非 PI 用户直接访问的 PI 深链。
+ * 与 block 版一样：锁定态不渲染任何业务内容，也不显示标题/产品名。
+ */
+export function PiPageLock({ navigate, isLoggedIn = false, title, body }) {
+  const { t } = useLang();
+  const gate = usePiGate(!isLoggedIn);
+  const defaultTitle = gate.pi === PI_STATUS.EXPIRED
+    ? '专业投资者资格已过期'
+    : gate.pi === PI_STATUS.PENDING_REVIEW
+      ? '专业投资者认证审核中'
+      : '该内容仅向已确认的专业投资者提供';
+  const defaultBody = gate.pi === PI_STATUS.EXPIRED
+    ? '您的持仓、对账单与赎回不受影响；新认购与产品条款需续期后查看。'
+    : gate.pi === PI_STATUS.PENDING_REVIEW
+      ? '您的认证正在审核，通过后即可查看。持仓、对账单与赎回不受影响。'
+      : '该内容涉及具体产品的条款、费率或认购安排。完成专业投资者认证后即可查看。';
+  return (
+    <div className="hb-lockpage">
+      <span className="hb-lockpage-badge">{t('专业投资者专享')}</span>
+      <h1>{t(title || defaultTitle)}</h1>
+      <p>{t(body || defaultBody)}</p>
+      <button type="button" className="hb-btn hb-btn--primary" onClick={() => navigate(gate.target)}>
         {t(gate.ctaKey)}
       </button>
     </div>

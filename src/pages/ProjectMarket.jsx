@@ -15,6 +15,9 @@ import {
   getLiveProjects,
   getFavoriteProjects,
   projectStatusOf,
+  getPiStatusForUser,
+  PI_STATUS,
+  currentUser,
   contentText,
   sectors,
 } from '../mock/data';
@@ -70,12 +73,16 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
   // 前两张跨两列只发生在默认视图；切到赛道 / 已关注或搜索结果后全部等宽——
   // 筛选结果里冒两张宽卡会被读成「这两条是精选」。
   const browseAll = sector === 'all' && !query;
+  // 2026-12-06 内容分级：非 PI 不按「可认购优先」排序——那本身就是可行动性暗示。
+  // 公开层回到 rank / 编辑顺序；只有已确认 PI 才把可认购的排到前面。
+  const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
   const statusOrder = { open: 0, wait: 1, ended: 2 };
+  const featured = base.filter((p) => p.featured);
   const list = browseAll
     ? [
-      ...base
-        .filter((p) => p.featured)
-        .sort((a, b) => statusOrder[projectStatusOf(a.id)] - statusOrder[projectStatusOf(b.id)]),
+      ...(piOk
+        ? featured.sort((a, b) => statusOrder[projectStatusOf(a.id)] - statusOrder[projectStatusOf(b.id)])
+        : featured),
       ...base.filter((p) => !p.featured),
     ]
     : base;

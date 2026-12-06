@@ -7,6 +7,9 @@ import {
   getProjectOrders,
   getMyExitProgress,
   getFundPortfolio,
+  getPiStatusForUser,
+  PI_STATUS,
+  currentUser,
   formatExactAmount,
   formatMoney,
   formatShares,
@@ -74,6 +77,8 @@ export default function Invest({ navigate, isLoggedIn = true }) {
 
   const pf = getProjectPortfolio();
   const fundPf = getFundPortfolio();
+  // 2026-12-06：过期 PI 仍能看基金持仓与赎回；产品页与申购才需要 PI。
+  const piOk = getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
   const orders = getProjectOrders();
   // 待处理只收「待定价确权」：未获配退款与已撤销是终态，进历史。
   const pending = orders.filter((o) => o.status === 'pending_confirm');
@@ -244,14 +249,25 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                 <>
                   <div className="hb-invest-sec">
                     <h2>{t('基金持仓')}</h2>
-                    <button
-                      type="button"
-                      className="hb-invest-sec-link"
-                      onClick={() => navigate('#funds/products')}
-                    >
-                      {t('基金产品')}
-                      <ChevronRight size={13} aria-hidden="true" />
-                    </button>
+                    {piOk ? (
+                      <button
+                        type="button"
+                        className="hb-invest-sec-link"
+                        onClick={() => navigate('#funds/products')}
+                      >
+                        {t('基金产品')}
+                        <ChevronRight size={13} aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="hb-invest-sec-link"
+                        onClick={() => navigate('#pi-services')}
+                      >
+                        {t('了解专业投资者服务')}
+                        <ChevronRight size={13} aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                   <div>
                     {fundPf.rows.map((row) => {
@@ -267,7 +283,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                           pnl={`${sign(row.pnl)}${formatMoney(Math.abs(row.pnl))} (${sign(pct)}${Math.abs(pct).toFixed(2)}%)`}
                           pnlDown={row.pnl < 0}
                           date={`${t('净值')} ${row.navDate ? md(row.navDate) : t('待公布')}`}
-                          onOpen={() => navigate(`#fund/${row.fundId}`)}
+                          onOpen={() => navigate(piOk ? `#fund/${row.fundId}` : `#fund-redeem/${row.id}`)}
                         />
                       );
                     })}

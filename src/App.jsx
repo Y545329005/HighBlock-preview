@@ -13,7 +13,7 @@ import OnboardingGate from './components/OnboardingGate';
 import AdminLogin from './admin/AdminLogin';
 // 共享内核（2026-10-09 嵌入方案·方案A）：路由解析/合规门控决策/APP 端路由表提取至 shell/，
 // 与嵌入壳（embed/EmbedApp.jsx）共用单一事实源；本文件仅保留独立原型壳职责（登录四页/admin/测试钩子）。
-import { parseHash, resolveGate, isSoftGateOpen, BROWSE_PATHS, PUBLIC_PATHS, AUTH_PATHS } from './shell/guard';
+import { parseHash, resolveGate, PUBLIC_PATHS, AUTH_PATHS } from './shell/guard';
 import './ui/tokens.css';
 import './ui/chrome.css';
 import { renderAppPage, PAGE_PREFETCH } from './shell/router';
@@ -52,7 +52,7 @@ const AdminConfig = lazy(() => import('./admin/AdminConfig'));
 const AdminPublish = lazy(() => import('./admin/AdminPublish'));
 const PublishPreview = lazy(() => import('./pages/PublishPreview'));
 
-import { KYC_STATUS, PI_STATUS, getPiStatusForUser, testAccounts, approveKyc, setMockCurrentUser, restoreKycStatus, currentUser as currentUserData, initState, resetSubscriptionForDemo, getRoleMenuKeys, termsState, resetUserSecurityDemo, resetDemoData, hasAgreedOnboarding } from './mock/data';
+import { KYC_STATUS, testAccounts, approveKyc, setMockCurrentUser, restoreKycStatus, currentUser as currentUserData, initState, resetSubscriptionForDemo, getRoleMenuKeys, termsState, resetUserSecurityDemo, resetDemoData, hasAgreedOnboarding } from './mock/data';
 import { hiddenRedirectForAppPath, hiddenFeatureForAdminMenu } from './mock/features';
 
 // 管理员登录落地（2026-08-20：独立欢迎首页；无 param 的 #admin 与旧链接 #admin/dashboard 均落 #admin/home）
@@ -291,14 +291,11 @@ export default function App() {
         KYC_STATUS.REQUIRES_ACTION,
       ];
       if (account.kyc_status === KYC_STATUS.APPROVED) {
-        // 2026-10-16 首期裁剪：#assets 摘除,落地改探索;2026-12-02 探索两段换序后落 #projects
-        //（档案是首屏的主内容）。PI 认证通过才能浏览资讯,
-        // 种子 PI 非 verified 时与门控 redirect 语义一致落 kyc-pi
-        // 2026-12-02：软门开启时资讯面可达，落地与 resolveGate 同源——否则演示通道
-        // 登录后仍被甩到 kyc-pi，软门只能靠手改 hash 才看得到。
-        const piOk = getPiStatusForUser(account.id) === PI_STATUS.APPROVED;
-        const softOk = isSoftGateOpen() && BROWSE_PATHS.has('projects');
-        navigate(piOk || softOk ? 'projects' : 'kyc-pi');
+        // 2026-12-06 内容分级：KYC 通过后的落点不再取决于 PI 是否通过。
+        // 公开研究对所有身份开放；未确认 PI 的用户在项目交易层看到锁定卡，
+        // 点基金等 PI 路由时由路由层落 #pi-services。演示账号 u3（KYC 已过、PI 未认证）
+        // 因此能直接看到「研究公开 / 交易锁定」的真实形态，而不是被甩去认证流程页。
+        navigate('projects');
       } else if (submittedStatuses.includes(account.kyc_status)) {
         navigate('kyc-submitted');
       } else {

@@ -8,6 +8,8 @@ import {
   toggleProjectFavorite,
   getActiveProjectOrder,
   getProjectPortfolio,
+  getPiStatusForUser,
+  PI_STATUS,
   currentUser,
 } from '../mock/data';
 import { useLang } from '../i18n';
@@ -66,8 +68,10 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
   const [wideLogo, setWideLogo] = useState(false);
   const code = SECTOR_CODES[project.sector] || 'PROJECT ARCHIVE';
   // 状态位只讲「这档现在能不能动」：可认购 / 额度已满 / 已结束（2026-12-05）。
-  // 档案的「路演已结束」不再进状态位——与可认购并置会被读成互斥。
+  // 2026-12-06 内容分级：只有已确认 PI 才显示「可认购 / 额度已满」——
+  // 对未确认身份的访客，这两个词本身就是招揽信号。公开层统一写「研究档案」。
   const status = projectStatusOf(project.id);
+  const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
 
   const open = () => navigate(`#project/${project.id}`);
 
@@ -100,9 +104,12 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
           small
           image={project.coverImage || undefined}
           // 左上角状态跟 offering 走：可认购（金）/ 额度已满（橙）/ 已结束（灰白）。
+          // 非 PI：只写「研究档案」，不出现任何可认购信号。
           eyebrow={(
-            <span className={`hb-cover-status hb-cover-status--${status}`}>
-              {status === 'open' ? t('可认购') : status === 'wait' ? t('额度已满') : t('已结束')}
+            <span className={`hb-cover-status hb-cover-status--${piOk ? status : 'ended'}`}>
+              {piOk
+                ? (status === 'open' ? t('可认购') : status === 'wait' ? t('额度已满') : t('已结束'))
+                : t('研究档案')}
             </span>
           )}
           topRight={project.coverIsSector ? <small className="hb-cover-note">{t('赛道示意')}</small> : null}

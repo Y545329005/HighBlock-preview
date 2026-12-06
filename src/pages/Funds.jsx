@@ -105,6 +105,7 @@ export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack 
 
   const p = getFundPortfolio();
   const piOk = getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
+  const hasHoldings = p.rows.length > 0;
   const products = piOk ? funds.filter(f => f.status === 'open') : [];
   const productGroups = groupFunds(products);
   const heldFundIds = new Set(p.rows.map(r => r.fundId));
@@ -117,14 +118,21 @@ export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack 
   const pendingRedeemHKD = p.pendingRedeemHKD || 0;
   const statements = myFundStatements();
 
-  const defaultTab = p.rows.length > 0 ? 'holdings' : 'products';
-  const tab = tabProp === 'holdings' || tabProp === 'products' ? tabProp : defaultTab;
-  const tabItems = [
-    { key: 'holdings', label: t('持仓') },
-    { key: 'products', label: t('产品') },
-  ];
+  // 非 PI / 过期 PI（2026-12-06）：产品页签不出现，只保留持仓服务面。
+  // 没有持仓时连页签都不排，直接给一张「专业投资者服务」入口卡。
+  const defaultTab = !piOk || hasHoldings ? 'holdings' : 'products';
+  const tab = tabProp === 'holdings' || tabProp === 'products'
+    ? (piOk ? tabProp : 'holdings')
+    : defaultTab;
+  const tabItems = piOk
+    ? [
+      { key: 'holdings', label: t('持仓') },
+      { key: 'products', label: t('产品') },
+    ]
+    : (hasHoldings ? [{ key: 'holdings', label: t('持仓') }] : []);
   const onTab = (key) => {
     if (key === tab) return;
+    if (!piOk && key === 'products') return;
     // 页签是同一页的视图切换：走 replace，不压导航栈，返回键才恒定回上一级
     const to = key === 'products' ? '#funds/products' : '#funds/holdings';
     if (typeof replaceNavigate === 'function') replaceNavigate(to);
@@ -185,19 +193,27 @@ export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack 
 
           {/* 资产总览属于账户级事实，两签都要看得到，因此放在页签上方（2026-12-06 标注）；
               页签自身吸顶在 detailbar 下沿，滚动列表时仍可切换。 */}
-          <div className="hb-fund-tabbar">
-            <HbTabs items={tabItems} value={tab} onChange={onTab} ariaLabel={t('基金视图')} />
-          </div>
+          {tabItems.length > 0 ? (
+            <div className="hb-fund-tabbar">
+              <HbTabs items={tabItems} value={tab} onChange={onTab} ariaLabel={t('基金视图')} />
+            </div>
+          ) : null}
 
           {tab === 'holdings' ? (
             p.rows.length > 0 ? (
               <>
+                {!piOk ? (
+                  <HbNote>
+                    {t('产品页与申购已暂停；持仓、对账单与赎回不受影响。')}
+                  </HbNote>
+                ) : null}
                 <h2 className="hb-h2 hb-sec-h">{t('持有基金')}<em>{p.rows.length}</em></h2>
                 <div className="hb-pholdlist">
                   {p.rows.map((row) => {
                     const st = statusOf(row, t);
                     const rowPct = row.costAmount > 0 ? (row.pnl / row.costAmount) * 100 : 0;
-                    const open = () => navigate(`#fund/${row.fundId}`);
+                    // 非 PI / 过期：不能进产品详情（营销面），直接去赎回页（服务面）。
+                    const open = () => navigate(piOk ? `#fund/${row.fundId}` : `#fund-redeem/${row.id}`);
                     return (
                       <div
                         key={row.id}
@@ -235,6 +251,17 @@ export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack 
                   })}
                 </div>
               </>
+            ) : !piOk ? (
+              /* 非 PI / 过期且无持仓：不摆空持仓卡，直接给服务说明与认证入口。
+                 产品名称、净值与费率都不出现在公开层。 */
+              <div className="hb-fund-pi">
+                <HbNote>
+                  {t('基金产品、净值、费率与申购仅向已确认的专业投资者提供。')}
+                </HbNote>
+                <HbButton variant="outline" onClick={() => navigate('#pi-services')}>
+                  {t('了解专业投资者服务')}
+                </HbButton>
+              </div>
             ) : (
               <HbEmpty
                 title={t('暂无基金持仓')}
@@ -250,7 +277,7 @@ export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack 
               {!piOk ? (
                 <div className="hb-fund-pi">
                   <HbNote>{t('需完成专业投资者（PI）认证后方可查看并申购基金产品')}</HbNote>
-                  <HbButton variant="outline" onClick={() => navigate('#kyc-pi')}>{t('去认证')}</HbButton>
+                  <HbButton variant="outline" onClick={() => navigate('#pi-services')}>{t('了解专业投资者服务')}</HbButton>
                 </div>
               ) : (
                 <>

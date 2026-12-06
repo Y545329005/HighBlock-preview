@@ -12,7 +12,11 @@ import {
   getLastContactPhone,
   formatDateCN,
   isEventLive,
+  getPiStatusForUser,
+  PI_STATUS,
 } from '../mock/data';
+import { isPiEvent } from '../lib/contentTier';
+import { PiPageLock } from '../components/PiLock';
 import AgreementModal from '../components/AgreementModal';
 import { useLang } from '../i18n';
 import { HbButton, HbCover, HbFacts, HbPill, HbSheet } from '../ui/components';
@@ -48,6 +52,29 @@ export default function EventDetail({ id, navigate, goBack, setToast, isLoggedIn
             </button>
           </div>
           <p className="hb-p">{t('活动未找到')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // PI 活动整页锁定（2026-12-06）：项目路演 / 参观日属于具体标的的集資溝通，
+  // 未确认 PI 时连标题都不渲染（深链也不给场次名），只给服务说明与认证入口。
+  const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
+  if (isPiEvent(event) && !piOk) {
+    return (
+      <div className="hb-app">
+        <div className="hb-page">
+          <div className="hb-detailbar">
+            <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#events')}>
+              <ArrowLeft size={20} />
+            </button>
+          </div>
+          <PiPageLock
+            navigate={navigate}
+            isLoggedIn={isLoggedIn}
+            title="专业投资者活动"
+            body="该活动围绕具体项目，报名、会议链接与材料仅向已确认的专业投资者提供。"
+          />
         </div>
       </div>
     );

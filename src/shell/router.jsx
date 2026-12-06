@@ -43,6 +43,8 @@ const SecurityCenter = lazy(() => import('../pages/SecurityCenter'));
 const About = lazy(() => import('../pages/About'));
 // 立即咨询（2026-12-02）：游客从探索页头胶囊进入的留资页
 const Consult = lazy(() => import('../pages/Consult'));
+// 专业投资者服务（2026-12-06）：公开层唯一的产品入口，不出现任何产品名称。
+const PiServices = lazy(() => import('../pages/PiServices'));
 // 设计基座评审页（2026-12-01 APP 重做 · 批次①）：不进导航，仅 #ui-kit 深链可达
 const UiKit = lazy(() => import('../pages/UiKit'));
 // 新模块（2026-12-05）：组合结构 / 投资日历 / 文件中心 / 我的顾问 /
@@ -358,6 +360,8 @@ function renderAppPageInner(path, param, ctx) {
     // 立即咨询（2026-12-02）：游客留资页。不设 PI / KYC 门——拦的是申购，不是问询
     case 'consult':
       return <Consult navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} projectId={param} />;
+    case 'pi-services':
+      return <PiServices navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
     // 设计基座评审页（2026-12-01 APP 重做 · 批次①）：不进导航，仅 #ui-kit 深链可达
     case 'ui-kit':
       return <UiKit navigate={navigate} />;

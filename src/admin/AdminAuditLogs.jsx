@@ -31,7 +31,7 @@ const warnActions = new Set(['reject', 'forfeit', 'uncheckin']);
 // 类型下拉分组（2026-11-03）：14 类平铺超出工作记忆上限，按风险域分三组
 const categoryGroups = [
   { label: '业务运营', keys: ['project', 'event', 'registration', 'lead', 'user', 'service', 'fundProduct', 'subscription', 'exit'] },
-  { label: '合规认证', keys: ['kyc', 'pi', 'fund'] },
+  { label: '合规认证', keys: ['kyc', 'pi', 'pi-view', 'fund'] },
   { label: '系统与后台', keys: ['admin', 'config'] },
 ];
 

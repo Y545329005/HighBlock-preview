@@ -3699,6 +3699,12 @@ export function submitFundOrder({ fundId, currency, amount }) {
   // 闸门只认 status（2026-10-29 收敛）：此前 status 与 openForSubscription 是两套值，
   // 于是「status=closed 但 openForSubscription=true」的产品仍能下单——两套值必然有一天不一致。
   if (fund.status !== 'open') return { ok: false, error: '该基金暂不开放申购' };
+  // PI 兜底（2026-12-06 RO 口径）：基金申购是具体产品的要约，未确认 PI 不得下单。
+  // 路由与页面 gate 只是提示；数据层不校验时，直调 / 状态改动都能绕过。
+  // 赎回不在本函数，过期 PI 仍可赎回（服务面不受销售资格限制）。
+  if (getPiStatusForUser(currentUser.id) !== PI_STATUS.APPROVED) {
+    return { ok: false, error: '请先完成专业投资者认证后再申购' };
+  }
   // 适当性（2026-12-03）：未测评 / 产品风险高于用户等级时，线上申购不放开
   const suitability = getSuitability(fund);
   if (suitability.state === 'missing') return { ok: false, error: '请先完成风险测评后再申购' };
@@ -6358,6 +6364,9 @@ eventRegistrationsList.forEach(r => {
 export function registerEvent(id, { phone = '', followUp = false } = {}) {
   if (previewViewer) return false; // 预览会话防误写
   const evt = events.find(e => e.id === id);
+  // PI 活动兜底（2026-12-06）：项目路演 / 参观日的报名是销售接触点。
+  // 页面整页锁定之外，数据层再校验一次——直调 / 门控状态变化都绕不过。
+  if (isPiEvent(evt) && getPiStatusForUser(currentUser.id) !== PI_STATUS.APPROVED) return false;
   const regPhone = String(phone || '').trim();
   const regEmail = String(currentUser.email || '').trim();
   const isOffline = evt && evt.type === 'offline';
@@ -8077,6 +8086,13 @@ export function getLiveProjectById(id) {
   const rec = getPublishRecord('project', id);
   return rec && rec.live ? mergeLiveRecord(rec) : undefined;
 }
+// 活动分级（2026-12-06）：围绕具体项目的路演/参观日属于 PI 层；
+// 平台自办的市场展望（projectName = HighBlock）属于公开市场活动。
+// 不改 events 字段：derived rule 避免发布指纹与 STATE_VERSION 迁移。
+export function isPiEvent(event) {
+  return Boolean(event && event.projectName) && event.projectName !== 'HighBlock';
+}
+
 export function getLiveEvents() {
   return publishRecords
     .filter(r => r.contentType === 'event' && r.live)
@@ -14080,7 +14096,7 @@ function migrateContactKeys() {
 // action:   create/update/delete/approve/reject/checkin/allocate/forfeit/promote/sign/assign/disable/enable/submit/register...
 export const auditCategoryLabels = {
   project: '项目', event: '路演', registration: '报名', lead: '客户线索', kyc: '认证',
-  pi: 'PI 认证', fund: '资金', fundProduct: '基金产品', mandate: '委托账户', subscription: '申购', exit: '退出', user: '用户', admin: '后台账号', service: '客服服务', config: '系统配置',
+  pi: 'PI 认证', 'pi-view': 'PI 内容访问', fund: '资金', fundProduct: '基金产品', mandate: '委托账户', subscription: '申购', exit: '退出', user: '用户', admin: '后台账号', service: '客服服务', config: '系统配置',
 };
 
 // 预置 mock 日志（覆盖各类型供演示筛选；接后端由真实操作记录替换）
@@ -14102,6 +14118,27 @@ export const auditLogs = [
 export function logAudit({ operator = '系统', category = '', action = '', target = '', targetId = '', note = '' }) {
   auditLogs.push({ id: `a${Date.now()}`, at: formatNow(), operator, category, action, target, targetId, note });
   Storage.save();
+}
+
+// PI 内容访问留痕（2026-12-06 RO 口径）：证明「只向已确认 PI 展示了 PI 内容」。
+// 复用既有审计日志（AdminAuditLogs 的「PI 内容访问」分类），不新增独立存储。
+// 同一会话同一内容只记一次：页面重渲染不该刷出十几条同样的记录。
+const piViewDedupe = new Set();
+export function logPiContentView({ contentId = '', contentName = '', section = '' } = {}) {
+  if (!currentUser?.id || !contentId) return;
+  const key = `${currentUser.id}|${contentId}|${section}`;
+  if (piViewDedupe.has(key)) return;
+  piViewDedupe.add(key);
+  const pi = getPiStatusForUser(currentUser.id);
+  const expiry = currentUser.pi?.expiresAt || '';
+  logAudit({
+    operator: currentUser.name || currentUser.id,
+    category: 'pi-view',
+    action: 'view',
+    target: contentName || contentId,
+    targetId: `${contentId}${section ? `/${section}` : ''}`,
+    note: `PI=${pi}${expiry ? ` · 至 ${expiry}` : ''}${section ? ` · ${section}` : ''}`,
+  });
 }
 
 // ========== 系统配置（后台系统配置页可改；置于文件末尾确保依赖已初始化） ==========

@@ -3,7 +3,11 @@ import {
   getLiveEvents,
   isEventRegistered,
   isEventLive,
+  getPiStatusForUser,
+  PI_STATUS,
+  currentUser,
 } from '../mock/data';
+import { isPiEvent } from '../lib/contentTier';
 import { useLang } from '../i18n';
 import DiscoverHeader from '../components/DiscoverHeader';
 import { HbCover, HbEmpty, HbNote, HbPill } from '../ui/components';
@@ -49,9 +53,15 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
 
   const liveEvents = getLiveEvents();
 
+  // 2026-12-06 内容分级：项目路演 / 参观日属于 PI 层，公开列表不出现标题与场次；
+  // 只有纯市场 / 行业活动（projectName 为空）留在公开层。非 PI 用户会在
+  // 列表末尾看到一张「专业投资者活动与基金服务」入口卡，而不是空列表。
+  const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
+  const visibleEvents = piOk ? liveEvents : liveEvents.filter((e) => !isPiEvent(e));
+
   // 两组方向相反：还没到的按「最近在前」排（越近越该先看到），
   // 已经结束的按时间倒序（最近结束的往期排在最前面）
-  const list = [...liveEvents].sort((a, b) => {
+  const list = [...visibleEvents].sort((a, b) => {
     const ae = hasEnded(a);
     const be = hasEnded(b);
     if (ae !== be) return ae ? 1 : -1;
@@ -135,7 +145,7 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
           navigate={navigate}
           current="events"
           count={list.length}
-          countLabel={t('场路演')}
+          countLabel={piOk ? t('场路演') : t('场公开活动')}
           right={
             embed ? (
               <button className="hb-btn hb-btn--text" onClick={() => goBack('#wealth')} aria-label={t('返回')}>
@@ -148,8 +158,11 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
         />
 
         <div className="hb-body">
-          <HbNote sub={t('报名不构成认购、投资承诺或专业投资者资格核实。')}>
-            {t('本活动仅限专业投资者参与')}
+          <HbNote sub={piOk
+            ? t('报名不构成认购、投资承诺或专业投资者资格核实。')
+            : t('项目路演、基金产品与认购条款仅向已确认的专业投资者提供。')}
+          >
+            {piOk ? t('本活动仅限专业投资者参与') : t('以下仅为公开市场活动')}
           </HbNote>
 
           {list.length > 0 ? (
@@ -157,9 +170,19 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
               <div className="hb-cardlist">{list.map(renderEvent)}</div>
               <div className="hb-listend">— {t('到底了')} —</div>
             </>
-          ) : (
+          ) : !piOk ? null : (
             <HbEmpty title={t('暂无路演')} />
           )}
+
+          {!piOk ? (
+            <button type="button" className="hb-pi-entry" onClick={() => navigate('#pi-services')}>
+              <span className="hb-pi-entry-text">
+                <b>{t('专业投资者活动与基金服务')}</b>
+                <small>{t('完成认证后查看项目路演、基金产品与认购条款')}</small>
+              </span>
+              <span className="hb-pi-entry-go" aria-hidden="true">›</span>
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

@@ -5,7 +5,7 @@ import AgreementModal from '../components/AgreementModal';
 import {
   funds, getPiStatusForUser, PI_STATUS, currentUser,
   fundRangeReturns, getHoldings, getHoldingRedeemInfo, formatShares, formatExactAmount, FUND_FEE_RATE,
-  fundMonthsLabel, formatFundSize,
+  fundMonthsLabel, formatFundSize, logPiContentView,
 } from '../mock/data';
 import { openExternal } from '../lib';
 import { useLang } from '../i18n';
@@ -82,6 +82,12 @@ export default function FundDetail({ id, navigate, goBack }) {
   const { t, lang } = useLang();
   const fund = funds.find(f => f.id === id) || null;
   const pi = getPiStatusForUser(currentUser.id);
+  // PI 内容访问留痕（2026-12-06）：只在确实展示了基金产品页时记录。
+  useEffect(() => {
+    if (fund && pi === PI_STATUS.APPROVED) {
+      logPiContentView({ contentId: fund.id, contentName: fund.name, section: 'fund' });
+    }
+  }, [fund?.id, pi]);
   // 赎回入口只认「有没有持仓」，与 PI / 申购开放状态无关——PI 过期不该锁住卖出。
   // 同一个道理：已持有的产品即使下架也照常展示，否则持有人无法查看、无法赎回。
   const holding = fund ? (getHoldings().find(h => h.fundId === fund.id) || null) : null;

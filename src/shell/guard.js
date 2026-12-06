@@ -4,6 +4,7 @@
 
 import { KYC_STATUS, PI_STATUS, getPiStatusForUser } from '../mock/data';
 import { hiddenRedirectForAppPath } from '../mock/features';
+import { PI_ROUTES } from '../lib/contentTier';
 
 // hash 解析：#path/param/param2/param3?query（与 App.jsx 原实现逐字等价）
 export function parseHash(hash) {
@@ -102,13 +103,23 @@ export const PUBLIC_PATHS = new Set([
   // consult（2026-12-02）：立即咨询留资页。游客是它的主要入口（探索页头胶囊），
   // 登录态也要能进——未认证用户同样可以问询，所以它同时在 COMPLIANCE_PATHS 里
   'consult',
+  // PI 服务说明（2026-12-06）：基金 / 项目认购条款只向已确认 PI 提供；
+  // 公开层不出现产品名，只留这一处服务说明与认证入口。
+  'pi-services',
 ]);
 
 // 认证页：登录态不应停留（见下方 redirect 注释）
 export const AUTH_PATHS = new Set(['login', 'register', 'forgot-password', 'reset-password']);
 
-export function resolveGate({ path, isLoggedIn, user, softGate }) {
+export function resolveGate({ path, isLoggedIn, user }) {
   if (!isLoggedIn) {
+    // 游客只看公开层；profile / invest / settings 是「放行 + 页内两态」，
+    // 页面自己 early return 游客分支，不能在这里整页放行资产数据。
+    // PI 路由深链（基金详情 / 申购 / 对比）落到服务说明页，不把陌生人先推到登录墙：
+    // 那一步既无产品信息，也让「为什么看不到」无从解释。
+    if (PI_ROUTES.has(path) || path === 'funds') return { type: 'redirect', to: 'pi-services' };
+    // login 仍返回 login（而不是放行）：renderPage 靠这个分支渲染登录页；
+    // 放行会落 router 的 default，表现为「地址栏 #login、画面却是路演列表」。
     return PUBLIC_PATHS.has(path) ? null : { type: 'login' };
   }
   // 整体隐藏的功能（2026-12-05）：深链 / 历史记录按 features.js 的 redirectTo 落地。
@@ -118,8 +129,10 @@ export function resolveGate({ path, isLoggedIn, user, softGate }) {
     return { type: 'redirect', to: hiddenTo };
   }
   const isKycApproved = user.kyc_status === KYC_STATUS.APPROVED;
-  if (isLoggedIn && !isKycApproved) {
-    if (COMPLIANCE_PATHS.has(path)) return null;
+  if (!isKycApproved) {
+    // 2026-12-06：公开研究不再被 KYC 漏斗拦下。此前「游客能读、KYC 审核中的注册用户
+    // 反而被整站重定向到认证页」是倒挂；KYC 只决定能不能看资金与账户数据。
+    if (PUBLIC_PATHS.has(path) || COMPLIANCE_PATHS.has(path)) return null;
     const submittedStatuses = [
       KYC_STATUS.PENDING_REVIEW,
       KYC_STATUS.REJECTED,
@@ -130,18 +143,17 @@ export function resolveGate({ path, isLoggedIn, user, softGate }) {
       to: submittedStatuses.includes(user.kyc_status) ? 'kyc-submitted' : 'kyc-start',
     };
   }
-  if (isLoggedIn && !COMPLIANCE_PATHS.has(path)) {
+  // KYC 通过后：资金 / 账户 / 服务面全部放行；只有 PI 路由再按资格判定。
+  // 这是「服务面不因 PI 过期被锁」的落点——持仓、对账单、赎回始终可达。
+  if (PI_ROUTES.has(path)) {
     const pi = getPiStatusForUser(user.id);
-    if (pi === PI_STATUS.APPROVED) return null;
-    // 软门开启时只放行资讯面；资金面与认证流程页的既有规则不变
-    const open = softGate === undefined ? isSoftGateOpen() : softGate;
-    if (open && BROWSE_PATHS.has(path)) return null;
-    return {
-      type: 'redirect',
-      to: pi === PI_STATUS.PENDING_REVIEW ? 'pi-submitted' : 'kyc-pi',
-    };
+    if (pi !== PI_STATUS.APPROVED) {
+      // 不把未确认用户甩去认证流程页：先看服务说明（产品名不出现），
+      // 再由页面按游客 / 未提交 / 审核中 / 过期给对应 CTA。
+      return { type: 'redirect', to: 'pi-services' };
+    }
   }
-  if (isLoggedIn && KYC_PATHS.has(path) && path !== 'kyc-submitted') {
+  if (KYC_PATHS.has(path) && path !== 'kyc-submitted') {
     return { type: 'redirect', to: 'projects' };
   }
   // 已登录访问 auth 页（2026-12-02 实测）：renderAppPage 没有 login/register 等 case，

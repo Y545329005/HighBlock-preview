@@ -36,6 +36,8 @@ import {
   submitSuitabilityReview,
   suitabilityReviewValid,
   suitabilityReviewValidUntil,
+  PI_STATUS,
+  logPiContentView,
 } from '../mock/data';
 import SignaturePad from '../components/SignaturePad';
 import PiLock, { usePiGate } from '../components/PiLock';
@@ -105,6 +107,9 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const { t, lang } = useLang();
   // 资格门（2026-12-02）：资料申请与「分析」页两段共用同一份状态判定
   const gate = usePiGate(!isLoggedIn);
+  // 已确认 PI（含 KYC 通过 + 资格有效）才看到交易层与认购动作。
+  // 以 gate 为唯一判据，避免页面各处分别读 PI 状态导致「海报说可认购、按钮却锁着」。
+  const piApproved = isLoggedIn && !gate.locked;
   const [tab, setTab] = useState('overview');
   const [interestOpen, setInterestOpen] = useState(false);
   const [interestType, setInterestType] = useState(INTEREST_TYPES[0]);
@@ -139,6 +144,14 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   useEffect(() => {
     recordProjectView(id);
   }, [id]);
+
+  // PI 内容访问留痕（2026-12-06）：只记「确实展示了 PI 层」的页面，
+  // 同一会话同一项目只记一次（logPiContentView 内部去重）。
+  useEffect(() => {
+    if (isLoggedIn && !gate.locked) {
+      logPiContentView({ contentId: id, contentName: id, section: 'project' });
+    }
+  }, [id, isLoggedIn, gate.locked]);
 
   // 底部「认购」切到认购页签后，把滚动位置带到内容顶部。
   // 用 effect 而不是在点击里 rAF：等 React 把新页签内容提交后再量位置。
@@ -223,7 +236,9 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   // 我们的「上市计划 / 投资阶段」多数为空，所以这里必须过滤，否则拼出一排空格子。
   const factItems = [
     { label: t('项目赛道'), value: t(project.sector) },
-    { label: t('投资阶段'), value: L(d.deal?.stage) },
+    // 投资阶段属于交易层（Pre-IPO / 权益转让），非 PI 不展示；
+    // 上市计划、法定主体、股票代码属于公开研究事实，保留。
+    ...(piApproved ? [{ label: t('投资阶段'), value: L(d.deal?.stage) }] : []),
     { label: t('上市计划（如有）'), value: L(d.listingPlan) },
     { label: t('地区'), value: L(d.region) },
     { label: t('成立时间'), value: L(d.founded) },
@@ -307,10 +322,16 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const riskBlocked = riskMissing || (riskMismatch && !reviewApproved);
   // 认购页签（2026-12-06）：开放 / 满额 / 无 offering 三种状态
   // 都在这一页里解释（真下单 / 登记额度意向 / 登记认购意向），不再把无 offering 叫「咨询」。
-  const consultTabLabel = '认购';
+  // 2026-12-06 内容分级：只有已确认 PI 才把 offering 状态当作可行动性信息。
+  // 非 PI（游客 / 未提交 / 审核中 / 过期）只显示研究档案状态，不出现「可认购 / 额度已满」。
+  const consultTabLabel = piApproved ? '认购' : '咨询';
   // 顶栏状态是可行动性信息：开放认购时「已结束」会与页面动作矛盾，按 offering 覆盖
-  const effectiveStatusTag = offeringOpen ? t('可认购') : offeringWait ? t('额度已满') : statusTag;
-  const effectiveStatusTone = offeringOpen ? 'gold' : offeringWait ? 'warn' : statusTone;
+  const effectiveStatusTag = piApproved
+    ? (offeringOpen ? t('可认购') : offeringWait ? t('额度已满') : statusTag)
+    : statusTag;
+  const effectiveStatusTone = piApproved
+    ? (offeringOpen ? 'gold' : offeringWait ? 'warn' : statusTone)
+    : statusTone;
   // 海报上的实心状态胶囊（2026-12-06）：与列表卡同一套三档底色，
   // 浅底 HbPill 压在封面图上读不清。gold/warn/plain → open/wait/ended。
   const posterTone = effectiveStatusTone === 'gold' ? 'open' : effectiveStatusTone === 'warn' ? 'wait' : 'ended';
@@ -586,7 +607,9 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
         {/* 这句话不能撤：搜索、相关项目、分享链接都会直接落到本页，读者不一定经过列表。
             但它是页面的前置声明，不是一块内容——用 3px 金线 + 12px 灰字，读完就走。 */}
         <p className="hb-detail-note">
-          {t('过往项目资料仅供参考，不构成任何投资产品的要约、招揽或投资建议。标注“可认购”的项目现正接受认购申请。')}
+          {piApproved
+            ? t('过往项目资料仅供参考，不构成任何投资产品的要约、招揽或投资建议。标注“可认购”的项目现正接受认购申请。')
+            : t('过往项目资料仅供一般参考，不构成任何投资产品的要约、招揽或投资建议。')}
         </p>
 
         <HbTabs
@@ -620,7 +643,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                 </>
               ) : null}
 
-              {L(d.deal?.type) ? (
+              {piApproved && L(d.deal?.type) ? (
                 <>
                   <h2 className="hb-h2">{t('交易类型')}</h2>
                   <p className="hb-p">{L(d.deal.type)}</p>
@@ -725,6 +748,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                         project={p}
                         navigate={navigate}
                         setToast={setToast}
+                        isLoggedIn={isLoggedIn}
                         onToggle={() => setTick((n) => n + 1)}
                       />
                     ))}
@@ -847,7 +871,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   没有 offering 的档案（72 条里的绝大多数）保留原咨询口径。 */}
               {offering ? (
                 <>
-                  <h2 className="hb-h2 hb-h2--lead">{t('份额供应')}</h2>
+                  <h2 className="hb-h2 hb-h2--lead">{t(piApproved ? '份额供应' : '交易与条款')}</h2>
                   <PiLock navigate={navigate} locked={!isLoggedIn}>
                     <div className="hb-ctastatus">
                       <div className="hb-ctastatus-head">
@@ -875,12 +899,12 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   {/* 三道门与附件一致：未登录只给登录；未认证只给认证；
                       过了两道门才出现金额与签约。 */}
                   {!isLoggedIn ? (
-                    <HbButton block onClick={() => navigate(`#login?from=${encodeURIComponent(`#project/${id}`)}`)}>
-                      {t('登录后认购')}
+                    <HbButton block onClick={() => navigate(`#consult/${id}`)}>
+                      {t('咨询此项目')}
                     </HbButton>
                   ) : gate.locked ? (
                     <HbButton block onClick={() => navigate(gate.target)}>
-                      {t('完成 PI 认证后可认购')}
+                      {t(gate.ctaKey)}
                     </HbButton>
                   ) : offeringOpen ? (
                     riskMissing ? (
@@ -1012,7 +1036,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
 
               {!offering ? (
               <>
-              <h2 className="hb-h2 hb-h2--lead">{t('份额供应')}</h2>
+              <h2 className="hb-h2 hb-h2--lead">{t(piApproved ? '份额供应' : '交易与条款')}</h2>
               {/* 资格内容（2026-12-03）：份额供应与费用/持有结构属于产品条款，游客不可见——
                   平台不募集不销售，把这些结构公开摆在游客面前容易被读成招揽。
                   锁定态不渲染 children（真值不进 DOM），不是磨砂遮罩。 */}
@@ -1049,9 +1073,10 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   </HbButton>
                 </>
               ) : (
-                /* 游客不再走留资页：认购需要身份，先登录再回本项目。 */
-                <HbButton block onClick={() => navigate(`#login?from=${encodeURIComponent(`#project/${id}`)}`)}>
-                  {t('登录后认购')}
+                /* 公开层只留咨询：认购需要 PI 身份，未登录访客先留资，
+                   不把「登录后认购」当作陌生人的主按钮（RO：未确认 PI 不得招揽）。 */
+                <HbButton block onClick={() => navigate(`#consult/${id}`)}>
+                  {t('咨询此项目')}
                 </HbButton>
               )}
 
@@ -1131,7 +1156,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           点它切到认购页签，那里按 offering 状态给真下单 / 额度意向 / 认购意向。
           「项目咨询」不再占主按钮，问题入口移到认购页签的次级动作里。 */}
       {tab !== 'consult' ? (
-      isLoggedIn ? (
+      piApproved ? (
       <div className="hb-dactbar">
         <button
           type="button"
@@ -1149,17 +1174,46 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           {t('认购')}
         </button>
       </div>
+      ) : isLoggedIn ? (
+      /* KYC 通过但 PI 未确认 / 过期：公开层只给咨询与认证入口。
+         过期用户额外给「查看持仓」——服务面不能因销售资格过期而锁死。 */
+      <div className="hb-dactbar">
+        {gate.pi === PI_STATUS.EXPIRED ? (
+          <button
+            type="button"
+            className="hb-dact"
+            onClick={() => navigate('#invest')}
+          >
+            {t('查看持仓')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="hb-dact"
+            onClick={() => navigate(`#consult/${id}`)}
+          >
+            {t('咨询')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="hb-dact hb-dact--primary"
+          style={{ flex: 1 }}
+          onClick={() => navigate(gate.target)}
+        >
+          {t(gate.ctaKey)}
+        </button>
+      </div>
       ) : (
-      /* 游客态：认购需要身份。先登录，登录后回到本项目继续（带 from），
-         不再走 #consult 留资页——那条路是线下的。 */
+      /* 游客：研究可读，动作只留咨询。认购与条款在 PI 确认后才出现。 */
       <div className="hb-dactbar">
         <button
           type="button"
           className="hb-dact hb-dact--primary"
           style={{ flex: 1 }}
-          onClick={() => navigate(`#login?from=${encodeURIComponent(`#project/${id}`)}`)}
+          onClick={() => navigate(`#consult/${id}`)}
         >
-          {t('登录后认购')}
+          {t('咨询此项目')}
         </button>
       </div>
       )
