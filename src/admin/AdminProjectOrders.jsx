@@ -9,6 +9,7 @@ import {
   refundProjectOrder,
   cancelProjectOrder,
   resolveSuitabilityReview,
+  suitabilityReviewValidUntil,
 } from '../mock/data';
 import { useDrawerFocus } from './useDrawerFocus';
 
@@ -38,6 +39,7 @@ export default function AdminProjectOrders({ navigate, detailId }) {
   const [filter, setFilter] = useState('all');
   const [keyword, setKeyword] = useState('');
   const [msg, setMsg] = useState('');
+  const [reviewNote, setReviewNote] = useState('');
   const refresh = () => setTick((n) => n + 1);
 
   const isReview = !!detailId && String(detailId).startsWith('SR');
@@ -90,8 +92,14 @@ export default function AdminProjectOrders({ navigate, detailId }) {
     refresh();
   };
   const reviewAct = (id, pass) => {
-    const res = resolveSuitabilityReview(id, pass, 'RO');
+    // 驳回必须写原因：客户侧要显示「为什么没通过」并引导重新测评（2026-12-06）。
+    if (!pass && !reviewNote.trim()) {
+      setMsg('驳回需填写原因，客户会在认购页看到');
+      return;
+    }
+    const res = resolveSuitabilityReview(id, pass, 'RO', reviewNote.trim());
     if (!res.ok) { setMsg(res.error); return; }
+    setReviewNote('');
     setMsg(pass ? '复核已通过，客户可继续认购' : '复核已驳回');
     refresh();
   };
@@ -326,24 +334,53 @@ export default function AdminProjectOrders({ navigate, detailId }) {
               <span>拟认购</span><strong>{formatExactAmount(reviewSelected.amount)}</strong>
               <span>客户等级</span><strong>{reviewSelected.clientRisk}</strong>
               <span>产品等级</span><strong>{reviewSelected.productRisk}</strong>
+              <span>客户确认</span>
+              <strong>
+                {reviewSelected.acknowledgedAt
+                  ? `${reviewSelected.acknowledgedAt}（${reviewSelected.ackVersion || '—'}）`
+                  : '未记录'}
+              </strong>
               <span>提交时间</span><strong>{reviewSelected.submittedAt}</strong>
               <span>复核人</span><strong>{reviewSelected.reviewer || '—'}</strong>
+              {reviewSelected.status === 'approved' ? (
+                <>
+                  <span>有效期至</span>
+                  <strong>{suitabilityReviewValidUntil(reviewSelected) || '—'}</strong>
+                </>
+              ) : null}
             </div>
 
             <h4 className="admin-drawer-subtitle">申请理由</h4>
-            <p className="text-muted text-sm" style={{ marginBottom: 20 }}>{reviewSelected.reason}</p>
+            <p className="text-muted text-sm" style={{ marginBottom: 20 }}>
+              {reviewSelected.reason || '未填写'}
+            </p>
 
             {reviewSelected.status === 'pending' ? (
-              <div className="admin-drawer-actions">
-                <button className="btn btn-secondary btn-sm" onClick={() => reviewAct(reviewSelected.id, false)}>
-                  <Ban size={14} /> 驳回
-                </button>
-                <button className="btn btn-primary btn-sm" onClick={() => reviewAct(reviewSelected.id, true)}>
-                  <Check size={14} /> 通过
-                </button>
-              </div>
+              <>
+                <label className="admin-field" style={{ display: 'block', marginBottom: 16 }}>
+                  <span className="text-muted text-sm">复核备注（驳回必填，客户可见）</span>
+                  <textarea
+                    rows={3}
+                    value={reviewNote}
+                    onChange={(e) => setReviewNote(e.target.value)}
+                    style={{ width: '100%', marginTop: 6 }}
+                    placeholder="例如：风险测评与产品评级不匹配，建议重新测评后再申请"
+                  />
+                </label>
+                <div className="admin-drawer-actions">
+                  <button className="btn btn-secondary btn-sm" onClick={() => reviewAct(reviewSelected.id, false)}>
+                    <Ban size={14} /> 驳回
+                  </button>
+                  <button className="btn btn-primary btn-sm" onClick={() => reviewAct(reviewSelected.id, true)}>
+                    <Check size={14} /> 通过
+                  </button>
+                </div>
+              </>
             ) : (
-              <p className="text-muted text-sm">该复核已结束，不可再操作。</p>
+              <p className="text-muted text-sm">
+                该复核已结束，不可再操作。
+                {reviewSelected.reviewNote ? ` 复核备注：${reviewSelected.reviewNote}` : ''}
+              </p>
             )}
           </div>
         </div>

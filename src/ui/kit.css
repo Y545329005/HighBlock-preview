@@ -3736,9 +3736,9 @@
   white-space: nowrap;
 }
 
-/* 提交过咨询：状态写进卡片文案行（赛道 · 已提交諮詢），金色标注这是「我的动作」，
-   封面左上角仍讲档案时态「已結束」——同一张卡上两条信息不再互相顶位。 */
-.hb-wallcard-meta.is-consulted {
+/* 我跟这条的关系（2026-12-06）：已持有 / 已认购写进卡片文案行（赛道 · 已持有），
+   金色标注这是「我的动作」，封面左上角仍讲档案时态——同一张卡上两条信息不互相顶位。 */
+.hb-wallcard-meta.is-mine {
   color: var(--hb-gold);
   font-weight: 600;
 }
@@ -3873,7 +3873,7 @@
   color: var(--hb-muted);
 }
 
-/* 赛道与状态各自成块：320 上 130px 的卡放不下「航空航天 · 已提交諮詢」，
+/* 赛道与状态各自成块：320 上 130px 的卡放不下「航空航天 · 已持有」，
    允许在「·」后折行，但不许把状态词组拆开 */
 .hb-wallcard-sector,
 .hb-wallcard-state {
@@ -6088,6 +6088,29 @@
    第 5 段三态 + 签约 + 订单卡。类名统一 hb-poffer- / hb-osig / hb-ostep，
    不复用 .hb-subform（那是 KYC 税务表单的子卡片，语义不同）。
    ========================================================================== */
+/* 风险等级错配提示（2026-12-06）：先讲清差在哪，再给三条出路。
+   用金色浅底而不是警示红——错配不是错误，是客户选择与产品评级不一致。 */
+.hb-suit-alert {
+  margin: 0 0 var(--hb-s4);
+  padding: var(--hb-s4);
+  border: 1px solid var(--hb-gold-line);
+  border-radius: var(--hb-r2);
+  background: var(--hb-gold-soft);
+}
+.hb-suit-alert strong {
+  display: block;
+  margin-bottom: var(--hb-s2);
+  font-size: var(--hb-text-md);
+  color: var(--hb-text);
+}
+.hb-suit-alert p {
+  margin: 0;
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+  color: var(--hb-text);
+}
+.hb-suit-alert p + p { margin-top: 2px; }
+
 .hb-poffer-facts {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -34,6 +34,8 @@ import {
   getSuitability,
   getMySuitabilityReview,
   submitSuitabilityReview,
+  suitabilityReviewValid,
+  suitabilityReviewValidUntil,
 } from '../mock/data';
 import SignaturePad from '../components/SignaturePad';
 import PiLock, { usePiGate } from '../components/PiLock';
@@ -119,10 +121,12 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const [tradePin, setTradePinValue] = useState('');
   const [signError, setSignError] = useState('');
   const [orderBusy, setOrderBusy] = useState(false);
-  // 适当性复核（2026-12-05）：错配时提交理由、等 RO 审核；协议全文查看
-  const [reviewOpen, setReviewOpen] = useState(false);
+  // 适当性复核（2026-12-06）：错配走「提示 → 引导」，客户确认后才提交复核；协议全文查看
+  const [ackOpen, setAckOpen] = useState(false);
+  const [reviewAck, setReviewAck] = useState(false);
   const [reviewReason, setReviewReason] = useState('');
   const [reviewError, setReviewError] = useState('');
+  const [riskInfoOpen, setRiskInfoOpen] = useState(false);
   const [agreementOpen, setAgreementOpen] = useState(false);
   // 游客态（2026-12-02）：收藏 / 对比都属于用户，未登录一律按空处理
   const [saved, setSaved] = useState(() => isLoggedIn && isProjectFavorite(id));
@@ -289,14 +293,17 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     ? getAvailableBalance(offering.currency)
     : 0;
   const ccySymbol = offering?.currency === 'USD' ? '$' : offering?.currency === 'CNY' ? '¥' : 'HK$';
-  // 适当性门（2026-12-05）：未测评不能认购；等级错配需 RO 复核通过，未通过不冻结资金。
-  // 与数据层 submitProjectOrder 的校验同源（页面拦一次、提交再兜底一次）。
+  // 适当性门（2026-12-06）：未测评 / 测评过期不能认购；等级错配需客户确认 + RO 复核通过
+  // （通过后 30 天内有效），未通过不冻结资金。与数据层 submitProjectOrder 的校验同源。
   const suitability = offering && isLoggedIn ? getSuitability({ riskLevel: offering.riskLevel }) : null;
   const myReview = isLoggedIn && offering ? getMySuitabilityReview(id) : null;
   const riskMissing = suitability?.state === 'missing';
+  const riskExpired = Boolean(suitability?.expired);
   const riskMismatch = suitability?.state === 'mismatch';
   const reviewPending = myReview?.status === 'pending';
-  const reviewApproved = myReview?.status === 'approved';
+  const reviewRejected = myReview?.status === 'rejected';
+  const reviewApproved = suitabilityReviewValid(myReview);
+  const reviewUntil = suitabilityReviewValidUntil(myReview);
   const riskBlocked = riskMissing || (riskMismatch && !reviewApproved);
   // 认购页签（2026-12-06）：开放 / 满额 / 无 offering 三种状态
   // 都在这一页里解释（真下单 / 登记额度意向 / 登记认购意向），不再把无 offering 叫「咨询」。
@@ -376,13 +383,16 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   };
 
   const submitReview = () => {
+    if (!reviewAck) { setReviewError(t('请先勾选风险确认')); return; }
     const res = submitSuitabilityReview({
       projectId: id,
       amount: Number(signAmount || offering?.minAmount || 0),
       reason: reviewReason,
+      acknowledged: reviewAck,
     });
     if (!res.ok) { setReviewError(res.error); return; }
-    setReviewOpen(false);
+    setAckOpen(false);
+    setReviewAck(false);
     setReviewReason('');
     setReviewError('');
     setToast?.(t('已提交适当性复核，等待 RO 审核'));
@@ -875,30 +885,75 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   ) : offeringOpen ? (
                     riskMissing ? (
                       <>
-                        <HbNote>{t('认购前需完成风险测评，用于判断产品与您的风险承受能力是否匹配。')}</HbNote>
-                        <HbButton block onClick={() => navigate('#risk-assessment')}>{t('去完成风险测评')}</HbButton>
+                        <HbNote>
+                          {riskExpired
+                            ? t('风险测评已过有效期（12 个月），请重新测评后再认购。')
+                            : t('认购前需完成风险测评，用于判断产品与您的风险承受能力是否匹配。')}
+                        </HbNote>
+                        <HbButton block onClick={() => navigate('#risk-assessment')}>
+                          {riskExpired ? t('重新测评') : t('去完成风险测评')}
+                        </HbButton>
                       </>
                     ) : riskBlocked ? (
                       reviewPending ? (
                         <HbNote>{t('适当性复核审核中（{id}），通过后即可认购。').replace('{id}', myReview.id)}</HbNote>
                       ) : (
                         <>
-                          <HbNote>{t('您的风险等级低于本项目评级，需提交适当性复核，由 RO 人工审核；审核期间不冻结资金。')}</HbNote>
-                          <label className="hb-field">
-                            <span>{t('申请理由')}</span>
-                            <textarea
-                              rows={3}
-                              value={reviewReason}
-                              onChange={(e) => setReviewReason(e.target.value)}
-                              placeholder={t('可说明投资经验、集中度与风险承受依据')}
-                            />
-                          </label>
-                          {reviewError ? <p className="hb-poffer-error">{reviewError}</p> : null}
-                          <HbButton block onClick={submitReview}>{t('提交适当性复核')}</HbButton>
+                          {/* 错配先提示，再给三条出路（2026-12-06）：重新测评 → 了解风险 → 确认后申请复核。
+                              原先直接甩一个「申请理由」输入框，客户不知道错在哪、也不知道还能重测。 */}
+                          {reviewRejected ? (
+                            <HbNote>
+                              {t('上次复核未通过：{note}').replace('{note}', myReview.reviewNote || t('未说明原因'))}
+                            </HbNote>
+                          ) : null}
+                          <div className="hb-suit-alert">
+                            <strong>{t('风险等级不匹配')}</strong>
+                            <p>
+                              {t('您的风险测评：{label}（{level} 级）')
+                                .replace('{label}', t(suitability.assessment.label))
+                                .replace('{level}', String(suitability.assessment.level))}
+                            </p>
+                            <p>
+                              {t('本项目评级：{risk}（{level} 级）')
+                                .replace('{risk}', t(offering.riskLevel))
+                                .replace('{level}', String(suitability.fundRank))}
+                            </p>
+                            <p>{t('这类产品可能出现较大本金损失，认购前需要确认。')}</p>
+                          </div>
+                          <HbButton block onClick={() => navigate('#risk-assessment')}>{t('重新做风险测评')}</HbButton>
+                          <div style={{ marginTop: 'var(--hb-s3)' }}>
+                            <HbButton block variant="outline" onClick={() => setRiskInfoOpen((v) => !v)}>
+                              {riskInfoOpen ? t('收起风险说明') : t('了解产品风险')}
+                            </HbButton>
+                          </div>
+                          {riskInfoOpen ? (
+                            <ul className="hb-bullets hb-note-list" style={{ marginTop: 'var(--hb-s3)' }}>
+                              {(d.risks?.length
+                                ? d.risks.slice(0, 4).map((r, i) => (
+                                  <li key={i}><strong>{L(r.label)}</strong> {L(r.value)}</li>
+                                ))
+                                : [t('项目投资可能损失全部本金，不保证收益或退出安排。')].map((line, i) => (
+                                  <li key={i}>{line}</li>
+                                )))}
+                            </ul>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="hb-textact"
+                            style={{ marginTop: 'var(--hb-s4)' }}
+                            onClick={() => { setReviewError(''); setAckOpen(true); }}
+                          >
+                            {t('本人已了解风险，仍要申请认购')}<span aria-hidden="true">›</span>
+                          </button>
                         </>
                       )
                     ) : (
                     <>
+                      {reviewApproved && reviewUntil ? (
+                        <HbNote>
+                          {t('适当性复核已通过（有效期至 {date}），可继续认购。').replace('{date}', reviewUntil)}
+                        </HbNote>
+                      ) : null}
                       <div className="hb-poffer-facts">
                         <div className="hb-poffer-fact">
                           <span className="hb-poffer-fact-k">{t('可用余额')}</span>
@@ -1179,6 +1234,42 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           />
         </label>
         <HbButton block onClick={submitRequest}>{t('提交申请')}</HbButton>
+      </HbSheet>
+
+      {/* 认购风险确认（2026-12-06）：错配销售的证据链——客户先确认，再由 RO 复核。
+          没有这一步，复核单只能证明平台知道错配，不能证明客户知情。 */}
+      <HbSheet open={ackOpen} title={t('认购风险确认')} onClose={() => setAckOpen(false)}>
+        <p className="hb-p">
+          {t('您的风险承受等级低于本项目评级，认购前请确认已了解以下事项。')}
+        </p>
+        <ul className="hb-bullets hb-note-list" style={{ margin: 'var(--hb-s3) 0 var(--hb-s4)' }}>
+          <li>{t('本项目评级为{risk}，可能需要承受较大本金损失。').replace('{risk}', t(offering?.riskLevel || ''))}</li>
+          <li>{t('项目投资可能损失全部本金，不保证收益或退出安排。')}</li>
+          <li>{t('锁定期与流动性安排以认购协议为准。')}</li>
+        </ul>
+        <label className="form-checkbox-group">
+          <input
+            type="checkbox"
+            checked={reviewAck}
+            onChange={(e) => { setReviewAck(e.target.checked); setReviewError(''); }}
+          />
+          <span>{t('我已阅读并理解上述风险，我的风险承受等级低于本产品评级，仍自愿申请认购。')}</span>
+        </label>
+        <label className="hb-field" style={{ marginTop: 'var(--hb-s4)' }}>
+          <span>{t('申请理由（选填）')}</span>
+          <textarea
+            rows={3}
+            value={reviewReason}
+            onChange={(e) => setReviewReason(e.target.value)}
+            placeholder={t('可说明投资经验、集中度与风险承受依据')}
+          />
+        </label>
+        {reviewError ? <p className="hb-poffer-error">{reviewError}</p> : null}
+        <div style={{ marginTop: 'var(--hb-s4)' }}>
+          <HbButton block onClick={submitReview} disabled={!reviewAck}>
+            {t('提交复核申请')}
+          </HbButton>
+        </div>
       </HbSheet>
 
       {/* 电子签约（2026-12-05 · 照附件）：协议摘要 → 手写签名 → 6 位交易密码 →

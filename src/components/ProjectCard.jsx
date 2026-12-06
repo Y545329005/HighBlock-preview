@@ -6,9 +6,9 @@ import {
   projectStatusOf,
   isProjectFavorite,
   toggleProjectFavorite,
-  subscriptions,
+  getActiveProjectOrder,
+  getProjectPortfolio,
   currentUser,
-  getInvestorNo,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { HbCover } from '../ui/components';
@@ -19,8 +19,8 @@ import { HbCover } from '../ui/components';
 // 封面下再一行「项目名 + 赛道 · 已结束 + 星标」。上一版只有封面标题 + 一行赛道，
 // 顶边是空的，同一排里有的卡有角标、有的没有，看着散。
 //
-// 状态位只讲一件事：我提交过咨询就写「已提交諮詢」（金），否则写「已結束」。
-// 「已結束」在 72 条上完全相同，所以它同时也是封面下那行的常量，不重复讲第三遍。
+// 状态分两层：封面左上角讲档案时态（可认购 / 额度已满 / 已结束），
+// 卡下那行讲「我跟这条的关系」（已持有 / 已认购），两者不互相顶位（2026-12-06）。
 //
 // 整卡可点（沿用路演列表的语言），星标是同级按钮：点它只切换关注，不进详情。
 export const SECTOR_CODES = {
@@ -45,11 +45,17 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
   const { t, lang } = useLang();
   const name = projectTitle(project, lang);
 
-  // 多用户化：咨询状态只认当前投资人自己的记录；游客不读——模块单例里躺着 u1 的记录，
-  // 不拦会让游客在列表/赛道页看到「已提交咨询」。
-  const mySub = isLoggedIn
-    ? subscriptions.find((s) => s.projectId === project.id && s.investorNo === getInvestorNo(currentUser.id))
+  // 卡下只讲「我跟这条的关系」（2026-12-06）：有持仓写「已持有」，有进行中的认购写「已认购」。
+  // 旧的「已提交咨询」读的是问卷单据（subscriptions），而前端唯一的问卷入口已退役，
+  // 登记意向 / 提交问题都不写它——继续留着只会对种子数据亮，用户操作永远不亮。
+  // 多用户化：关系只认当前投资人自己的数据；游客不读（模块单例里躺着 u1 的记录）。
+  const myHolding = isLoggedIn
+    ? getProjectPortfolio(currentUser.id).rows.some((h) => h.projectId === project.id)
+    : false;
+  const myOrder = isLoggedIn && !myHolding
+    ? getActiveProjectOrder(project.id, currentUser.id)
     : null;
+  const relation = myHolding ? t('已持有') : myOrder ? t('已认购') : '';
   // 星标状态存组件内：toggle 改的是模块数组，React 不会因此重渲染，
   // 不回写 state 的话点完星标还是空心（2026-12-02）。
   // 游客态（2026-12-02）：未登录不读收藏态——模块单例里躺着 u1 的星标，
@@ -77,7 +83,7 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
 
   return (
     <article
-      className={`hb-wallcard${wide ? ' hb-wallcard--wide' : ''}${mySub ? ' hb-wallcard--consulted' : ''}`}
+      className={`hb-wallcard${wide ? ' hb-wallcard--wide' : ''}`}
       role="button"
       tabIndex={0}
       aria-label={name}
@@ -123,13 +129,13 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
       <div className="hb-wallcard-label">
         <span className="hb-wallcard-text">
           <span className="hb-wallcard-name">{name}</span>
-          <span className={`hb-wallcard-meta${mySub ? ' is-consulted' : ''}`}>
+          <span className={`hb-wallcard-meta${relation ? ' is-mine' : ''}`}>
             <span className="hb-wallcard-sector">{t(project.sector)}</span>
             {/* 卡下只讲「我跟这条的关系」；项目状态已经在封面上，不再重复。 */}
-            {mySub ? (
+            {relation ? (
               <>
                 {' · '}
-                <span className="hb-wallcard-state">{t('已提交咨询')}</span>
+                <span className="hb-wallcard-state">{relation}</span>
               </>
             ) : null}
           </span>

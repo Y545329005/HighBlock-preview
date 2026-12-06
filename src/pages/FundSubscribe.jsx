@@ -116,10 +116,14 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
       <div className={`card p-fund-trade-suit is-${suit.state}`}>
         {suit.state === 'missing' ? (
           <>
-            <strong>{t('尚未完成风险测评')}</strong>
-            <p>{t('完成测评后，系统会核对产品风险与您的承受等级。')}</p>
+            <strong>{suit.expired ? t('风险测评已过有效期') : t('尚未完成风险测评')}</strong>
+            <p>
+              {suit.expired
+                ? t('有效期 12 个月，请重新测评后再申购。')
+                : t('完成测评后，系统会核对产品风险与您的承受等级。')}
+            </p>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('#risk-assessment')}>
-              {t('去测评')}
+              {suit.expired ? t('重新测评') : t('去测评')}
             </button>
           </>
         ) : suit.state === 'mismatch' ? (
@@ -130,9 +134,14 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
                 .replace('{}', t(fund.riskLevel))
                 .replace('{}', t(suit.assessment.label))}
             </p>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate('#support')}>
-              {t('联系客户经理')}
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('#risk-assessment')}>
+                {t('重新测评')}
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate('#support')}>
+                {t('联系客户经理')}
+              </button>
+            </div>
           </>
         ) : (
           <p className="p-fund-trade-suit-ok">

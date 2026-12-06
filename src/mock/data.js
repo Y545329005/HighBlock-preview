@@ -868,6 +868,14 @@ export function addInterest(projectId, type, userId = myUid()) {
 const PROJECT_ORDER_ACTIVE = ['signed', 'frozen', 'pending_confirm'];
 
 // ── 适当性复核（2026-12-05）────────────────────────────────────────────────
+// 2026-12-06：错配改为「提示 → 引导」——重新测评 / 了解风险 / 客户确认后申请复核。
+// 客户确认（acknowledged）是复核单的必要证据，不再只凭一段申请理由放行；
+// 通过后 30 天内可下单，超期重审。测评本身的有效期见 riskAssessmentValidUntil。
+export const SUITABILITY_ACK_VERSION = 'v1.0';
+const SUITABILITY_REVIEW_VALID_DAYS = 30;
+
+const ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 export function getMySuitabilityReview(projectId, userId = myUid()) {
   return suitabilityReviews
     .filter((r) => r.userId === userId && r.projectId === projectId)
@@ -875,21 +883,44 @@ export function getMySuitabilityReview(projectId, userId = myUid()) {
     .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)))[0] || null;
 }
 
-export function submitSuitabilityReview({ projectId, amount, reason, userId = myUid() }) {
+/** 复核通过后的有效期（签核日 + 30 天）；未通过返回 null。 */
+export function suitabilityReviewValidUntil(review) {
+  if (!review || review.status !== 'approved') return null;
+  const base = new Date(String(review.reviewedAt || review.submittedAt || '').replace(' ', 'T'));
+  if (Number.isNaN(base.getTime())) return null;
+  base.setDate(base.getDate() + SUITABILITY_REVIEW_VALID_DAYS);
+  return ymdOf(base);
+}
+
+export function suitabilityReviewValid(review, now = Date.now()) {
+  const until = suitabilityReviewValidUntil(review);
+  if (!until) return false;
+  return now <= new Date(`${until}T23:59:59`).getTime();
+}
+
+export function submitSuitabilityReview({ projectId, amount, reason, acknowledged = false, userId = myUid() }) {
   const offering = getProjectOffering(projectId);
   if (!offering) return { ok: false, error: '该项目当前未开放认购' };
+  // 错配销售的关键证据是客户确认，不是平台内部审核：未确认不给提交。
+  if (!acknowledged) return { ok: false, error: '请先确认风险提示' };
   const existing = getMySuitabilityReview(projectId, userId);
   if (existing && existing.status === 'pending') return { ok: false, error: '适当性复核已在审核中' };
+  if (existing && suitabilityReviewValid(existing)) return { ok: false, error: '适当性复核已通过，可直接认购' };
   const assessment = getRiskAssessment(userId);
+  const owner = getInvestorUsers().find((u) => u.userId === userId);
   const rec = {
     id: genOrderNo('SR', formatNow()),
     userId,
-    userName: currentUser.name,
+    userName: owner?.name || (userId === currentUser.id ? currentUser.name : userId),
     projectId,
     amount: Number(amount) || offering.minAmount,
     clientRisk: assessment ? assessment.label : '未测评',
+    clientRiskLevel: assessment ? assessment.level : null,
     productRisk: offering.riskLevel,
+    productRiskLevel: riskRankOf(offering.riskLevel),
     reason: String(reason || '').trim() || '客户申请人工评估适当性匹配',
+    acknowledgedAt: formatNow(),
+    ackVersion: SUITABILITY_ACK_VERSION,
     status: 'pending',
     submittedAt: formatNow(),
     reviewedAt: null,
@@ -986,12 +1017,18 @@ export function submitProjectOrder({ projectId, amount, signature, pin, userId =
   if (offering.increment && amt % offering.increment !== 0) {
     return { ok: false, error: `认购金额须为 ${Number(offering.increment).toLocaleString()} 的整数倍` };
   }
-  // 适当性门（2026-12-05）：未测评不能买；错配需 RO 复核通过，未通过不冻结资金
+  // 适当性门（2026-12-05）：未测评不能买；错配需 RO 复核通过（30 天内有效），未通过不冻结资金。
+  // PI 兜底（2026-12-06）：界面 gate 只是提示，数据层必须再拦一次——否则改 state 或直调可绕过。
+  if (getPiStatusForUser(userId) !== PI_STATUS.APPROVED) {
+    return { ok: false, error: '需完成 PI 认证方可认购' };
+  }
   const suit = getSuitability({ riskLevel: offering.riskLevel }, userId);
-  if (suit.state === 'missing') return { ok: false, error: '请先完成风险测评' };
+  if (suit.state === 'missing') {
+    return { ok: false, error: suit.expired ? '风险测评已过期，请重新测评' : '请先完成风险测评' };
+  }
   if (suit.state === 'mismatch') {
     const review = getMySuitabilityReview(projectId, userId);
-    if (!review || review.status !== 'approved') {
+    if (!suitabilityReviewValid(review)) {
       return { ok: false, error: '风险等级不匹配，需先完成适当性复核' };
     }
   }
@@ -5357,16 +5394,36 @@ export function saveRiskAssessment({ score, level, label, answers }, userId = cu
   return rec;
 }
 
+const RISK_ASSESSMENT_VALID_MONTHS = 12;
+
+/** 风险测评有效期（12 个月，正式口径待 P0-2）；无测评返回 null。 */
+export function riskAssessmentValidUntil(rec = getRiskAssessment()) {
+  if (!rec?.at) return null;
+  const d = new Date(String(rec.at).replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return null;
+  d.setMonth(d.getMonth() + RISK_ASSESSMENT_VALID_MONTHS);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function riskAssessmentExpired(rec) {
+  const until = riskAssessmentValidUntil(rec);
+  if (!until) return true;
+  return Date.now() > new Date(`${until}T23:59:59`).getTime();
+}
+
 /** 申购前的适当性结论。返回：
-    - missing：未测评
+    - missing：未测评或测评已过期（expired 标记区分两者）
     - mismatch：用户等级低于产品风险等级
     - match：匹配 */
 export function getSuitability(fund, userId = currentUser.id) {
   const assessment = getRiskAssessment(userId);
   const fundRank = riskRankOf(fund?.riskLevel);
-  if (!assessment) return { state: 'missing', assessment: null, fundRank };
-  if (fundRank > 0 && assessment.level < fundRank) return { state: 'mismatch', assessment, fundRank };
-  return { state: 'match', assessment, fundRank };
+  if (!assessment) return { state: 'missing', assessment: null, fundRank, expired: false };
+  if (riskAssessmentExpired(assessment)) {
+    return { state: 'missing', assessment, fundRank, expired: true };
+  }
+  if (fundRank > 0 && assessment.level < fundRank) return { state: 'mismatch', assessment, fundRank, expired: false };
+  return { state: 'match', assessment, fundRank, expired: false };
 }
 
 export const transactions = [
