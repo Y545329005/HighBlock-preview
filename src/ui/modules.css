@@ -1484,6 +1484,7 @@
   font-size: var(--hb-text-xs);
   color: var(--hb-muted);
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .asset-cta { margin-top: var(--hb-s4); }
 

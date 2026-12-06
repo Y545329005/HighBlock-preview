@@ -294,7 +294,7 @@ function renderAppPageInner(path, param, ctx) {
     case 'bank-card-add':
       return <BankCardAdd navigate={navigate} goBack={goBack} setToast={setToast} currency={param} />;
     case 'transactions':
-      return <Transactions navigate={navigate} goBack={goBack} />;
+      return <Transactions navigate={navigate} goBack={goBack} param={param} />;
     case 'fund-operation':
       return <FundOperation mode={param || 'deposit'} navigate={navigate} goBack={goBack} />;
     // 换汇（2026-12-06 接回；2026-11-02 曾三层收口，现同日恢复路由 / 功能开关 / 数据层）
@@ -318,7 +318,7 @@ function renderAppPageInner(path, param, ctx) {
       return <CryptoRecords navigate={navigate} goBack={goBack} />;
     case 'fund-requests':
       // 2026-10-29：资金申请页已并入「资金明细」，旧深链落到同一页（默认筛「全部状态」即可看到在途单）
-      return <Transactions navigate={navigate} goBack={goBack} />;
+      return <Transactions navigate={navigate} goBack={goBack} param={param} />;
     case 'fund-request':
       return <FundRequestDetail id={param} navigate={navigate} goBack={goBack} />;
     // 交易详情（2026-11-02）：无申请单的历史导入流水详情出口，资金明细行统一跳详情的落点

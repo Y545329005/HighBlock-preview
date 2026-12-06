@@ -50,6 +50,13 @@ export default function Exchange({ navigate, goBack }) {
                 {t('换汇')}
               </h1>
             </div>
+            <button
+              type="button"
+              className="hb-detailbar-action hb-detailbar-end"
+              onClick={() => navigate('#transactions/exchange')}
+            >
+              {t('记录')}
+            </button>
           </div>
         </div>
 

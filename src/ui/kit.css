@@ -2527,6 +2527,19 @@
   justify-content: flex-end;
 }
 
+/* 页级文字动作（换汇页「记录」等）：贴在页头右端，轻量、不与标题抢权重 */
+.hb-detailbar-action {
+  border: 0;
+  background: none;
+  padding: 8px 0 8px 10px;
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 600;
+  color: var(--hb-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-detailbar-action:active { color: var(--hb-text); }
+
 .hb-back {
   width: 44px;
   height: 44px;

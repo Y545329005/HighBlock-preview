@@ -62,9 +62,11 @@ const STATUS_META = {
   cancelled: { labelKey: '已撤销', cls: 'tag-neutral' },
 };
 
-export default function Transactions({ navigate, goBack }) {
+export default function Transactions({ navigate, goBack, param }) {
   const { t } = useLang();
-  const [kind, setKind] = useState('all');
+  // 换汇页「记录」入口带 param 进来（#transactions/exchange）：直接落在换汇筛选，
+  // 不让用户到了明细再自己找一次筛选。
+  const [kind, setKind] = useState(param === 'exchange' ? 'exchange' : 'all');
   const [status, setStatus] = useState('all');
   const [range, setRange] = useState('all');
   const [picker, setPicker] = useState(null);
@@ -161,7 +163,7 @@ export default function Transactions({ navigate, goBack }) {
       <div className="subpage-sticky transactions-sticky">
         <div className="page-header">
           <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#asset')}><ArrowLeft size={20} /></button>
-          <h1>{t('资金流水')}</h1>
+          <h1>{t('资金明细')}</h1>
         </div>
 
         <div className="segmented-control transaction-tabs">

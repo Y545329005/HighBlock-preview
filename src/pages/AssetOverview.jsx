@@ -114,11 +114,13 @@ export default function AssetOverview({ navigate }) {
 
   // 6 项宫格：3×2；入金 / 出金不在这里，单独一行主行动。
   // 数字资产入口已移除（探索页有），换汇接回为可用，质押保留锁态。
+  // 顺序（2026-12-06）：可用的前置、锁定的后移——换汇在质押之前。
   const gridItems = [
-    { key: 'tx', Icon: History, label: t('资金流水'), tone: 'blue', hash: '#transactions' },
+    { key: 'tx', Icon: History, label: t('资金明细'), tone: 'blue', hash: '#transactions' },
     { key: 'cards', Icon: CreditCard, label: t('银行卡'), tone: 'teal', hash: '#bank-cards' },
     { key: 'stmt', Icon: FileText, label: t('结单'), tone: 'indigo', hash: '#fund-statements' },
     { key: 'cal', Icon: CalendarDays, label: t('日历'), tone: 'sky', hash: '#calendar/cash/asset' },
+    { key: 'fx', Icon: ArrowLeftRight, label: t('换汇'), tone: 'blue', hash: '#exchange' },
     {
       key: 'pledge',
       Icon: Lock,
@@ -127,7 +129,6 @@ export default function AssetOverview({ navigate }) {
       hash: pledgeLocked ? '#coming-soon/pledge' : '#pledge',
       locked: pledgeLocked,
     },
-    { key: 'fx', Icon: ArrowLeftRight, label: t('换汇'), tone: 'blue', hash: '#exchange' },
   ];
 
   return (
