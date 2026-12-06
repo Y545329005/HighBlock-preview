@@ -183,8 +183,8 @@ export const PAGE_PREFETCH = [
 ];
 
 export function renderAppPage(path, param, ctx) {
-  // 功能锁态（2026-12-03 · 先建后锁）：数字资产服务未开闸前统一落「敬请期待」。
-  // 放在 DigitalAssetBoundary 之前——锁住的服务不该再让用户签一份开通确认。
+  // 功能锁态（2026-12-03 · 先建后锁）：crypto 已于 2026-12-06 开闸（features.js 为 LIVE），
+  // 本分支只在把 state 改回 locked 时生效；锁住的服务不该再让用户签一份开通确认。
   if (isFeatureLocked('crypto') && DIGITAL_ASSET_PATHS.has(path)) {
     return (
       <ComingSoon

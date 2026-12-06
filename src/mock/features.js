@@ -29,9 +29,11 @@ export const FEATURES = {
     adminMenus: ['mandate', 'mandate-daily', 'mandate-monthly'],
     configTabs: ['mandate'],
   },
-  // 数字资产：VA 服务尚未开闸。先保留入口与锁态，避免「界面在卖、牌照没到」。
+  // 数字资产（2026-12-06 开闸）：老板要求 Web3 作为正式入口，不再挂「即将上线」。
+  // 线上与本地一致可用；首次进入仍由路由层的 DigitalAssetBoundary 弹开通确认。
+  // 回退：把 state 改回 LOCKED 即恢复锁态（锁页与毛玻璃预览代码保留）。
   crypto: {
-    state: FEATURE_STATE.LOCKED,
+    state: FEATURE_STATE.LIVE,
     title: '数字资产',
     note: '数字资产托管服务即将开放，敬请期待。',
   },

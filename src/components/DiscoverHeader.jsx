@@ -100,7 +100,7 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
             ) : null}
           </div>
           {/* 投资 / Web3 环境切换（2026-12-06）：与托管根页共用 EnvSwitch。
-              Web3 指向数字资产托管账户；本地 dev 自动开闸、构建产物仍是锁态。 */}
+              Web3 指向数字资产托管账户；线上与本地一致可用（features.crypto = LIVE）。 */}
           <EnvSwitch
             active="invest"
             onInvest={() => navigate('#projects')}
