@@ -789,23 +789,36 @@
   color: var(--hb-gold-text);
   white-space: nowrap;
 }
-.hb-fund-src {
-  flex: none;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--hb-panel);
-  color: var(--hb-muted);
-  /* 中文微标下限 12（2026-12-05）：9px 的「自營」在真机上就是一块斑点 */
-  font-size: var(--hb-text-xs);
-  font-weight: 700;
-  white-space: nowrap;
-}
-.hb-fund-src.is-self { color: var(--hb-text); }
 .hb-fund-status {
   margin-left: auto;
   flex: none;
 }
 .hb-fund-products { padding-top: var(--hb-s3); }
+/* 页签吸顶：贴在 detailbar 下沿（--hb-fund-head 由页面 ResizeObserver 实测写入）。
+   左右出血与 .hb-sticky 同款，否则列表会从两侧 24px 的缝里穿过去。 */
+.hb-fund-tabbar {
+  position: sticky;
+  top: var(--hb-fund-head, 78px);
+  z-index: 10;
+  margin: 0 calc(-1 * var(--hb-s6));
+  padding: 0 var(--hb-s6);
+  background: var(--hb-bg);
+}
+/* 产品分组（2026-12-06）：组头只给名字与只数，与「持有基金 2」同构；
+   第一组紧接页签，不再加 24px 上距。
+   字号收到 15px：三段分组是「同类归纳」，不是章节标题，19px 会让一屏出现三个大标题。 */
+.hb-fund-group .hb-sec-h {
+  margin: var(--hb-s5) 0 var(--hb-s2);
+  font-size: var(--hb-text-lg);
+}
+.hb-fund-group:first-child .hb-sec-h { margin-top: 0; }
+/* 持仓签的段头紧接页签，与产品签的第一组头同一档：15px、只数在右端 */
+.hb-fund-tabbar + .hb-h2 {
+  margin-top: var(--hb-s3);
+  font-size: var(--hb-text-lg);
+}
+/* 末行不再自带底线：页脚那条上边线已经承担分隔，两条线只隔 20px 会读成表格画歪 */
+.hb-pholdlist .hb-phold:last-child { border-bottom: 0; }
 .hb-fund-pi {
   display: flex;
   flex-direction: column;
@@ -869,7 +882,6 @@
   white-space: nowrap;
 }
 .asset-compo-go { flex: none; color: var(--hb-muted); font-size: 16px; }
-.hb-fund-hero { margin-top: 0; }
 
 /* ------------------------- 财富页（2026-12-05 · 向探索页靠） -------------------------
    语言与探索同源：标题 + 24px 金色计数、白底 masthead、52px 封面、金线提示块、15px 段头。

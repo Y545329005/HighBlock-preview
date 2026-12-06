@@ -219,6 +219,18 @@ export default function App() {
     window.location.hash = h;
   }, []);
 
+  // 同页视图切换（如基金页「持仓 / 产品」两签）用 replace：不产生导航条目。
+  // 用 navigate 会压栈，返回键先弹回另一个签而不是进入前那一页（2026-12-06）。
+  // replaceState 不触发 hashchange，所以这里手动同步 hash 与导航栈游标。
+  const replaceNavigate = useCallback((h) => {
+    const target = h.startsWith('#') ? h : `#${h}`;
+    if (parseHash(window.location.hash).full === parseHash(target).full) return;
+    history.replaceState(null, '', target);
+    const next = parseHash(target);
+    setHash(next);
+    lastHashRef.current = next.full || 'projects';
+  }, []);
+
   // 返回上一页（原路径返回）。fallback = 栈空（深链直入/刷新）时的默认目标，
   // 即各页面原有的写死返回目标。栈非空时优先回栈顶（hashchange 自动弹栈）。
   const goBack = useCallback((fallback) => {
@@ -499,7 +511,7 @@ export default function App() {
       navigate(gate.to);
       return null;
     }
-    return renderAppPage(hash.path, hash.param, { navigate, goBack, setToast, isLoggedIn, setIsLoggedIn, param2: hash.param2, param3: hash.param3 });
+    return renderAppPage(hash.path, hash.param, { navigate, replaceNavigate, goBack, setToast, isLoggedIn, setIsLoggedIn, param2: hash.param2, param3: hash.param3 });
   };
 
   // 2026-12-05 三格：探索（项目/路演/研究）/ 投资 / 资产。

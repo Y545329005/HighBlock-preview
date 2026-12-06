@@ -9905,14 +9905,6 @@ input, select, textarea {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 来源：透明性信息，压到 11px 挂在名称右侧，不做徽章（徽章会与名称争视觉焦点） */
-.p-funds-card-source {
-  flex-shrink: 0;
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-.p-funds-card-source.self { color: var(--primary); }
-.p-funds-card-source.external { color: var(--text-secondary); }
 .p-funds-card-head svg { flex-shrink: 0; color: var(--text-tertiary); }
 
 /* 收益与风险同行两端：高收益/高风险本来就是成对判断，拆成两带只是多一块地板 */

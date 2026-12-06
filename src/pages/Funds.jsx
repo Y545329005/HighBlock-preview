@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import {
   funds, getPiStatusForUser, PI_STATUS, currentUser,
@@ -30,6 +30,34 @@ const formatNav = (v) => (Number.isFinite(Number(v)) ? Number(v).toFixed(4) : '�
 // 8-10% → 8–10%（区间号用 en dash，中英文都通）
 const prettyReturn = (v) => String(v).replace(/(\d)-(\d)/g, '$1–$2');
 
+// 产品分组（2026-12-06）：按「资金用途 + 风险递进」分三段，数据维度用现有 f.type。
+// 货基单列有实质理由——T+0、无锁定、1 万起投，条款结构与其他产品完全不同；
+// 渠道（自营 / 代销）不参与分组：那是销售身份，不是投资策略（页面也不再打渠道标签）。
+const FUND_GROUPS = [
+  { key: 'cash', label: '现金管理', types: ['货币市场'] },
+  { key: 'income', label: '固定收益', types: ['固定收益'] },
+  { key: 'growth', label: '多策略与主题', types: ['多策略', '另类投资', '权益投资'] },
+];
+const RISK_ORDER = ['低风险', '中低风险', '中风险', '中高风险', '高风险'];
+const riskRank = (v) => {
+  const i = RISK_ORDER.indexOf(v);
+  return i < 0 ? RISK_ORDER.length : i;
+};
+// 组内按风险低→高，同风险按起投额升序（6 只产品一屏可扫，不做筛选器）。
+// 起投额先折 HKD 再比：美元份额的 13 万不能按数字大小排到 100 万港币前面。
+function groupFunds(list) {
+  return FUND_GROUPS
+    .map(g => ({
+      ...g,
+      items: list
+        .filter(f => g.types.includes(f.type))
+        .sort((a, b) => riskRank(a.riskLevel) - riskRank(b.riskLevel)
+          || convertToHKD(a.minInvestment || 0, a.currency?.[0] || 'HKD')
+            - convertToHKD(b.minInvestment || 0, b.currency?.[0] || 'HKD')),
+    }))
+    .filter(g => g.items.length > 0);
+}
+
 // 起投额按语言格式化：中文「HK$ 100万」与 fundSize 的「HK$ 2.4亿」同款，英文「HK$100M」
 // 与字典里 fundSize 的英文值同款。直接用 toLocaleString 会在 1/3 列宽里折成两行。
 function formatMinInvestment(amount, lang, unitWan, currency = 'HKD') {
@@ -56,12 +84,29 @@ function statusOf(row, t) {
   return { label: t('持有中'), tone: 'plain' };
 }
 
-export default function Funds({ tab: tabProp, navigate, goBack }) {
+export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack }) {
   const { t, lang } = useLang();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const headRef = useRef(null);
+
+  // 两签吸顶要落在 detailbar 下沿：高度随语言/字号变化，用实测值写 --hb-fund-head
+  // （探索页 --hb-sticky-h 同款做法；不写死 78px，避免繁英切换后页签压住标题）。
+  useEffect(() => {
+    const el = headRef.current;
+    const root = el?.parentElement;
+    if (!el || !root) return undefined;
+    const sync = () => root.style.setProperty('--hb-fund-head', `${el.offsetHeight}px`);
+    sync();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const p = getFundPortfolio();
   const piOk = getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
   const products = piOk ? funds.filter(f => f.status === 'open') : [];
+  const productGroups = groupFunds(products);
   const heldFundIds = new Set(p.rows.map(r => r.fundId));
 
   const orders = myFundOrders();
@@ -75,12 +120,15 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
   const defaultTab = p.rows.length > 0 ? 'holdings' : 'products';
   const tab = tabProp === 'holdings' || tabProp === 'products' ? tabProp : defaultTab;
   const tabItems = [
-    { key: 'holdings', label: t('我的基金') },
+    { key: 'holdings', label: t('持仓') },
     { key: 'products', label: t('产品') },
   ];
   const onTab = (key) => {
     if (key === tab) return;
-    navigate(key === 'products' ? '#funds/products' : '#funds/holdings');
+    // 页签是同一页的视图切换：走 replace，不压导航栈，返回键才恒定回上一级
+    const to = key === 'products' ? '#funds/products' : '#funds/holdings';
+    if (typeof replaceNavigate === 'function') replaceNavigate(to);
+    else navigate(to);
   };
 
   const pnlPct = p.costHKD > 0 ? (p.pnlHKD / p.costHKD) * 100 : 0;
@@ -89,7 +137,7 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
   return (
     <div className="hb-app">
       <div className="hb-page">
-        <div className="hb-sticky">
+        <div className="hb-sticky" ref={headRef}>
           <div className="hb-detailbar">
             <div className="hb-titlegroup">
               <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#invest')}>
@@ -97,9 +145,7 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
               </button>
               <h1 className="hb-display" style={{ margin: 0 }}>{t('基金')}</h1>
             </div>
-            <span className="hb-pills"><HbPill tone="gold">{t('代销为主')}</HbPill></span>
           </div>
-          <HbTabs items={tabItems} value={tab} onChange={onTab} ariaLabel={t('基金视图')} />
         </div>
 
         <div className="hb-body">
@@ -137,6 +183,12 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
             </button>
           </div>
 
+          {/* 资产总览属于账户级事实，两签都要看得到，因此放在页签上方（2026-12-06 标注）；
+              页签自身吸顶在 detailbar 下沿，滚动列表时仍可切换。 */}
+          <div className="hb-fund-tabbar">
+            <HbTabs items={tabItems} value={tab} onChange={onTab} ariaLabel={t('基金视图')} />
+          </div>
+
           {tab === 'holdings' ? (
             p.rows.length > 0 ? (
               <>
@@ -163,9 +215,6 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
                       >
                         <div className="hb-phold-top">
                           <span className="hb-phold-name">{t(row.fundName)}</span>
-                          <span className={`hb-fund-src is-${row.source}`}>
-                            {t(row.source === 'self' ? '自营' : '代销')}
-                          </span>
                           <span className="hb-phold-shares">{formatShares(row.shares)} {t('份')}</span>
                         </div>
                         <div className="hb-phold-row">
@@ -191,7 +240,7 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
                 title={t('暂无基金持仓')}
                 hint={t('完成一笔申购并经财务确认后，份额会显示在这里')}
               >
-                <HbButton variant="outline" onClick={() => navigate('#funds/products')}>
+                <HbButton variant="outline" onClick={() => onTab('products')}>
                   {t('去看产品')}
                 </HbButton>
               </HbEmpty>
@@ -205,45 +254,47 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
                 </div>
               ) : (
                 <>
-                  {products.map(f => (
-                    <button
-                      key={f.id}
-                      className="p-funds-card"
-                      onClick={() => navigate(`#fund/${f.id}`)}
-                      aria-label={`${t(f.name)} · ${t('查看详情')}`}
-                    >
-                      <span className="p-funds-card-head">
-                        <span className="p-funds-card-name" title={t(f.name)}>{t(f.name)}</span>
-                        <span className={`p-funds-card-source ${f.source}`}>
-                          {t(f.source === 'self' ? '自营' : '代销')}
-                        </span>
-                        {heldFundIds.has(f.id) && <span className="p-funds-card-held">{t('已持有')}</span>}
-                        <ChevronRight size={16} />
-                      </span>
-
-                      <span className="p-funds-card-return">
-                        <span className="p-funds-card-rate">
-                          <span className="p-funds-card-return-value">{prettyReturn(t(f.returnValue))}</span>
-                          <span className={f.riskLevel === HIGH_RISK ? 'p-funds-card-risk is-high' : 'p-funds-card-risk'}>
-                            {t(f.riskLevel)}
+                  {productGroups.map(g => (
+                    <section key={g.key} className="hb-fund-group">
+                      <h2 className="hb-h2 hb-sec-h">{t(g.label)}<em>{g.items.length}</em></h2>
+                      {g.items.map(f => (
+                        <button
+                          key={f.id}
+                          className="p-funds-card"
+                          onClick={() => navigate(`#fund/${f.id}`)}
+                          aria-label={`${t(f.name)} · ${t('查看详情')}`}
+                        >
+                          <span className="p-funds-card-head">
+                            <span className="p-funds-card-name" title={t(f.name)}>{t(f.name)}</span>
+                            {heldFundIds.has(f.id) && <span className="p-funds-card-held">{t('已持有')}</span>}
+                            <ChevronRight size={16} />
                           </span>
-                        </span>
-                        <span className="p-funds-card-return-label">{t(f.returnLabel)} · {t(f.returnNote)}</span>
-                      </span>
 
-                      <span className="p-funds-card-facts">
-                        <span className="p-funds-card-fact">
-                          <span className="p-funds-card-fact-k">{t('锁定期')}</span>
-                          <span className="p-funds-card-fact-v">{fundMonthsLabel(f.lockMonths, t)}</span>
-                        </span>
-                        <span className="p-funds-card-fact">
-                          <span className="p-funds-card-fact-k">{t('起投')}</span>
-                          <span className="p-funds-card-fact-v">
-                            {formatMinInvestment(f.minInvestment, lang, t('万'), f.navMeta?.currency || 'HKD')}
+                          <span className="p-funds-card-return">
+                            <span className="p-funds-card-rate">
+                              <span className="p-funds-card-return-value">{prettyReturn(t(f.returnValue))}</span>
+                              <span className={f.riskLevel === HIGH_RISK ? 'p-funds-card-risk is-high' : 'p-funds-card-risk'}>
+                                {t(f.riskLevel)}
+                              </span>
+                            </span>
+                            <span className="p-funds-card-return-label">{t(f.returnLabel)} · {t(f.returnNote)}</span>
                           </span>
-                        </span>
-                      </span>
-                    </button>
+
+                          <span className="p-funds-card-facts">
+                            <span className="p-funds-card-fact">
+                              <span className="p-funds-card-fact-k">{t('锁定期')}</span>
+                              <span className="p-funds-card-fact-v">{fundMonthsLabel(f.lockMonths, t)}</span>
+                            </span>
+                            <span className="p-funds-card-fact">
+                              <span className="p-funds-card-fact-k">{t('起投')}</span>
+                              <span className="p-funds-card-fact-v">
+                                {formatMinInvestment(f.minInvestment, lang, t('万'), f.navMeta?.currency || 'HKD')}
+                              </span>
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </section>
                   ))}
                   {products.length === 0 && <HbEmpty title={t('暂无基金')} />}
                 </>
@@ -252,7 +303,7 @@ export default function Funds({ tab: tabProp, navigate, goBack }) {
           )}
 
           <p className="hb-fund-foot">
-            {t('基金由基金管理人发行与管理，本平台仅提供代销服务。投资有风险，过往业绩不代表未来表现。')}
+            {t('基金由其管理人发行与管理，管理人及销售安排见各产品详情。投资有风险，过往业绩不代表未来表现。')}
           </p>
         </div>
       </div>

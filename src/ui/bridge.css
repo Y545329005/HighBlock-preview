@@ -517,7 +517,6 @@
   font-weight: 700;
 }
 
-:is(.hb-app, .hb-gate) .p-funds-card-source.external,
 :is(.hb-app, .hb-gate) .p-funds-card-return-label,
 :is(.hb-app, .hb-gate) .p-funds-card-risk,
 :is(.hb-app, .hb-gate) .p-funds-card-fact-k {

@@ -207,7 +207,7 @@ export function renderAppPage(path, param, ctx) {
 }
 
 function renderAppPageInner(path, param, ctx) {
-  const { navigate, goBack, setToast, isLoggedIn, setIsLoggedIn, embed, param2, param3 } = ctx;
+  const { navigate, replaceNavigate, goBack, setToast, isLoggedIn, setIsLoggedIn, embed, param2, param3 } = ctx;
   switch (path) {
     case 'search':
       return <SearchPage navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
@@ -241,7 +241,8 @@ function renderAppPageInner(path, param, ctx) {
       return <MyEvents navigate={navigate} goBack={goBack} />;
     // 一期基金
     case 'funds':
-      return <Funds tab={param} navigate={navigate} goBack={goBack} setToast={setToast} />;
+      // replaceNavigate：两签切换是同一页的视图切换，不压导航栈（返回键恒定回上一级，2026-12-06）
+      return <Funds tab={param} navigate={navigate} replaceNavigate={replaceNavigate} goBack={goBack} setToast={setToast} />;
     case 'fund':
       return <FundDetail id={param} navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'fund-subscribe':
