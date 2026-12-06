@@ -82,6 +82,9 @@ export default function AdminFundTrades({ admin, tab, detailId, navigate }) {
     setTypeTabState(key);
   };
   const [keyword, setKeyword] = useState('');
+  // 闲置资金自动扫入（2026-12-06）：订单来源此前在后台不可见，客服解释不了
+  // 「客户为什么多了一笔货基」。订阅签加一个来源筛选，不做独立菜单。
+  const [sweepOnly, setSweepOnly] = useState(false);
   const [navInput, setNavInput] = useState('');
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -100,6 +103,7 @@ export default function AdminFundTrades({ admin, tab, detailId, navigate }) {
     const kw = keyword.trim();
     return fundOrders
       .filter(o => o.type === typeTab)
+      .filter(o => !sweepOnly || o.source === 'mmf-sweep')
       .filter(o => (filter === 'all' ? true : o.status === filter))
       .filter(o => {
         if (!kw) return true;
@@ -114,7 +118,7 @@ export default function AdminFundTrades({ admin, tab, detailId, navigate }) {
       .sort((a, b) => (filter === FUND_ORDER_STATUS.PENDING
         ? (a.createdAt < b.createdAt ? -1 : 1)
         : (a.createdAt < b.createdAt ? 1 : -1)));
-  }, [filter, keyword, investors, typeTab]);
+  }, [filter, keyword, investors, typeTab, sweepOnly]);
 
   const selected = detailId ? fundOrders.find(o => o.id === detailId) : null;
   const drawerOpen = !!selected;
@@ -226,6 +230,7 @@ export default function AdminFundTrades({ admin, tab, detailId, navigate }) {
             onClick={() => {
               if (navigate) navigate(x.key === 'special' ? '#admin/fund-trades/special' : '#admin/fund-trades');
               setTypeTab(x.key);
+              setSweepOnly(false);
               setFilter(FUND_ORDER_STATUS.PENDING);
             }}
           >
@@ -248,13 +253,22 @@ export default function AdminFundTrades({ admin, tab, detailId, navigate }) {
           {FILTERS.map(f => (
             <button
               key={f.key}
-              className={`admin-filter-btn ${filter === f.key && !keyword ? 'active' : ''}`}
-              onClick={() => setFilter(f.key)}
+              className={`admin-filter-btn ${filter === f.key && !keyword && !sweepOnly ? 'active' : ''}`}
+              onClick={() => { setFilter(f.key); setSweepOnly(false); }}
             >
               {f.label}
               {f.key === FUND_ORDER_STATUS.PENDING && pendingCount > 0 ? ` (${pendingCount})` : ''}
             </button>
           ))}
+          {typeTab === 'subscribe' && (
+            <button
+              className={`admin-filter-btn ${sweepOnly ? 'active' : ''}`}
+              onClick={() => { setSweepOnly(v => !v); setFilter('all'); }}
+              title="只显示闲置资金自动扫入的货基申购"
+            >
+              自动扫入
+            </button>
+          )}
         </div>
         <div className="admin-search-wrap">
           <Search size={14} className="admin-search-icon" />
@@ -297,6 +311,7 @@ export default function AdminFundTrades({ admin, tab, detailId, navigate }) {
               <span>{o.fundName}</span>
               <span className="col-amount">
                 {typeTab === 'redeem' ? `${formatShares(o.shares)} 份` : `${o.currency} ${formatExactAmount(o.amount)}`}
+                {typeTab !== 'redeem' && o.source === 'mmf-sweep' && <span className="fund-trade-src">闲置资金自动扫入</span>}
               </span>
               <span className="col-date">
                 <span className="fund-trade-time">{formatListDateTime(o.createdAt)}</span>
@@ -333,6 +348,9 @@ export default function AdminFundTrades({ admin, tab, detailId, navigate }) {
             <div className="card">
               <div className="card-title">申请信息</div>
               <div className="kyc-review-row"><span>基金</span><strong>{selected.fundName}</strong></div>
+              {!isRedeem && (
+                <div className="kyc-review-row"><span>来源</span><strong>{selected.source === 'mmf-sweep' ? '闲置资金自动扫入' : '客户主动申购'}</strong></div>
+              )}
               <div className="kyc-review-row"><span>投资人</span><strong>{investors.get(selected.userId)?.name || selected.userId}</strong></div>
               {isRedeem ? (
                 <>

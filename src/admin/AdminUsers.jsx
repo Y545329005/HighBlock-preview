@@ -6,6 +6,7 @@ import {
   exitEvents, depositRequests, withdrawRequests, holdings, notifications, currentUser,
   bankCards, KYC_STATUS, PI_STATUS, maskName, formatCurrency, riskAssessments,
   projects, upsertProjectHolding,
+  cryptoPortfolioOf, cryptoAddresses, agreementRecords,
 } from '../mock/data';
 import { useDrawerFocus } from './useDrawerFocus';
 import AdminBankCards from './AdminBankCards';
@@ -181,6 +182,12 @@ export default function AdminUsers({ navigate, detailId, admin }) {
   const selHeld = sel ? holdings.filter(h => h.userId === sel.userId) : [];
   // 风险测评（2026-12-03）：后台只读展示；正式档位以 P0-2 为准
   const selRisk = sel ? riskAssessments.find((r) => r.userId === sel.userId) : null;
+  // 客户 360（2026-12-06）：数字资产与两类授权此前在后台完全看不到——
+  // 客服无法解释「为什么多了一笔货基」「这个地址为什么不能提现」。
+  const selCrypto = sel ? cryptoPortfolioOf(sel.userId) : null;
+  const selCryptoAddrs = sel ? cryptoAddresses.filter((a) => a.userId === sel.userId) : [];
+  const selCryptoAgreement = sel ? agreementRecords.filter((a) => a.userId === sel.userId && a.type === 'digital-asset').slice(-1)[0] : null;
+  const selSweepAgreement = sel ? agreementRecords.filter((a) => a.userId === sel.userId && a.type === 'mmf-sweep').slice(-1)[0] : null;
 
   const openHoldingForm = (h) => {
     setHoldMsg('');
@@ -401,6 +408,33 @@ export default function AdminUsers({ navigate, detailId, admin }) {
               {sel.rejectReason && (
                 <div className="kyc-review-reject">最近拒绝原因：{sel.rejectReason}</div>
               )}
+            </div>
+
+            {/* 数字资产与授权（2026-12-06）：只读事实，不在这里开户或审批——审批在「数字资产」页 */}
+            <div className="card kyc-review-block">
+              <h4 className="card-title"><Wallet size={14} /> 数字资产与授权</h4>
+              <div className="kyc-review-row">
+                <span>数字资产</span>
+                <strong>{selCrypto && selCrypto.rows.length ? `HK$ ${formatCurrency(selCrypto.totalHKD)} · ${selCrypto.rows.length} 种` : '未持有 / 未开通'}</strong>
+              </div>
+              {selCrypto && selCrypto.rows.length ? (
+                <div className="kyc-review-row">
+                  <span>币种</span>
+                  <strong>{selCrypto.rows.map((r) => r.code).join(' · ')}</strong>
+                </div>
+              ) : null}
+              <div className="kyc-review-row">
+                <span>提现地址</span>
+                <strong>{selCryptoAddrs.length ? `${selCryptoAddrs.filter((a) => a.status === 'active').length} 个可用 / 共 ${selCryptoAddrs.length} 个` : '未添加'}</strong>
+              </div>
+              <div className="kyc-review-row">
+                <span>数字资产协议</span>
+                <strong>{selCryptoAgreement ? `已同意 · ${selCryptoAgreement.signedAt || '—'}` : '未同意'}</strong>
+              </div>
+              <div className="kyc-review-row">
+                <span>闲置资金自动扫入</span>
+                <strong>{selSweepAgreement ? `已签署授权 · ${selSweepAgreement.signedAt || '—'}` : '未签署'}</strong>
+              </div>
             </div>
             </>
             )}

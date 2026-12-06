@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { FileCheck, FolderKanban, CalendarCheck, CalendarClock, FileText, ClipboardList, ClipboardCheck, UserCheck, PackageOpen, Users, Landmark, Coins, Bell, ScrollText, Shield, Settings, LogOut, ChevronDown, KeyRound, X, BadgeCheck, HeartHandshake, LockKeyhole, Headphones, CircleDollarSign, Send } from 'lucide-react';
+import { FileCheck, FolderKanban, CalendarCheck, CalendarClock, FileText, ClipboardList, ClipboardCheck, UserCheck, PackageOpen, Users, Landmark, Coins, Bell, ScrollText, Shield, Settings, LogOut, ChevronDown, KeyRound, X, BadgeCheck, HeartHandshake, LockKeyhole, Headphones, CircleDollarSign, Send, MessageCircle, Wallet, FolderOpen } from 'lucide-react';
 import { ADMIN_MENUS, getRoleMenuKeys, changeAdminPassword, getMenuBadges } from '../mock/data';
 import { hiddenFeatureForAdminMenu } from '../mock/features';
 
@@ -26,11 +26,13 @@ const MENU_ICONS = {
   pi: BadgeCheck,
   users: Users,
   'my-clients': HeartHandshake,
+  leads: MessageCircle, // 咨询线索：立即咨询/项目咨询的留资队列（2026-12-06）
   events: CalendarCheck,
   registrations: ClipboardCheck,
   projects: FolderKanban,
   subscriptions: ClipboardList,
   'project-orders': ClipboardCheck, // 项目认购：签名与确权（2026-12-05）
+  'material-requests': FolderOpen, // 资料申请：项目资料的申请与办理（2026-12-06）
   publish: Send, // 发布审批（2026-11-27 本地闭环：法务审阅 → RO 签发即发布）
   'fund-products': PackageOpen, // 基金产品维护（条款/文件/净值）
   'fund-trades': Coins,   // 基金交易确认（2026-10-28 一期闭环；2026-11-17 特殊申购并入为第 3 签）
@@ -39,6 +41,7 @@ const MENU_ICONS = {
   'mandate-monthly': FileText,    // 委托月报：按账户×期间出具
   'statement-issue': FileCheck,   // 结单出具：全用户月结（2026-11-25）
   funds: Landmark,
+  crypto: Wallet, // 数字资产：提现/地址/异常充值（2026-12-06）
   broadcast: Bell,
   messages: Headphones,
   audit: ScrollText,

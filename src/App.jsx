@@ -49,6 +49,9 @@ const AdminRoles = lazy(() => import('./admin/AdminRoles'));
 const AdminNotifications = lazy(() => import('./admin/AdminNotifications'));
 const AdminSupport = lazy(() => import('./admin/AdminSupport'));
 const AdminConfig = lazy(() => import('./admin/AdminConfig'));
+const AdminLeads = lazy(() => import('./admin/AdminLeads'));
+const AdminCrypto = lazy(() => import('./admin/AdminCrypto'));
+const AdminMaterialRequests = lazy(() => import('./admin/AdminMaterialRequests'));
 const AdminPublish = lazy(() => import('./admin/AdminPublish'));
 const PublishPreview = lazy(() => import('./pages/PublishPreview'));
 
@@ -509,6 +512,9 @@ export default function App() {
             {effectiveSub === 'broadcast' && <AdminNotifications admin={adminUser} />}
             {effectiveSub === 'messages' && <AdminSupport admin={adminUser} detailId={hash.param2} navigate={navigate} />}
             {effectiveSub === 'config' && <AdminConfig admin={adminUser} />}
+            {effectiveSub === 'leads' && <AdminLeads admin={adminUser} />}
+            {effectiveSub === 'crypto' && <AdminCrypto admin={adminUser} />}
+            {effectiveSub === 'material-requests' && <AdminMaterialRequests admin={adminUser} />}
             {/* 发布审批中心（2026-11-27 本地闭环）：审批动作在抽屉（法务审阅 → RO 签发即发布），super 另有回滚/重置 */}
             {effectiveSub === 'publish' && <AdminPublish admin={adminUser} navigate={navigate} />}
             </Suspense>

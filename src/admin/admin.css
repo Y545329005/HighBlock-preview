@@ -4650,3 +4650,161 @@
 .admin-question-form { display: flex; gap: var(--space-2); align-items: flex-end; margin-top: var(--space-2); }
 .admin-question-form .form-input { flex: 1; resize: vertical; }
 .admin-question-form .btn { flex: none; }
+
+/* ---- 数字资产 / 咨询线索（2026-12-06）----
+   两张新工作台沿用 admin 既有表格骨架；列模板必须 header/row 成对定义。
+   行均可点开抽屉，hover 给主色浅底与 cursor（同发布审批）。 */
+.admin-table--crypto-wd .admin-table-header,
+.admin-table--crypto-wd .admin-table-row {
+  grid-template-columns: minmax(138px, 1.25fr) minmax(96px, 0.9fr) minmax(110px, 1fr) minmax(132px, 1.15fr) 108px 138px 60px;
+  gap: 12px;
+}
+.admin-table--crypto-addr .admin-table-header,
+.admin-table--crypto-addr .admin-table-row {
+  grid-template-columns: minmax(110px, 1fr) 90px minmax(220px, 2.1fr) 110px 138px 60px;
+  gap: 12px;
+}
+.admin-table--crypto-dep .admin-table-header,
+.admin-table--crypto-dep .admin-table-row {
+  grid-template-columns: minmax(110px, 1fr) minmax(120px, 1.1fr) 120px 128px 138px 60px;
+  gap: 12px;
+}
+.admin-table--leads .admin-table-header,
+.admin-table--leads .admin-table-row {
+  grid-template-columns: minmax(130px, 1.15fr) minmax(140px, 1.25fr) minmax(120px, 1.1fr) 148px 110px 100px 60px;
+  gap: 12px;
+}
+.admin-table--crypto-wd .admin-table-row,
+.admin-table--crypto-addr .admin-table-row,
+.admin-table--crypto-dep .admin-table-row,
+.admin-table--leads .admin-table-row {
+  cursor: pointer;
+}
+.admin-table--crypto-wd .admin-table-row:hover,
+.admin-table--crypto-addr .admin-table-row:hover,
+.admin-table--crypto-dep .admin-table-row:hover,
+.admin-table--leads .admin-table-row:hover {
+  background: var(--primary-light);
+}
+.admin-table--crypto-addr .col-addr {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+}
+.admin-table--crypto-wd .col-amount .text-sm,
+.admin-table--crypto-dep .col-asset .text-sm {
+  display: block;
+}
+.admin-table--crypto-wd .col-amount,
+.admin-table--crypto-dep .col-amount {
+  text-align: right;
+}
+.admin-table--crypto-wd .admin-table-header .col-amount,
+.admin-table--crypto-dep .admin-table-header .col-amount {
+  text-align: right;
+}
+.admin-table--leads .col-contact,
+.admin-table--leads .col-owner {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-mono-break {
+  margin: 0 0 var(--space-3);
+  padding: 8px 10px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  word-break: break-all;
+}
+.admin-lead-contact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 项目档案编辑器（2026-12-06）----
+   旧表单按 valuation/status/团队编辑；新模型是 dossier 双语档案 + projectOfferings。
+   抽屉加宽到 760，行编辑器用固定列模板，避免长文把行挤成两行。 */
+.admin-drawer--xl { width: 760px; max-width: 96vw; }
+.admin-table--dossiers .admin-table-header,
+.admin-table--dossiers .admin-table-row {
+  grid-template-columns: minmax(240px, 2.4fr) minmax(90px, 0.9fr) minmax(100px, 1fr) minmax(150px, 1.4fr) minmax(120px, 1.1fr) 108px;
+  gap: 14px;
+}
+.admin-table--dossiers .admin-table-row { cursor: pointer; }
+.admin-table--dossiers .admin-table-row:hover { background: var(--primary-light); }
+.admin-table--dossiers .col-featured,
+.admin-table--dossiers .col-offering {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.admin-dossier-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.5fr 1.5fr 34px;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: start;
+}
+.admin-dossier-row--funding {
+  grid-template-columns: 1fr 1fr 1.4fr 1.1fr 34px;
+}
+.admin-check-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+.admin-readonly-line {
+  padding: 9px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+}
+.admin-cover-preview img {
+  width: 180px;
+  height: 101px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+.admin-dossier-intro {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.75;
+  color: var(--text-primary);
+}
+.admin-drawer-actions--inline {
+  position: static;
+  padding: 0;
+  border: none;
+  background: none;
+  justify-content: flex-start;
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+.admin-question { margin-bottom: var(--space-4); }
+.admin-question-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.admin-question-text { margin: 0 0 6px; font-size: var(--text-md); line-height: 1.7; }
+
+/* 资料申请（2026-12-06）：项目 / 客户 / 类型 / 备注 / 时间 / 状态 / 操作 */
+.admin-table--materials .admin-table-header,
+.admin-table--materials .admin-table-row {
+  grid-template-columns: minmax(150px, 1.4fr) minmax(110px, 1fr) 120px minmax(170px, 1.8fr) 150px 100px 64px;
+  gap: 12px;
+}
+.admin-table--materials .admin-table-row { cursor: pointer; }
+.admin-table--materials .admin-table-row:hover { background: var(--primary-light); }
+.admin-table--materials .col-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fund-trade-src { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--text-secondary); }

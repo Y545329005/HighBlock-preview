@@ -768,8 +768,10 @@ export const interests = [
   { userId: 'u1', projectId: 'p9', type: '深入了解项目', at: '2026-08-02 14:10' },
 ];
 export const materialRequests = [
-  { userId: 'u1', projectId: 'p3', type: 'bp', note: '', at: '2026-07-28 10:05' },
-  { userId: 'u1', projectId: 'p10', type: 'finance', note: '', at: '2026-08-16 10:30' },
+  { userId: 'u1', projectId: 'p3', type: 'bp', note: '', at: '2026-07-28 10:05', status: 'pending', handledBy: '', handledAt: '', handleNote: '' },
+  { userId: 'u1', projectId: 'p10', type: 'finance', note: '', at: '2026-08-16 10:30', status: 'pending', handledBy: '', handledAt: '', handleNote: '' },
+  { userId: 'u2', projectId: 'p2', type: 'minutes', note: '希望了解路演问答记录', at: `${seedShiftDate(-4)} 14:10:00`, status: 'provided', handledBy: '王运营', handledAt: `${seedShiftDate(-3)} 09:20:00`, handleNote: '已由客户经理发送摘要' },
+  { userId: 'u9', projectId: 'p9', type: 'finance', note: '关注收入与合规成本', at: `${seedShiftDate(-8)} 16:40:00`, status: 'rejected', handledBy: '王运营', handledAt: `${seedShiftDate(-7)} 11:00:00`, handleNote: '该阶段不提供财务底稿，已电话说明' },
 ];
 export const projectQuestions = [
   { id: 'q1', userId: 'u1', projectId: 'p10', text: '想了解目前的收入结构与主要客户分布。', at: '2026-08-16 11:02', status: 'open', reply: '' },
@@ -945,6 +947,68 @@ export function resolveSuitabilityReview(id, pass, reviewer = 'RO', note = '') {
 
 export function getProjectOffering(projectId) {
   return projectOfferings.find((o) => o.projectId === projectId) || null;
+}
+
+// 发售条款维护（2026-12-06）：项目档案是研究内容，发售是独立事件；
+// 后台改条款不触发档案发布指纹（与 12-05 的口径一致）。校验失败不落半条数据。
+export const PROJECT_OFFERING_STATUS = { OPEN: 'open', WAIT: 'wait' };
+
+export function upsertProjectOffering(projectId, patch = {}, { operator = '运营后台' } = {}) {
+  const project = projects.find((p) => p.id === projectId);
+  if (!project) return { ok: false, error: '项目不存在' };
+  const status = String(patch.status || 'open');
+  if (!['open', 'wait'].includes(status)) return { ok: false, error: '发售状态只能是可认购或额度已满' };
+  const currency = String(patch.currency || 'USD').toUpperCase();
+  if (!['USD', 'HKD', 'CNY'].includes(currency)) return { ok: false, error: '币种不合法' };
+  const minAmount = Number(patch.minAmount);
+  const increment = Number(patch.increment);
+  const nav = Number(patch.nav);
+  if (!(minAmount > 0)) return { ok: false, error: '起投金额必须大于 0' };
+  if (!(increment > 0)) return { ok: false, error: '递增金额必须大于 0' };
+  if (!(nav > 0)) return { ok: false, error: '认购净值必须大于 0' };
+  if (patch.openUntil && !/^\d{4}-\d{2}-\d{2}$/.test(String(patch.openUntil))) {
+    return { ok: false, error: '截止日格式必须为 YYYY-MM-DD' };
+  }
+  const existing = projectOfferings.find((o) => o.projectId === projectId);
+  const rec = {
+    ...(existing || {}),
+    projectId,
+    status,
+    currency,
+    minAmount,
+    increment,
+    nav,
+    shareClass: String(patch.shareClass || '').trim(),
+    type: String(patch.type || '').trim(),
+    structure: String(patch.structure || '').trim(),
+    entryFee: String(patch.entryFee || '').trim(),
+    exitFee: String(patch.exitFee || '').trim(),
+    riskLevel: String(patch.riskLevel || '').trim(),
+    openUntil: patch.openUntil || null,
+  };
+  if (existing) Object.assign(existing, rec);
+  else projectOfferings.push(rec);
+  logAudit({
+    operator, category: 'project', action: existing ? 'update' : 'create',
+    target: project.title, targetId: projectId,
+    note: `发售条款 · ${status === 'open' ? '可认购' : '额度已满'} · ${currency} ${minAmount.toLocaleString()} 起`,
+  });
+  Storage.save();
+  return { ok: true, offering: rec };
+}
+
+// 撤销发售：项目回到纯咨询（61/72 条档案的正常状态），不删除项目档案。
+export function removeProjectOffering(projectId, { operator = '运营后台' } = {}) {
+  const idx = projectOfferings.findIndex((o) => o.projectId === projectId);
+  if (idx < 0) return { ok: false, error: '该项目没有发售条款' };
+  const project = projects.find((p) => p.id === projectId);
+  projectOfferings.splice(idx, 1);
+  logAudit({
+    operator, category: 'project', action: 'delete', target: project?.title || projectId, targetId: projectId,
+    note: '撤销发售条款（项目回到纯咨询）',
+  });
+  Storage.save();
+  return { ok: true };
 }
 
 /** 项目当前状态：open / wait / ended。
@@ -1323,9 +1387,55 @@ export function getMaterialRequest(projectId, type, userId = myUid()) {
   return materialRequests.find((r) => r.userId === userId && r.projectId === projectId && r.type === type) || null;
 }
 
+// 资料申请工作台（2026-12-06）：申请此前只写不读，用户永远停在「已申请」。
+// 状态只有三态：待处理 / 已提供 / 已拒绝；处理结果通过站内通知回到用户，
+// 项目详情不需要新增 UI（它只显示「已申请」这个事实）。
+export const MATERIAL_REQUEST_STATUS = { PENDING: 'pending', PROVIDED: 'provided', REJECTED: 'rejected' };
+
+export const materialRequestStatusMeta = {
+  pending: { label: '待处理', cls: 'admin-status-pending' },
+  provided: { label: '已提供', cls: 'admin-status-approved' },
+  rejected: { label: '已拒绝', cls: 'admin-status-rejected' },
+};
+
+export function getMaterialRequests() {
+  return materialRequests.slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+}
+
+export function updateMaterialRequest(userId, projectId, type, patch = {}, { operator = '运营后台' } = {}) {
+  const row = materialRequests.find((r) => r.userId === userId && r.projectId === projectId && r.type === type);
+  if (!row) return { ok: false, error: '申请记录不存在' };
+  const next = patch.status || row.status || MATERIAL_REQUEST_STATUS.PENDING;
+  if (!Object.values(MATERIAL_REQUEST_STATUS).includes(next)) return { ok: false, error: '未知状态' };
+  const before = row.status || MATERIAL_REQUEST_STATUS.PENDING;
+  row.status = next;
+  row.handledBy = operator;
+  row.handledAt = formatNow();
+  if (patch.handleNote !== undefined) row.handleNote = String(patch.handleNote || '').trim();
+  const project = projects.find((p) => p.id === projectId);
+  const title = project?.title || projectId;
+  if (before !== next && (next === MATERIAL_REQUEST_STATUS.PROVIDED || next === MATERIAL_REQUEST_STATUS.REJECTED)) {
+    pushNotification({
+      type: 'service',
+      title: next === MATERIAL_REQUEST_STATUS.PROVIDED ? '资料申请已处理' : '资料申请未通过',
+      body: next === MATERIAL_REQUEST_STATUS.PROVIDED
+        ? '您申请的「{project}」资料已由客户经理跟进，请留意联系。'
+        : '您申请的「{project}」资料暂无法提供，原因见办理备注。',
+      args: { project: title },
+      link: `#project/${projectId}`,
+    }, userId);
+  }
+  logAudit({
+    operator, category: 'project', action: 'update', target: title, targetId: projectId,
+    note: `资料申请 ${before} → ${next}${row.handleNote ? ` · ${row.handleNote}` : ''}`,
+  });
+  Storage.save();
+  return { ok: true, record: row };
+}
+
 export function addMaterialRequest(projectId, type, note = '', userId = myUid()) {
   if (getMaterialRequest(projectId, type, userId)) return getMaterialRequest(projectId, type, userId);
-  const rec = { userId, projectId, type, note, at: formatNow() };
+  const rec = { userId, projectId, type, note, at: formatNow(), status: MATERIAL_REQUEST_STATUS.PENDING, handledBy: '', handledAt: '', handleNote: '' };
   materialRequests.unshift(rec);
   Storage.save();
   return rec;
@@ -1403,12 +1513,117 @@ export function getMyProjectActivity(userId = myUid()) {
 
 // ========== 立即咨询（2026-12-02）：游客留资 ==========
 // 四渠道：手机号 / Telegram / WhatsApp / 微信。区号只对前两个有意义（用户名字段不带前缀）。
-// 追加型、随主快照走，不升 STATE_VERSION（旧快照缺 key 时保持空种子）。
+// 追加型、随主快照走，不升 STATE_VERSION（旧快照缺 key 时按 id 叠加，见 load 的 mergeActionArray）。
 // 游客提交**不带 userId**：陌生人的线索不能挂在演示账户 u1 名下，否则后台队列会显示
 // 「u1 的咨询」；登录态提交才带。
-export const consultLeads = [];
+//
+// 后台工作台（2026-12-06）：线索不是一次性留资，必须有接收端——否则提交即黑洞。
+// 状态机：new（待跟进）→ contacted（已联系）→ converted（已转客户）/ closed（已关闭）。
+// 分配与跟进记录写回同一条，审计分类沿用 lead（「客户线索」）。
+export const CONSULT_LEAD_STATUS = {
+  NEW: 'new',
+  CONTACTED: 'contacted',
+  CONVERTED: 'converted',
+  CLOSED: 'closed',
+};
+
+export const consultLeadStatusMeta = {
+  new: { label: '待跟进', cls: 'admin-status-pending' },
+  contacted: { label: '已联系', cls: 'admin-status-upcoming' },
+  converted: { label: '已转客户', cls: 'admin-status-approved' },
+  closed: { label: '已关闭', cls: 'admin-status-closed' },
+};
+
+// 状态只能向前；关闭可从待跟进/已联系进入。改状态以外的字段（分配、备注）不受限制。
+const CONSULT_LEAD_NEXT = {
+  new: ['contacted', 'closed'],
+  contacted: ['converted', 'closed'],
+  converted: [],
+  closed: [],
+};
+
+export const consultLeads = [
+  {
+    id: 'cl1', userId: null, name: '周先生', channel: 'whatsapp', contact: '9123 4567', dialCode: '+852',
+    projectId: 'p2', projectTitle: 'SpaceX', submittedAt: `${seedShiftDate(-1)} 18:42:00`,
+    status: 'new', managerId: null, note: '', updatedAt: '',
+  },
+  {
+    id: 'cl2', userId: null, name: 'Ada Wong', channel: 'phone', contact: '6234 8890', dialCode: '+852',
+    projectId: null, projectTitle: '', submittedAt: `${seedShiftDate(0)} 09:12:00`,
+    status: 'new', managerId: null, note: '', updatedAt: '',
+  },
+  {
+    id: 'cl3', userId: null, name: '陈先生', channel: 'telegram', contact: '@chen_cm', dialCode: '',
+    projectId: 'p9', projectTitle: 'Polymarket', submittedAt: `${seedShiftDate(-3)} 15:20:00`,
+    status: 'contacted', managerId: 'am1', note: '首通未接，已留语音；约本周再拨。', updatedAt: `${seedShiftDate(-1)} 11:05:00`,
+  },
+  {
+    id: 'cl4', userId: null, name: '林小姐', channel: 'wechat', contact: 'linfifi_hk', dialCode: '',
+    projectId: 'p4', projectTitle: 'DeepSeek', submittedAt: `${seedShiftDate(-6)} 20:08:00`,
+    status: 'converted', managerId: 'am2', note: '已转由陈志豪跟进，客户完成 KYC。', updatedAt: `${seedShiftDate(-2)} 10:30:00`,
+  },
+  {
+    id: 'cl5', userId: null, name: 'Kelvin Ho', channel: 'phone', contact: '5100 7788', dialCode: '+852',
+    projectId: null, projectTitle: '', submittedAt: `${seedShiftDate(-10)} 12:00:00`,
+    status: 'closed', managerId: null, note: '重复留资（同号已存在），已合并。', updatedAt: `${seedShiftDate(-9)} 09:00:00`,
+  },
+];
 
 export const CONSULT_CHANNELS = ['phone', 'telegram', 'whatsapp', 'wechat'];
+
+export const CONSULT_CHANNEL_LABELS = {
+  phone: '手机号',
+  telegram: 'Telegram',
+  whatsapp: 'WhatsApp',
+  wechat: '微信',
+};
+
+// 后台列表：按提交时间倒序（新线索永远在最上面）
+export function getConsultLeads() {
+  return consultLeads.slice().sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
+}
+
+export function getConsultLead(id) {
+  return consultLeads.find(l => l.id === id) || null;
+}
+
+// 后台更新：状态迁移 + 分配客户经理 + 备注。校验失败返回原因，不静默写入。
+export function updateConsultLead(id, patch = {}, { operator = '运营后台' } = {}) {
+  const row = consultLeads.find(l => l.id === id);
+  if (!row) return { ok: false, error: '线索不存在' };
+  const nextStatus = patch.status == null ? row.status : String(patch.status);
+  if (!Object.values(CONSULT_LEAD_STATUS).includes(nextStatus)) return { ok: false, error: '未知状态' };
+  if (nextStatus !== row.status) {
+    const allowed = CONSULT_LEAD_NEXT[row.status] || [];
+    if (!allowed.includes(nextStatus)) return { ok: false, error: `不能从「${consultLeadStatusMeta[row.status]?.label || row.status}」改为「${consultLeadStatusMeta[nextStatus]?.label || nextStatus}」` };
+  }
+  const before = { status: row.status, managerId: row.managerId };
+  if (patch.status != null) row.status = nextStatus;
+  if (patch.managerId !== undefined) {
+    row.managerId = patch.managerId || null;
+  }
+  if (patch.note !== undefined) row.note = String(patch.note || '').trim();
+  row.updatedAt = formatNow();
+  // 线索进入「已联系」时自动补提交时间之后的更新时间；客户经理字段只记 id，名字由 accountManagers 读
+  const changes = [];
+  if (before.status !== row.status) changes.push(`状态 ${consultLeadStatusMeta[before.status]?.label || before.status} → ${consultLeadStatusMeta[row.status]?.label || row.status}`);
+  if (before.managerId !== row.managerId) {
+    const m = accountManagers.find(x => x.id === row.managerId);
+    changes.push(`归属 ${m ? m.name : '未分配'}`);
+  }
+  if (patch.note !== undefined) changes.push('更新跟进备注');
+  logAudit({
+    operator, category: 'lead', action: 'update', target: row.name, targetId: row.id,
+    note: changes.length ? changes.join('；') : '更新线索',
+  });
+  Storage.save();
+  return { ok: true, lead: row };
+}
+
+export function assignConsultLead(id, managerId, { operator = '运营后台' } = {}) {
+  return updateConsultLead(id, { managerId }, { operator });
+}
 
 export function submitConsultLead({ name, channel, contact, dialCode = '', projectId = null, userId = null }) {
   const n = String(name || '').trim();
@@ -1419,7 +1634,7 @@ export function submitConsultLead({ name, channel, contact, dialCode = '', proje
   // 存 id + 标题快照——项目下架后 id 查不到，标题仍能说明这条线索问的是什么。
   const project = projectId ? getLiveProjectById(projectId) : null;
   const rec = {
-    id: `cl${consultLeads.length + 1}`,
+    id: `cl${Date.now()}${Math.floor(Math.random() * 100)}`,
     userId,
     name: n,
     channel,
@@ -1429,6 +1644,9 @@ export function submitConsultLead({ name, channel, contact, dialCode = '', proje
     projectTitle: project ? project.title : '',
     submittedAt: formatNow(),
     status: 'new',
+    managerId: null,
+    note: '',
+    updatedAt: '',
   };
   consultLeads.unshift(rec);
   Storage.save();
@@ -8522,6 +8740,9 @@ export const ADMIN_MENUS = [
   { key: 'pi', label: 'PI 认证', hash: '#admin/pi', group: '用户' },
   { key: 'users', label: '用户管理', hash: '#admin/users', group: '用户' },
   { key: 'my-clients', label: '我的客户', hash: '#admin/my-clients', group: '用户' },
+  // 咨询线索（2026-12-06）：立即咨询/项目咨询的留资队列。此前只写不读，提交即黑洞；
+  // 线索不是客户账户，不并入用户管理（后者是 KYC/账户视图）。
+  { key: 'leads', label: '咨询线索', hash: '#admin/leads', group: '用户' },
   { key: 'events', label: '路演管理', hash: '#admin/events', group: '资讯业务' },
   { key: 'registrations', label: '报名管理', hash: '#admin/registrations', group: '资讯业务' },
   { key: 'projects', label: '项目管理', hash: '#admin/projects', group: '资讯业务' },
@@ -8532,6 +8753,9 @@ export const ADMIN_MENUS = [
   // 项目认购（2026-12-05 · 项目线上认购）：问卷是意向、认购是订单，两张表两个工作面，
   // 状态与金额口径都不同（问卷没有资金，订单有在途/扣款/退款），不并入问卷记录。
   { key: 'project-orders', label: '项目认购', hash: '#admin/project-orders', group: '资讯业务' },
+  // 资料申请（2026-12-06）：项目详情的「申请查看」此前只写 materialRequests，
+  // 没有接收端——用户永远停在「已申请」。队列与线索同构，处理结果走站内通知。
+  { key: 'material-requests', label: '资料申请', hash: '#admin/material-requests', group: '资讯业务' },
   // 发布审批（2026-11-27 本地闭环）：外发内容审批单流水（项目+路演共用一个审批域）。
   // 提交/撤销在 projects/events 页；审批动作（法务/RO）与发布/回滚在本页抽屉。
   // 2026-11-24 并入「资讯业务」组：审批对象本就是本组的路演与项目，不再独立成组。
@@ -8559,6 +8783,9 @@ export const ADMIN_MENUS = [
   // 2026-11-25：日结改为回算视图后，月结成为全用户唯一的冻结凭证；出具是财务作业，不放委托组
   { key: 'statement-issue', label: '结单出具', hash: '#admin/statement-issue', group: '资金' },
   { key: 'funds', label: '资金审核', hash: '#admin/funds', group: '资金' },
+  // 数字资产（2026-12-06 · crypto 开闸）：提现审批 / 地址白名单 / 异常充值三条任务队列。
+  // 托管账户的钱不能没有运营面——否则提现单永远挂在待审批。
+  { key: 'crypto', label: '数字资产', hash: '#admin/crypto', group: '资金' },
   { key: 'broadcast', label: '通知触达', hash: '#admin/broadcast', group: '运营' },
   { key: 'messages', label: '客户消息', hash: '#admin/messages', group: '运营' }, // 客服工作台（2026-08-24）：响应式 1v1 咨询，与广播（主动触达）相邻成对；service+super
   { key: 'audit', label: '审计日志', hash: '#admin/audit', group: '系统' },
@@ -8574,8 +8801,8 @@ export const roleMenuKeys = {
   // 超级管理员 = 最高权限：全部菜单（2026-08-15 用户确认"所有页面所有功能都有"——my-clients 原 advisor 专属，补上）；锁定不可编辑
   // 2026-10-16 口径修订：问卷记录恢复（意向收集链），其余资金/交易/投后 10 key 保持摘除
   // 2026-11-17 IA 收敛：mandate-* 四 key + special-subs → mandate / fund-trades
-  super: ['kyc', 'pi', 'users', 'my-clients', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'config', 'project-orders'],
-  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'config', 'project-orders'],
+  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'config', 'project-orders', 'material-requests'],
+  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'config', 'project-orders', 'material-requests'],
   // 法务 / RO（2026-11-27 本地闭环）：各限审本节点（legal=节点1 审阅、ro=节点2 签发即发布），
   // 审批动作在发布审批页抽屉；提交/撤销/编辑仍归 ops/super
   legal: ['publish'],
@@ -8583,15 +8810,15 @@ export const roleMenuKeys = {
   // 合规角色：KYC审核 + PI认证 + 用户管理 + 问卷记录 + 审计日志（交易监控类 7 key 随资金流下线摘除）
   // 2026-11-13：委托协议归合规（协议档案由合规登记、super 复核）+ 委托账户授权复核（Maker-Checker 的 Checker）
   // 2026-11-17：委托域收成一页（mandate），协议台账在账户签内，合规仍管登记与授权复核
-  compliance: ['kyc', 'pi', 'users', 'subscriptions', 'mandate', 'audit', 'project-orders'],
+  compliance: ['kyc', 'pi', 'users', 'subscriptions', 'mandate', 'audit', 'project-orders', 'crypto'],
   // 客服：看问卷 + 客户账户 + 通知触达（主动）+ 客户消息（响应式 1v1 咨询，2026-08-24）；不跟进线索（线索是顾问的职责）
   service: ['subscriptions', 'users', 'broadcast', 'messages'],
   // 财务专员：资金核销（充值到账/提现打款/换汇确认）+ 基金交易确认（2026-10-28 一期闭环恢复）
   // 2026-11-13：委托交易与估值、日结单与月报归财务（估值留痕 + 费用扣减 + 每日快照）→ 2026-11-17 收进 mandate 一页
-  finance: ['funds', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue'],
+  finance: ['funds', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'crypto'],
   // 专属客户经理：「我的客户」单一工作视图（2026-08-15 方案 A——顾问工作单元 = 客户而非模块，
   // 名下客户列表 + 跨模块任务聚合 + 客户详情；替代报名管理，线索跟进并入我的客户「跟进」）
-  advisor: ['my-clients'],
+  advisor: ['my-clients', 'leads'],
 };
 
 // 权限覆盖持久化（localStorage 快照优先于默认值；"恢复默认"按钮清覆盖逃生——防代码更新默认值被旧快照屏蔽）
@@ -8603,9 +8830,10 @@ export const roleMenuKeys = {
 // 2026-11-20：key 升 v8（日结/月报拆独立菜单 mandate-daily / mandate-monthly，同源原因）。
 // 2026-11-25：key 升 v9（新增 statement-issue，同源原因）。
 // 2026-11-20：key 升 v9（发布审批 publish 菜单 + legal/ro 新角色默认表，同源原因）。
+// 2026-12-06：key 升 v11（新增咨询线索 leads / 数字资产 crypto / 资料申请 material-requests，同源原因）。
 // 与 v1→v2、v2→v3、v3→v4 同源：getRoleMenuKeys 只做 VALID 过滤、不补默认值，
 // 老浏览器里存过的覆盖表不含新 key，不升版新菜单会整片消失。
-const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v10'; // v10：新增 project-orders（2026-12-05）
+const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v11'; // v11：新增 leads / crypto / material-requests（2026-12-06）
 function getRoleMenuOverrides() {
   try {
     const raw = localStorage.getItem(ROLE_MENUS_KEY);
@@ -8804,6 +9032,19 @@ export function getMenuBadges(role, admin) {
   // PI 认证待审核（独立审核队列，2026-08-14）
   const pendingPi = piSubmissions.filter(s => s.status === PI_STATUS.PENDING_REVIEW).length;
 
+  // 咨询线索（2026-12-06）：待跟进 = new。顾问只看「未分配 + 分配给自己」的，
+  // 其余角色看全量——与「我的客户」的顾问视角同构。
+  const pendingLeads = consultLeads.filter(l => l.status === CONSULT_LEAD_STATUS.NEW
+    && (role !== 'advisor' || !l.managerId || l.managerId === admin?.managerId)).length;
+
+  // 数字资产待办（2026-12-06）：提现待审批/人工执行 + 地址审核 + 异常充值。
+  const pendingCrypto = cryptoWithdrawals.filter(w => ['pending_approval', 'manual_pending'].includes(w.status)).length
+    + cryptoAddresses.filter(a => ['reviewing', 'whitelist_pending'].includes(a.status)).length
+    + cryptoDeposits.filter(d => ['unmatched', 'wrong_asset', 'under_min'].includes(d.status)).length;
+
+  // 资料申请（2026-12-06）：与咨询线索同性质，球在运营手里才计数。
+  const pendingMaterials = getMaterialRequests().filter((r) => (r.status || MATERIAL_REQUEST_STATUS.PENDING) === MATERIAL_REQUEST_STATUS.PENDING).length;
+
   // 我的客户任务（advisor 专属，2026-08-15）：名下客户待办合计——顾问待办口径
   // （待跟进 + 跟进中待办；资金/退出审批属运营/合规职责，非顾问任务不计）
   const myClientsBadge = (() => {
@@ -8840,6 +9081,9 @@ export function getMenuBadges(role, admin) {
     messages: pendingTickets,
     registrations: leadPendingCount,
     'my-clients': myClientsBadge,
+    leads: pendingLeads,
+    crypto: pendingCrypto,
+    'material-requests': pendingMaterials,
     // large-tx/anomaly/str/edd 待办计数已删（2026-11-24）：合规监控菜单 2026-10-16 随资金流摘除，
     // 对应 key 不在 ADMIN_MENUS，badge 每次渲染白算（角标只按可见菜单 key 消费）。
   };
@@ -13583,6 +13827,40 @@ export function removeCryptoAddress(id) {
   return { ok: true };
 }
 
+// 后台地址审核（2026-12-06）：平台审核 → 托管白名单 → 24 小时冷却 → 可用。
+// 与演示用的 advanceCryptoAddress 分开：审核动作必须能驳回、能留原因、能写审计。
+export function reviewCryptoAddress(id, pass, { reason = '', operator = '运营后台' } = {}) {
+  const row = cryptoAddressOf(id);
+  if (!row) return { ok: false, error: '地址不存在' };
+  if (!['reviewing', 'whitelist_pending'].includes(row.status)) {
+    return { ok: false, error: '该地址当前不在审核中' };
+  }
+  const before = row.status;
+  if (!pass) {
+    row.status = 'rejected';
+    row.reason = String(reason || '').trim() || '审核未通过';
+  } else if (row.status === 'reviewing') {
+    row.status = 'whitelist_pending';
+    row.whitelist = Object.fromEntries(cryptoAssetsOnChain(row.chain).map(a => [a.code, 'pending']));
+    row.whitelistId = row.whitelistId || `WL-${String(Date.now()).slice(-4)}`;
+  } else {
+    // 白名单已获批：托管回调只负责把地址置为 active 前进入 24h 冷却
+    row.status = 'cooling';
+    row.verifiedAt = formatNow();
+    row.activatesAt = cryptoStamp(24);
+    row.whitelist = Object.fromEntries(Object.keys(row.whitelist || {}).map(k => [k, 'active']));
+  }
+  logCryptoCall(pass ? '地址审核通过' : '地址审核驳回', { addressId: id, status: row.status }, reason || '');
+  logAudit({
+    operator, category: 'crypto', action: pass ? 'approve' : 'reject',
+    target: `${row.label || '提现地址'} · ${cryptoChains[row.chain]?.label || row.chain}`,
+    targetId: row.id,
+    note: `地址 ${before} → ${row.status}${reason ? ` · ${reason}` : ''}`,
+  });
+  Storage.save();
+  return { ok: true, status: row.status };
+}
+
 export function cryptoDepositsOf(userId = currentUser.id) {
   return cryptoDeposits.filter(d => d.userId === userId);
 }
@@ -13655,25 +13933,35 @@ export function submitCryptoWithdrawal({ asset, chain, addressId, amount }) {
 }
 
 // 审批（演示：运营一人审批；大额需第二人——本期不建重复审批 UI，依赖托管风控）
-export function approveCryptoWithdrawal(id) {
+export function approveCryptoWithdrawal(id, { operator = '运营后台' } = {}) {
   const row = cryptoWithdrawals.find(w => w.id === id);
   if (!row || row.status !== 'pending_approval') return { ok: false };
   row.approvedAt = formatNow();
+  row.approvedBy = operator;
   const cap = cryptoCapabilities.find(c => c.key === 'withdrawApi');
   row.status = cap && cap.available ? 'submitted' : 'manual_pending';
   logCryptoCall(cap && cap.available ? '签名并提交托管' : '转人工执行（API 未开放）',
     { businessNo: row.businessNo, amount: row.amount, feeCap: row.fee },
     '签名服务只签「审批记录与指令哈希一致」的指令');
+  logAudit({
+    operator, category: 'crypto', action: 'approve', target: row.businessNo, targetId: row.id,
+    note: `提现审批通过 · ${row.asset} ${row.amount} → ${row.status}`,
+  });
   Storage.save();
   return { ok: true, status: row.status };
 }
 
-export function rejectCryptoWithdrawal(id, reason) {
+export function rejectCryptoWithdrawal(id, reason, { operator = '运营后台' } = {}) {
   const row = cryptoWithdrawals.find(w => w.id === id);
   if (!row || row.status !== 'pending_approval') return { ok: false };
   row.status = 'rejected';
   row.note = reason || '审批未通过';
+  row.rejectedBy = operator;
   releaseCryptoWithdrawal(row);
+  logAudit({
+    operator, category: 'crypto', action: 'reject', target: row.businessNo, targetId: row.id,
+    note: `提现驳回 · ${row.asset} ${row.amount} · ${row.note}`,
+  });
   Storage.save();
   return { ok: true };
 }
@@ -13740,7 +14028,51 @@ export function advanceCryptoDeposit(id) {
   return { ok: true, status: row.status };
 }
 
-// 每日解锁（演示：进入页面时把到期的 locked 释放为 available）
+// 异常充值处置（2026-12-06）：unmatched 可人工确认入账，wrong_asset / under_min 只能退回；
+// 处理完保留原状态与原因，不删除记录——它是对账与合规的证据。
+export function resolveCryptoDeposit(id, action, { reason = '', operator = '运营后台' } = {}) {
+  const row = cryptoDeposits.find(d => d.id === id);
+  if (!row) return { ok: false, error: '记录不存在' };
+  if (!['unmatched', 'wrong_asset', 'under_min'].includes(row.status)) {
+    return { ok: false, error: '该记录不在异常队列' };
+  }
+  if (action === 'credit') {
+    if (row.status === 'wrong_asset') return { ok: false, error: '非白名单资产不能直接入账，请退回' };
+    if (row.status === 'under_min') return { ok: false, error: '低于最小充值额不能直接入账，请退回' };
+    row.status = 'credited';
+    row.confirmations = row.required;
+    row.creditedAt = formatNow();
+    row.availableAt = cryptoStamp(24);
+    row.custodyFlowId = row.custodyFlowId || `FL-${String(Date.now()).slice(-5)}`;
+    const bucket = cryptoBalances[row.userId] && cryptoBalances[row.userId][row.asset];
+    if (bucket) {
+      bucket.total = Number(bucket.total || 0) + Number(row.amount || 0);
+      bucket.locked = Number(bucket.locked || 0) + Number(row.amount || 0);
+    }
+    pushNotification({
+      type: 'wallet', title: '入金已入账',
+      body: '{asset} {amt} 经核实后已入账，24 小时后可提。',
+      args: { asset: row.asset, amt: String(row.amount) },
+    });
+  } else if (action === 'return') {
+    row.status = 'reversed';
+    row.reason = String(reason || '').trim() || '运营退回（未入账）';
+  } else {
+    return { ok: false, error: '未知处置动作' };
+  }
+  row.handledBy = operator;
+  row.handledAt = formatNow();
+  row.handleNote = String(reason || '').trim();
+  logAudit({
+    operator, category: 'crypto', action: action === 'credit' ? 'approve' : 'reject',
+    target: `${row.asset} 充值 · ${row.txHash ? row.txHash.slice(0, 12) : row.id}`,
+    targetId: row.id,
+    note: `异常充值处置：${action === 'credit' ? '人工入账' : '退回'}${reason ? ` · ${reason}` : ''}`,
+  });
+  logCryptoCall(action === 'credit' ? '异常充值人工入账' : '异常充值退回', { id: row.id, asset: row.asset, amount: row.amount }, reason || '');
+  Storage.save();
+  return { ok: true, status: row.status };
+}
 export function sweepCryptoUnlocks(userId = currentUser.id) {
   const now = Date.now();
   cryptoDeposits
@@ -13961,7 +14293,6 @@ export const Storage = {
       for (const [arr, key] of [
         [compareList, 'compareList'],
         [projectViews, 'projectViews'],
-        [consultLeads, 'consultLeads'],
       ]) {
         if (!Array.isArray(data[key])) continue;
         arr.length = 0;
@@ -13982,6 +14313,9 @@ export const Storage = {
       mergeActionArray(interests, 'interests', (r) => `${r.userId}|${r.projectId}`);
       mergeActionArray(materialRequests, 'materialRequests', (r) => `${r.userId}|${r.projectId}|${r.type}`);
       mergeActionArray(projectQuestions, 'projectQuestions', (r) => r.id);
+      // 咨询线索（2026-12-06）：后台工作台上线后改为按 id 叠加——旧快照里是空数组，
+      // 整体替换会把新种子整片抹掉，演示时线索队列永远为空。
+      mergeActionArray(consultLeads, 'consultLeads', (r) => r.id);
       // 项目线上认购（2026-12-05）：配置按 projectId、订单按 id。
       // 订单没有删除入口，复活已删数据不成问题；同 id 用快照版（用户确权/撤销后的状态）。
       mergeActionArray(projectOfferings, 'projectOfferings', (r) => r.projectId);
@@ -14468,7 +14802,7 @@ function migrateContactKeys() {
 // action:   create/update/delete/approve/reject/checkin/allocate/forfeit/promote/sign/assign/disable/enable/submit/register...
 export const auditCategoryLabels = {
   project: '项目', event: '路演', registration: '报名', lead: '客户线索', kyc: '认证',
-  pi: 'PI 认证', 'pi-view': 'PI 内容访问', fund: '资金', fundProduct: '基金产品', mandate: '委托账户', subscription: '申购', exit: '退出', user: '用户', admin: '后台账号', service: '客服服务', config: '系统配置',
+  pi: 'PI 认证', 'pi-view': 'PI 内容访问', fund: '资金', fundProduct: '基金产品', crypto: '数字资产', mandate: '委托账户', subscription: '申购', exit: '退出', user: '用户', admin: '后台账号', service: '客服服务', config: '系统配置',
 };
 
 // 预置 mock 日志（覆盖各类型供演示筛选；接后端由真实操作记录替换）
