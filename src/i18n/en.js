@@ -3551,7 +3551,6 @@ export const en = {
   '分红来自项目层面的分配，不由本平台保证；本单不构成投资建议或收益承诺。': 'Distributions come from the underlying project and are not guaranteed by the platform; this notice is not investment advice or a promise of return.',
   // ---- Portfolio briefing (2026-12-05) ----
   '投后简报': 'Portfolio briefing',
-  '持仓、收益来源与本期事件': 'Holdings, returns and events',
   '数据截至': 'Data as of',
   '数据截至最新估值日': 'Data as of the latest valuation',
   '收益来源': 'Where returns come from',
@@ -3566,7 +3565,6 @@ export const en = {
   '基金浮动盈亏': 'Fund unrealised P/L',
   // ---- Wealth planning (2026-12-05) ----
   '财富规划': 'Wealth planning',
-  '目标缺口与压力测试': 'Gap and stress test',
   '目标规划': 'Goal planning',
   '压力测试': 'Stress test',
   '到期缺口': 'Gap at target date',
@@ -3603,6 +3601,7 @@ export const en = {
   '年可达成': 'years to reach',
   // ---- Payment plan (2026-12-05) ----
   '缴款计划': 'Payment plan',
+  '下一笔': 'Due',
   '锁定期内': 'Locked',
   '融资服务即将开放，敬请期待。': 'Financing services are coming soon.',
   '待缴款': 'Payment due',
@@ -3674,7 +3673,7 @@ export const en = {
   '持仓市值（HKD）': 'Holdings value (HKD)',
   '另有现金': 'Plus cash',
   '待确权': 'Pending confirmation',
-  '已签约，等待定价确权': 'Signed; awaiting pricing and confirmation',
+  '已签约，定价后自动确权，无需操作': 'Signed; confirmation is automatic at pricing — no action needed',
   '历史': 'History',
   '笔已退出': 'exited',
   '笔已结束': 'closed',
@@ -3682,7 +3681,6 @@ export const en = {
   '净额': 'Net',
   '笔项目': 'projects',
   '只基金': 'funds',
-  '提交过的问卷与跟进状态': 'Questionnaires and status',
   '足迹': 'Activity',
   // 2026-12-06 资金页：法币 / 数币切换与数币空态
   '法币': 'Fiat',

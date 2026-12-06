@@ -926,162 +926,70 @@
   background: var(--hb-gold);
 }
 
-/* 服务入口宫格（2026-12-06）：与资金页的入口格同构（40px 软底图标 + 12/700 标题 + 副行）。
-   图标色按功能归类：靛 = 报告 / 存档，蓝 = 记录，天蓝 = 时间 / 前瞻；
-   金色不进这一区（只留卡顶那条品牌细线）。无持仓时只有两项，切两列不留空格。 */
-.hb-svc-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: var(--hb-s2);
-}
-.hb-svc-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hb-svc-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  appearance: none;
-  border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r2);
-  padding: 12px 8px 11px;
-  background: var(--hb-bg);
-  font: inherit;
-  color: var(--hb-text);
-  text-align: center;
-}
-.hb-svc-tile:active { background: var(--hb-panel); }
-.hb-svc-ico {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--hb-r2);
-  flex: none;
-}
-.hb-svc-ico--indigo { background: var(--hb-data-indigo-soft); color: var(--hb-data-indigo); }
-.hb-svc-ico--blue { background: var(--hb-data-blue-soft); color: var(--hb-data-blue); }
-.hb-svc-ico--sky { background: var(--hb-data-sky-soft); color: var(--hb-data-sky); }
-.hb-svc-tx {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-.hb-svc-t {
-  font-size: var(--hb-text-xs);
-  font-weight: 700;
-  line-height: 1.3;
-}
-.hb-svc-s {
-  font-size: var(--hb-text-xs);
-  line-height: 1.35;
-  color: var(--hb-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-/* 320：三列只剩 85px，英文单词（Questionnaires）会顶到边框、副行被迫折到 3 行以上。
-   改成「简报跨两列 + 另两项半格」，格子回到 132px，说明照常读完。 */
-@media (max-width: 360px) {
-  .hb-svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hb-svc-grid:not(.is-two) > .hb-svc-tile:first-child {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    padding: 14px;
-    text-align: left;
-  }
-  .hb-svc-grid:not(.is-two) > .hb-svc-tile:first-child .hb-svc-tx {
-    align-items: flex-start;
-    flex: 1;
-  }
-  .hb-svc-grid:not(.is-two) > .hb-svc-tile:first-child .hb-svc-s { text-align: left; }
-}
+/* 服务入口宫格（2026-12-06 · 二审）：不再自带一套 .hb-svc-*，直接复用资金页的
+   .asset-grid / .asset-tile——无边框、无副文案，图标 40px 软底 + 12px 标签，
+   两页从此共用一条实现。这里只补本页需要的上边距与两格铺满。 */
+.hb-invest-svc { margin-top: var(--hb-s3); }
+.asset-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* 待处理：灰底 + 3px 金线，照探索页的专业投资者提示块 */
-.hb-invest-pend {
-  margin-top: var(--hb-s5);
-  padding: 11px 14px 12px;
+/* 待确权订单（2026-12-06）：不再是独立提示块，而是「项目持仓」段内的首行。
+   浅灰底 + 圆角把它和真持仓分开——它还没有市值，金额是认购额；
+   行内副行直接写「无需操作」，块头也不再说「处理中」。 */
+.hb-invest-row.is-pending {
+  margin-bottom: 2px;
+  padding: 11px 12px;
+  border-radius: var(--hb-r1);
   background: var(--hb-panel);
-  border-left: 3px solid var(--hb-gold);
 }
-.hb-invest-pend-head {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.hb-invest-pend-head b { font-size: var(--hb-text-base); font-weight: 700; }
-.hb-invest-pend-head em {
-  font-style: normal;
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-  font-variant-numeric: tabular-nums;
-}
-/* 「缴款计划」挂在这一段的右端（2026-12-05）：缴款日是待确权订单的属性，
-   不另开一行、也不与处理中计数抢位。 */
-.hb-invest-pend-head .hb-invest-sec-link { margin-left: auto; }
-.hb-invest-pend-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 10px;
-  align-items: center;
-  width: 100%;
-  appearance: none;
-  border: 0;
-  background: none;
-  padding: 7px 0 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-}
-.hb-invest-pend-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-.hb-invest-pend-row + .hb-invest-pend-row {
-  margin-top: 7px;
-  padding-top: 7px;
-  border-top: 1px solid var(--hb-line);
-}
-.hb-invest-pend-row:active { background: var(--hb-primary-bg); }
-.hb-invest-pend-main { min-width: 0; }
-.hb-invest-pend-main b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: var(--hb-text-lg);
-  font-weight: 700;
-}
-.hb-invest-pend-main span {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-}
-.hb-invest-pend-amt {
-  justify-self: end;
-  font-size: var(--hb-text-base);
-  font-weight: 700;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.hb-invest-pend-go {
+/* 浅灰块本身已经是分隔：紧跟其后的第一条真持仓不再叠一条线 */
+.hb-invest-row.is-pending + .hb-invest-row { border-top: 0; }
+.hb-invest-go {
   display: inline-flex;
   align-items: center;
   gap: 1px;
+  margin-top: 3px;
   color: var(--hb-gold-text);
   font-size: var(--hb-text-xs);
   font-weight: 600;
   white-space: nowrap;
 }
-.hb-invest-pend-go svg { flex: none; }
+.hb-invest-go svg { flex: none; }
+
+/* 段尾收口（2026-12-06）：缴款计划全站唯一入口，挂在项目持仓段末尾。
+   左「繳款計劃 ›」右「下一筆 日期」；一行、无底色，不当第二张卡。 */
+.hb-invest-tail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  width: 100%;
+  appearance: none;
+  border: 0;
+  border-top: 1px solid var(--hb-line);
+  margin-top: 4px;
+  padding: 11px 0 2px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.hb-invest-tail-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: var(--hb-text-xs);
+  font-weight: 600;
+  color: var(--hb-gold-text);
+  white-space: nowrap;
+}
+.hb-invest-tail-k svg { flex: none; }
+.hb-invest-tail-v {
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hb-invest-tail:active .hb-invest-tail-k { color: var(--hb-text); }
 
 /* 段头：与探索「精選項目 6 個」同档 */
 .hb-invest-sec {
@@ -1130,12 +1038,13 @@
 }
 .hb-invest-sec-link svg { flex: none; }
 
-/* 持仓行：左封面 / 名称+份额；右金额 / 收益 / 估值日；整行可点 */
+/* 持仓行（2026-12-06 去封面）：左名称+份额；右金额 / 收益 / 估值日；整行可点。
+   项目封面与基金字标块撤掉——图上那 52px 一列只重复了名称，还占掉名称的行宽。 */
 .hb-invest-row {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 10px;
-  align-items: center;
+  align-items: start;
   width: 100%;
   appearance: none;
   border: 0;
@@ -1150,59 +1059,22 @@
   outline: 2px solid var(--hb-gold);
   outline-offset: 2px;
 }
-.hb-invest-thumb {
-  position: relative;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--hb-r1);
-  overflow: hidden;
-  border: 1px solid var(--hb-line);
-  background: linear-gradient(135deg, rgba(18, 45, 94, .08), rgba(196, 164, 101, .18));
-}
-.hb-invest-thumb img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.hb-invest-thumb-fb {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: var(--hb-text-lg);
-  font-weight: 700;
-  color: var(--hb-text);
-}
-.hb-invest-tile {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--hb-r1);
-  display: grid;
-  place-items: center;
-  font-size: var(--hb-text-xs);
-  font-weight: 700;
-  letter-spacing: .02em;
-  color: #fff;
-  background: linear-gradient(135deg, var(--hb-action), var(--primary-strong));
-  border: 1px solid var(--hb-gold-line);
-}
-.hb-invest-tile.is-alt {
-  color: var(--hb-gold-text);
-  background: var(--hb-panel);
-}
 .hb-invest-main { min-width: 0; }
 .hb-invest-name {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
   font-size: var(--hb-text-lg);
   font-weight: 700;
   line-height: 1.25;
 }
-.hb-invest-name-text { min-width: 0; overflow-wrap: anywhere; }
+/* 拉丁名（Inovance）折行时断词不折字母：去掉封面列后名称宽度够了，
+   anywhere 会把它拆成 Inovanc / e（2026-12-06 EN 实拍）。 */
+.hb-invest-name-text { min-width: 0; overflow-wrap: break-word; }
+/* 胶囊不参与压缩：英文「Pending confirmation」宁可整枚换行，也不压名称 */
+.hb-invest-name .hb-pill { flex: none; }
 .hb-invest-meta {
   display: block;
   margin-top: 3px;
@@ -1284,19 +1156,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ≤360：行改成「封面 + 主文」一行、金额/收益/日期落到下一行；不藏数据 */
+/* ≤360：金额/收益/日期落到第二行；不藏数据。去掉封面列后单列排，
+   英文 pill（Pending confirmation）+ 长项目名不会再压到金额。 */
 @media (max-width: 360px) {
   .hb-invest-top { gap: 10px; }
-  .hb-invest-row { grid-template-columns: 48px minmax(0, 1fr); row-gap: 4px; }
-  .hb-invest-thumb,
-  .hb-invest-tile { width: 48px; height: 48px; }
-  .hb-invest-row > .hb-invest-thumb,
-  .hb-invest-row > .hb-invest-tile { grid-column: 1; grid-row: 1; }
-  .hb-invest-main { grid-column: 2; grid-row: 1; }
-  .hb-invest-nums { grid-column: 2; grid-row: 2; }
-  /* 待处理在 320 把金额/动作落到第二行：英文 pill（Pending confirmation）会压到金额 */
-  .hb-invest-pend-row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
-  .hb-invest-pend-side { grid-column: 1; grid-row: 2; }
+  .hb-invest-row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .hb-invest-nums { grid-column: 1; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hb-history-toggle svg { transition: none; }
