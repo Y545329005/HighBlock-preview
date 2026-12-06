@@ -931,6 +931,17 @@ export function getProjectOrders(userId = myUid()) {
   return projectOrders.filter((o) => o.userId === userId);
 }
 
+/** 缴款日 = 签约日 + 30 天（2026-12-06）。财富页段尾与缴款计划页共用这一条口径，
+    不要把「+30 天」抄到第二个文件——同一事实两处落地必漂移。 */
+const DAY_MS = 86400000;
+export function paymentDate(signedAt) {
+  const d = new Date(`${String(signedAt || '').slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return '';
+  const t2 = new Date(d.getTime() + 30 * DAY_MS);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${t2.getFullYear()}-${pad(t2.getMonth() + 1)}-${pad(t2.getDate())}`;
+}
+
 /** 该项目最近一笔仍有效的订单（已确认 / 已退款 / 已撤销都不算「进行中」）。 */
 export function getActiveProjectOrder(projectId, userId = myUid()) {
   return projectOrders.find((o) => o.userId === userId && o.projectId === projectId

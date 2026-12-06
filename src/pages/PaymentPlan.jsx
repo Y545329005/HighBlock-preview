@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import {
   getProjectOrders, getLiveProjectById, projectTitle,
-  formatExactAmount, getManagerForUser, currentUser,
+  formatExactAmount, getManagerForUser, currentUser, paymentDate,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import '../ui/tokens.css';
@@ -12,15 +12,8 @@ import '../ui/modules.css';
 //
 // 认购签约到确权之间有一个「什么时候扣钱」的空档：订单卡只说待确权，
 // 用户不知道钱哪天走。这一页按签约日 + 30 天排出缴款日，已缴的列在下面。
-// 全部由 projectOrders 派生，不新增事实。
-const DAY = 86400000;
-const pad = (n) => String(n).padStart(2, '0');
-function payDate(signedAt) {
-  const d = new Date(`${String(signedAt).slice(0, 10)}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return '';
-  const t = new Date(d.getTime() + 30 * DAY);
-  return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
-}
+// 全部由 projectOrders 派生，不新增事实。缴款日口径（paymentDate）在 data.js，
+// 财富页段尾也读同一个函数（2026-12-06）。
 const SYM = { USD: '$', CNY: '¥', HKD: 'HK$' };
 
 export default function PaymentPlan({ navigate, goBack }) {
@@ -50,7 +43,7 @@ export default function PaymentPlan({ navigate, goBack }) {
         <b style={{ fontSize: 'var(--hb-text-base)' }}>{nameOf(o)}</b>
         <br />
         <small style={{ color: 'var(--hb-muted)' }}>
-          {o.id} · {o.status === 'pending_confirm' ? `${t('缴款日')} ${payDate(o.signedAt)}` : String(o.confirmedAt || o.refundedAt || o.cancelledAt || '').slice(0, 10)}
+          {o.id} · {o.status === 'pending_confirm' ? `${t('缴款日')} ${paymentDate(o.signedAt)}` : String(o.confirmedAt || o.refundedAt || o.cancelledAt || '').slice(0, 10)}
         </small>
       </span>
       <span style={{ textAlign: 'right' }}>
