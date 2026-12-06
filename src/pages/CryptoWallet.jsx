@@ -35,17 +35,19 @@ function networkLabelOf(row) {
   return uniq.length ? `${row.name} · ${uniq.join(' / ')}` : row.name;
 }
 
-export default function CryptoWallet({ navigate, goBack }) {
+export default function CryptoWallet({ navigate, goBack, preview = false }) {
   const { t, lang } = useLang();
   const [showAll, setShowAll] = useState(false);
   const [, setTick] = useState(0);
   const kycOk = currentUser.kyc_status === KYC_STATUS.APPROVED;
 
-  // T+1 到期释放要写回余额；写完必须触发一次重渲染，否则首屏仍显示旧的 locked
+  // T+1 到期释放要写回余额；写完必须触发一次重渲染，否则首屏仍显示旧的 locked。
+  // preview（2026-12-06 锁态透出）：页面只是垫在磨砂层下的说明物，不得改余额。
   useEffect(() => {
+    if (preview) return;
     sweepCryptoUnlocks();
     setTick((n) => n + 1);
-  }, []);
+  }, [preview]);
 
   if (!cryptoModuleEnabled) {
     return (

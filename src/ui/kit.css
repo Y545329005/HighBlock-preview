@@ -638,6 +638,62 @@
 .hb-lockpage .hb-btn {
   margin-top: var(--hb-s2);
 }
+/* ---- 锁态透出（2026-12-06 · 磨砂预览）----
+   已建好但未开闸的功能，把真页面放在磨砂层下当「功能说明」，锁态文案浮在卡片里。
+   · 下层整页 inert + pointer-events:none：看得见、读屏读不到、点不到；
+   · 遮罩不可点关、无 Esc、无关闭键——它不是付费墙，是「还没开」；
+   · 金额必须不可辨（blur 5px 起步）：页面要能读出结构，不能读成「托管已在运行」。 */
+.hb-lockglass {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+.hb-lockglass-page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  /* scale 1.04：模糊会把视口边缘吃掉，放大一点才不露白边 */
+  filter: blur(7px) saturate(0.5);
+  transform: scale(1.04);
+  transform-origin: center top;
+}
+.hb-lockglass-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--hb-lock-scrim);
+}
+.hb-lockglass-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  overflow-y: auto;
+  padding: var(--hb-s6) var(--hb-s5);
+}
+/* margin:auto 而不是 align-items:center：卡片比视口高时，居中会裁掉顶部 */
+.hb-lockpanel {
+  width: min(100%, 360px);
+  margin: auto;
+  padding: var(--hb-s5);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r2);
+  background: var(--hb-bg);
+  box-shadow: var(--hb-shadow-card);
+}
+.hb-lockpanel-kicker {
+  display: block;
+  margin-bottom: var(--hb-s1);
+  color: var(--hb-muted);
+  font-size: var(--hb-text-xs);
+  letter-spacing: 0.04em;
+}
+/* 卡片里复用锁页排版，但不要它那半屏留白 */
+.hb-lockpage--flat {
+  min-height: 0;
+}
 
 /* ------------------------- 风险测评（2026-12-03） ------------------------- */
 .risk-intro {

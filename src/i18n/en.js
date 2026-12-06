@@ -34,6 +34,7 @@ export const en = {
   '折合币种': 'HKD equivalent currency',
   // Status labels
   '即将上线': 'Coming soon',
+  '功能页面预览': 'Feature preview',
   // Subscription eligibility (2026-08-17 · mandatory KYC + PI check)
   'PI 认证已过期，请重新认证': 'PI certification expired — please re-certify',
   // Project detail

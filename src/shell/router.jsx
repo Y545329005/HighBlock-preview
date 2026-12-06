@@ -155,6 +155,19 @@ const DIGITAL_ASSET_PATHS = new Set([
   'crypto', 'crypto-deposit', 'crypto-withdraw', 'crypto-addresses', 'crypto-records', 'crypto-map',
 ]);
 
+// 锁态透出（2026-12-06）：已建好的功能把真页面垫在磨砂层下，锁态文案浮在卡片里。
+// 只有实体页存在的功能才给预览；数字资产子路径不预览——URL 说充值、画面却是钱包，
+// 比纯文字锁页更容易误读。CryptoWallet 收 preview 是为了跳过 sweepCryptoUnlocks()
+// （唯一会在挂载时写数据的页面，锁态下不该改余额）。
+function lockedPreview(key, path) {
+  if (key === 'crypto') {
+    if (path && path !== 'crypto') return null;
+    return <CryptoWallet preview navigate={() => {}} goBack={() => {}} />;
+  }
+  if (key === 'pledge') return <Pledge goBack={() => {}} />;
+  return null;
+}
+
 // 首屏渲染完成后的空闲预取清单（App.jsx 消费）。顺序 = 用户最可能先点的顺序：
 // 默认落点 #projects → 路演段 → 我的 → 两个详情模板。
 export const PAGE_PREFETCH = [
@@ -169,7 +182,13 @@ export function renderAppPage(path, param, ctx) {
   // 功能锁态（2026-12-03 · 先建后锁）：数字资产服务未开闸前统一落「敬请期待」。
   // 放在 DigitalAssetBoundary 之前——锁住的服务不该再让用户签一份开通确认。
   if (isFeatureLocked('crypto') && DIGITAL_ASSET_PATHS.has(path)) {
-    return <ComingSoon feature="crypto" onBack={() => ctx.goBack('#asset')} />;
+    return (
+      <ComingSoon
+        feature="crypto"
+        preview={lockedPreview('crypto', path)}
+        onBack={() => ctx.goBack('#asset')}
+      />
+    );
   }
   const page = renderAppPageInner(path, param, ctx);
   // 数字资产账户（2026-12-04）：进入前必须先完成开通确认。
@@ -387,7 +406,7 @@ function renderAppPageInner(path, param, ctx) {
     // 质押额度（2026-12-05）：形态属第 8 类证券保证金融资，1/4/9 不含 → 锁态。
     case 'pledge':
       return isFeatureLocked('pledge')
-        ? <ComingSoon feature="pledge" onBack={() => goBack('#asset')} />
+        ? <ComingSoon feature="pledge" preview={lockedPreview('pledge')} onBack={() => goBack('#asset')} />
         : <Pledge goBack={goBack} />;
     case 'subscription-doc':
       return <SubscriptionDoc id={param} goBack={goBack} />;
@@ -399,8 +418,10 @@ function renderAppPageInner(path, param, ctx) {
     case 'help':
       return <HelpCenter goBack={goBack} navigate={navigate} />;
     // 通用「敬请期待」落点（2026-12-03）：未开通功能从入口进来有统一解释
-    case 'coming-soon':
-      return <ComingSoon feature={param || 'invite'} onBack={() => goBack('#profile')} />;
+    case 'coming-soon': {
+      const key = param || 'invite';
+      return <ComingSoon feature={key} preview={lockedPreview(key)} onBack={() => goBack('#profile')} />;
+    }
     // 2026-11-24：个人信息收集清单（法务定稿披露页；COMPLIANCE_PATHS 白名单放行，见 guard.js）
     case 'privacy-list':
       return <PrivacyList goBack={goBack} />;
