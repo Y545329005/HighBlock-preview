@@ -1,0 +1,17 @@
+{
+  "out": "docs/competitive/_smoke",
+  "note": "环境自检流程：不依赖任何竞品包。改完 adx 后跑一次，确认读/点/取证三件事都还通。",
+  "steps": [
+    { "start": "com.android.settings" },
+    { "sleep": 800 },
+    { "shot": "01-settings" },
+    { "tree": "01-settings" },
+    { "tap": "Network & internet" },
+    { "sleep": 600 },
+    { "shot": "02-network" },
+    { "tree": "02-network" },
+    { "back": true },
+    { "sleep": 400 },
+    { "tree": "03-back" }
+  ]
+}
