@@ -397,7 +397,7 @@
 
 :is(.hb-app, .hb-gate) .agreement-section p a,
 :is(.hb-app, .hb-gate) .agreement-section p .agreement-inline-link {
-  color: var(--hb-gold);
+  color: var(--hb-gold-text);
   text-decoration-color: var(--hb-gold-line);
 }
 

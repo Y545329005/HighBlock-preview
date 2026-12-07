@@ -136,13 +136,15 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
       <div className="hb-wallcard-label">
         <span className="hb-wallcard-text">
           <span className="hb-wallcard-name">{name}</span>
-          <span className={`hb-wallcard-meta${relation ? ' is-mine' : ''}`}>
+          <span className="hb-wallcard-meta">
             <span className="hb-wallcard-sector">{t(project.sector)}</span>
-            {/* 卡下只讲「我跟这条的关系」；项目状态已经在封面上，不再重复。 */}
+            {/* 卡下只讲「我跟这条的关系」；项目状态已经在封面上，不再重复。
+                2026-12-07：金色只染关系这一截（is-mine 在 state 上），
+                不要把整行 meta 染金——否则赛道也会跟着变色。 */}
             {relation ? (
               <>
                 {' · '}
-                <span className="hb-wallcard-state">{relation}</span>
+                <span className="hb-wallcard-state is-mine">{relation}</span>
               </>
             ) : null}
           </span>

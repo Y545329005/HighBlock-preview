@@ -326,7 +326,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                       <HoldingRow
                         key={h.id}
                         name={name}
-                        pill={exiting ? <HbPill tone="gold">{t('退出中')}</HbPill> : null}
+                        pill={exiting ? <HbPill tone="warn">{t('退出中')}</HbPill> : null}
                         meta={`${formatShares(h.shares)} ${t('份')}`}
                         value={hidden ? MASK : formatMoney(h.currentValue)}
                         pnl={hidden

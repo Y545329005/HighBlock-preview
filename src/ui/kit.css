@@ -3287,7 +3287,7 @@
 .hb-msg-sender {
   font-size: var(--hb-text-xs);
   font-weight: 700;
-  color: var(--hb-gold);
+  color: var(--hb-gold-text);
 }
 
 .hb-msg-time {
@@ -3809,10 +3809,11 @@
   white-space: nowrap;
 }
 
-/* 我跟这条的关系（2026-12-06）：已持有 / 已认购写进卡片文案行（赛道 · 已持有），
-   金色标注这是「我的动作」，封面左上角仍讲档案时态——同一张卡上两条信息不互相顶位。 */
-.hb-wallcard-meta.is-mine {
-  color: var(--hb-gold);
+/* 我跟这条的关系（2026-12-06）：已持有 / 已认购写进卡片文案行（赛道 · 已持有）。
+   规则（2026-12-07）：金色只染「关系」这一截，不染整行——否则赛道从灰色变金色，
+   看起来像「AI 赛道」有特殊含义。文字走深金，亮金白底 2.37:1 读不清。 */
+.hb-wallcard-state.is-mine {
+  color: var(--hb-gold-text);
   font-weight: 600;
 }
 
@@ -4203,7 +4204,7 @@
 }
 
 .hb-fundchart-note {
-  color: var(--hb-gold);
+  color: var(--hb-gold-text);
 }
 
 .hb-funding-records {
@@ -4344,7 +4345,7 @@
 }
 
 .hb-material-act {
-  color: var(--hb-gold);
+  color: var(--hb-gold-text);
 }
 
 /* ---------------------------- 底部操作条 ---------------------------- */
@@ -4450,7 +4451,7 @@
   font: inherit;
   font-size: var(--hb-text-sm);
   font-weight: 700;
-  color: var(--hb-gold);
+  color: var(--hb-gold-text);
 }
 
 /* ---------------------------- 弹层里的选择与对比表 ---------------------------- */
@@ -5147,7 +5148,7 @@
   stroke: var(--hb-success);
 }
 
-/* 输入位右侧的次要文字动作（如「修改」）：13px 金色，点区 40px 高 */
+/* 输入位右侧的次要文字动作（如「修改」）：13px 深金，点区 40px 高 */
 .hb-textbtn {
   flex: none;
   min-height: 32px;
@@ -5157,7 +5158,7 @@
   font: inherit;
   font-size: var(--hb-text-base);
   font-weight: 600;
-  color: var(--hb-gold);
+  color: var(--hb-gold-text);
 }
 
 /* 多选筹码的换行容器（KYC 收入来源 / 税务居民地）：.hb-filterbar 是横向滚动，这里要换行 */
@@ -5453,7 +5454,7 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: var(--hb-gold);
+  color: var(--hb-gold-text);
   text-transform: uppercase;
 }
 .ig-h1 {
@@ -6000,7 +6001,7 @@
   border: 0;
   border-top: 1px solid var(--hb-line);
   background: none;
-  color: var(--hb-gold);
+  color: var(--hb-gold-text);
   font: inherit;
   font-size: var(--hb-text-base);
   font-weight: 600;

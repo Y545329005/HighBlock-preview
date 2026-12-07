@@ -78,7 +78,7 @@ function statusOf(row, t) {
   if ((info.locked || 0) > 0) {
     return {
       label: info.earliestUnlock ? `${t('锁定期至')} ${String(info.earliestUnlock).slice(0, 7)}` : t('锁定期内'),
-      tone: 'gold',
+      tone: 'muted',
     };
   }
   return { label: t('持有中'), tone: 'plain' };
