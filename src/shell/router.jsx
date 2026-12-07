@@ -420,7 +420,7 @@ function renderAppPageInner(path, param, ctx) {
       return <PaymentPlan navigate={navigate} goBack={goBack} />;
     // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历并入 #calendar/cash
     case 'wealth-overview':
-      return <WealthOverview goBack={goBack} />;
+      return <WealthOverview navigate={navigate} goBack={goBack} />;
     case 'cashflow':
       return <ManageCalendar view="cash" from="asset" goBack={goBack} />;
     // 闲置资金（2026-12-06）：货基自动申购授权控制台

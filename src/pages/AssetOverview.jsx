@@ -6,8 +6,9 @@ import {
   getFundPortfolio, cryptoModuleEnabled,
   getMandateSummaryForUser, cryptoPortfolioOf, hasAgreedDigitalAssets,
   convertToHKD, getProjectFundsInFlight, formatMoney,
-  getMmfSweepQuote, mmfSweep,
+  getMmfSweepQuote, mmfSweep, currentUser,
 } from '../mock/data';
+import { authNudgeState } from '../lib/accountStatus';
 import { fmtCryptoExact } from '../components/CryptoBits';
 import { useLang } from '../i18n';
 import { isFeatureHidden, isFeatureLocked } from '../mock/features';
@@ -46,6 +47,21 @@ export default function AssetOverview({ navigate }) {
   const [tabPref, setTab] = useState(null);
 
   const p = getFundPortfolio();
+
+  // PI 认证引导（2026-12-07）：出入金挂在 KYC 层（PI 挡销售不挡账户），但认购需要 PI。
+  // KYC 已过、PI 未过的用户在标题下方给一行页面级提示，先读提示再进内容；
+  // 分态与财富页空态同一份 authNudgeState 映射：审核中 → 查看进度，未提交/过期 → 去认证。
+  const gate = authNudgeState(currentUser);
+  const piHint = gate
+    && (gate.target === '#kyc-pi' || gate.target === '#pi-submitted')
+    ? {
+        label: gate.target === '#pi-submitted'
+          ? t('专业投资者认证审核中，通过后可将资金用于认购')
+          : t('完成专业投资者认证后，可将资金用于认购'),
+        target: gate.target,
+        pending: gate.target === '#pi-submitted',
+      }
+    : null;
 
   // 委托账户：功能 hidden 时连金额一起收掉，只藏入口会让总额露出来却无处可点。
   const mandateHidden = isFeatureHidden('mandate');
@@ -145,6 +161,20 @@ export default function AssetOverview({ navigate }) {
         <div className="asset-top">
           <h1 className="hb-display">{t('资金')}</h1>
         </div>
+
+        {/* PI 引导行（2026-12-07）：页面级提示放标题正下方，不打断「金额 → 动作」主线 */}
+        {piHint ? (
+          <button
+            type="button"
+            className="hb-asset-pi-hint"
+            aria-label={piHint.label}
+            onClick={() => navigate(piHint.target)}
+          >
+            <Lock size={13} aria-hidden="true" />
+            <span>{piHint.label}</span>
+            <ChevronRight size={14} className="hb-asset-pi-go" aria-hidden="true" />
+          </button>
+        ) : null}
 
         <section className="asset-bal">
           <div className="asset-tools">

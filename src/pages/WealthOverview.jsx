@@ -1,7 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
-import { getPlatformOverview, formatMoney } from '../mock/data';
+import { getPlatformOverview, getProjectPortfolio, getFundPortfolio, currentUser, formatMoney } from '../mock/data';
+import { authNudgeState } from '../lib/accountStatus';
 import { useLang } from '../i18n';
-import { HbEmpty } from '../ui/components';
+import { HbButton, HbEmpty } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
@@ -38,9 +39,16 @@ const BUCKET_COLOR = {
 const DONUT_GAP = 0.6;
 const signed = (v, plus = false) => `${v < 0 ? '−' : (plus && v > 0 ? '+' : '')}${formatMoney(Math.abs(v))}`;
 
-export default function WealthOverview({ goBack }) {
+export default function WealthOverview({ navigate, goBack }) {
   const { t } = useLang();
   const ov = getPlatformOverview();
+  // 认证兜底（2026-12-07）：入口行已在财富页按 !empty 隐藏，但深链仍能直进本页。
+  // 「无持仓」（现金不算持仓）且认证未过的用户，四块分析一律不渲染，落认证空态——
+  // 持仓判断与财富页 empty 同口径（项目 + 基金两个 rows）；PI 过期但有持仓则服务面保留。
+  const hasHoldings = getProjectPortfolio().rows.length > 0
+    || getFundPortfolio().rows.length > 0;
+  const gate = authNudgeState(currentUser);
+  const gateIsPi = gate && (gate.target === '#kyc-pi' || gate.target === '#pi-submitted');
 
   const ladderLabel = {
     available: t('立即可用'),
@@ -94,6 +102,24 @@ export default function WealthOverview({ goBack }) {
             title={t('还没有资产')}
             hint={t('入金或认购后，这里会显示资产总览')}
           />
+        </div>
+      </div>
+    );
+  }
+  // 认证空态（2026-12-07）：有钱（现金）但没持仓、认证未过——总览的四块分析属于财富视图，
+  // 不向未认证用户展开；文案与财富页空态同一份 gate 映射，分态兜底。
+  if (!hasHoldings && gate) {
+    return (
+      <div className="hb-app hb-overview">
+        {header}
+        <div className="hb-page">
+          <HbEmpty
+            title={t(gateIsPi ? '完成专业投资者认证后开启资产总览' : '完成实名认证后开启资产总览')}
+            hint={t('现金余额可在资金页查看')}
+          />
+          <HbButton block variant="action" onClick={() => navigate(gate.target)}>
+            {t(gate.cta)}
+          </HbButton>
         </div>
       </div>
     );

@@ -590,3 +590,25 @@
   }
   :is(.hb-app, .hb-gate) .segmented-control::-webkit-scrollbar { display: none; }
 }
+
+/* 资金页 PI 认证引导行（2026-12-07）：KYC 已过、PI 未过的用户出入金不受限，
+   但认购需要 PI——标题正下方一行页面级提示，先读提示再进内容（不打断「金额 → 动作」主线）。
+   金色三档 token 与「我的」头像同源（soft 底 / line 边 / text 字）；整行可点落认证链路。 */
+.hb-asset-pi-hint {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: var(--hb-s3);
+  padding: 10px 14px;
+  background: var(--hb-gold-soft);
+  border: 1px solid var(--hb-gold-line);
+  border-radius: var(--hb-r-pill);
+  font-size: var(--hb-text-xs);
+  font-weight: 600;
+  color: var(--hb-gold-text);
+  text-align: left;
+}
+.hb-asset-pi-hint svg { flex: none; }
+.hb-asset-pi-hint .hb-asset-pi-go { margin-left: auto; }

@@ -3871,6 +3871,11 @@ export const en = {
   '完成实名认证后开启财富视图': 'Complete identity verification to unlock Wealth',
   '完成专业投资者认证后开启财富视图': 'Complete professional investor verification to unlock Wealth',
   '认证通过后，项目与基金持仓会在这里显示': 'Project and fund holdings appear here once verification is approved',
+  '完成实名认证后开启资产总览': 'Complete identity verification to unlock Portfolio overview',
+  '完成专业投资者认证后开启资产总览': 'Complete professional investor verification to unlock Portfolio overview',
+  '现金余额可在资金页查看': 'Cash balances are available in Funds',
+  '完成专业投资者认证后，可将资金用于认购': 'Complete professional investor verification to use funds for subscription',
+  '专业投资者认证审核中，通过后可将资金用于认购': 'Verification under review; funds can be used for subscription once approved',
   '通过后即可使用资金与认购功能。': 'Once approved, funding and subscription features become available.',
   '已退出认证': 'Exited verification',
 };

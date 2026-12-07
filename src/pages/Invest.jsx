@@ -183,8 +183,11 @@ export default function Invest({ navigate, isLoggedIn = true }) {
 
         <div className="hb-body">
           {/* 总资产入口（2026-12-07）：财富页原第一个数字是持仓市值，缺一个「总财富」的锚点；
-              一行放在 hero 上方，不占卡片位；总额为 0 时不渲染空链接。 */}
-          {overviewEnabled && platformTotal > 0 ? (
+              一行放在 hero 上方，不占卡片位；总额为 0 时不渲染空链接。
+              ！empty：财富视图还没开启（认证未过、无任何持仓渠道）时入口一并隐藏——
+              否则空态写着「认证后开启」、上方却已亮出平台资产，自相矛盾；
+              PI 过期但有持仓的用户不受影响（服务面保留，2026-12-06 口径）。 */}
+          {overviewEnabled && platformTotal > 0 && !empty ? (
             <button
               type="button"
               className="hb-ov-entry"
