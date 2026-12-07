@@ -6,6 +6,7 @@ import {
   getLiveProjectById,
   getProjectPortfolio,
   getProjectOrders,
+  getPlatformTotalHKD,
   getMyExitProgress,
   getFundPortfolio,
   getPiStatusForUser,
@@ -15,6 +16,7 @@ import {
   formatShares,
   projectTitle,
 } from '../mock/data';
+import { isFeatureVisible } from '../mock/features';
 import { HbButton, HbEmpty, HbPill, HbTabs } from '../ui/components';
 import InvestGuest from './InvestGuest';
 import '../ui/tokens.css';
@@ -32,7 +34,7 @@ import '../ui/modules.css';
 //   ③ 结构 / 收益从哪来 → 组合结构（服务宫格），不占首屏
 //
 // 页面顺序：
-//   标题 → 持仓市值 → 待确权条（一笔进回执 / 多笔进认购进度）→ 服务宫格 → 项目/基金页签 → 历史 → 页脚
+//   标题 → 平台资产入口 → 持仓市值 → 待确权条（一笔进回执 / 多笔进认购进度）→ 服务宫格 → 项目/基金页签 → 历史 → 页脚
 //
 // 2026-12-06 三轮（用户标注）：
 //   · Tab 只留「项目 / 基金」文字，用与探索页同款的一级页签（金色下划线、墨色文字）；
@@ -127,6 +129,10 @@ export default function Invest({ navigate, isLoggedIn = true }) {
 
   const pf = getProjectPortfolio();
   const fundPf = getFundPortfolio();
+  // 资产总览入口（2026-12-07）：与总览页同一口径（现金 + 基金 + 项目）；
+  // 入口跟 features.wealth 走，隐藏功能时不留死链。
+  const platformTotal = getPlatformTotalHKD();
+  const overviewEnabled = isFeatureVisible('wealth');
   // 2026-12-06：过期 PI 仍能看基金持仓与赎回；产品页与申购才需要 PI。
   const piOk = getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
   const orders = getProjectOrders();
@@ -171,6 +177,22 @@ export default function Invest({ navigate, isLoggedIn = true }) {
         </div>
 
         <div className="hb-body">
+          {/* 总资产入口（2026-12-07）：财富页原第一个数字是持仓市值，缺一个「总财富」的锚点；
+              一行放在 hero 上方，不占卡片位；总额为 0 时不渲染空链接。 */}
+          {overviewEnabled && platformTotal > 0 ? (
+            <button
+              type="button"
+              className="hb-ov-entry"
+              aria-label={t('平台资产总览')}
+              onClick={() => navigate('#wealth-overview')}
+            >
+              <span className="hb-ov-entry-k">{t('平台资产')}</span>
+              <span className="hb-ov-entry-r">
+                <b>{formatMoney(platformTotal)}</b>
+                <ChevronRight size={15} aria-hidden="true" />
+              </span>
+            </button>
+          ) : null}
           {empty ? (
             <>
               <HbEmpty

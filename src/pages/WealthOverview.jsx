@@ -1,245 +1,205 @@
-import { useState } from 'react';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import {
-  getWealthSummary,
-  addExternalAsset,
-  removeExternalAsset,
-  formatExactAmount,
-} from '../mock/data';
+import { ArrowLeft } from 'lucide-react';
+import { getPlatformOverview, formatMoney } from '../mock/data';
 import { useLang } from '../i18n';
-import { HbButton, HbEmpty, HbPill, HbSheet } from '../ui/components';
+import { HbEmpty } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
+import '../ui/modules.css';
 
-// 全景财富（2026-12-05）
+// 资产总览（2026-12-07）
 //
-// 与资产页的分工：资产页回答「平台内有多少钱」，这一页回答「你一共有多少钱、
-// 多久能调动」。外部资产由用户自行填报，只读聚合、不核验、不进交易可用余额。
-// 分层的恒等式：T+0 + 30 天 + 锁定期 = 总资产（平台内 + 外部自报）。
-const TYPE_KEYS = [
-  { key: 'bank', label: '银行' },
-  { key: 'securities', label: '证券' },
-  { key: 'insurance', label: '保险' },
-  { key: 'property', label: '物业' },
-  { key: 'other', label: '其他' },
-];
-const LIQ_KEYS = [
-  { key: 't0', label: '立即可用' },
-  { key: 't30', label: '30 天内' },
-  { key: 'locked', label: '锁定期' },
-];
+// 财富页回答「已投的（项目 + 基金）」，资金页回答「剩下的钱（现金）」，
+// 这一页回答唯一一个两页都回答不了的问题：合起来多少钱、多久能调动、放在哪、赚了多少。
+// 因此它只放四块分析，不放持仓明细，也不复述现金构成：
+//   ① 平台资产（现金 + 基金 + 项目）
+//   ② 流动性阶梯（四档按「钱此刻是什么状态」拆，合计 = 总额）
+//   ③ 资产分布（按主题归桶，环形图）
+//   ④ 收益来源（项目市值变动 / 基金浮动盈亏 / 已发放分红 / 基金赎回收益）
+//
+// 口径全部来自 data.js 的 getPlatformOverview()；页面不自己归类、不自己算残差。
+// 外部自报资产（二期）不在本页：所以标题是「平台资产」，不是「全景资产」。
+
+const LADDER_COLOR = {
+  available: 'var(--ov-teal)',
+  redeemable: 'var(--ov-sky)',
+  frozen: 'var(--ov-mist)',
+  locked: 'var(--ov-slate)',
+};
+const BUCKET_COLOR = {
+  cash: 'var(--ov-teal)',
+  ai: 'var(--ov-blue)',
+  'us-ipo': 'var(--ov-sky)',
+  aerospace: 'var(--ov-violet)',
+  multi: 'var(--ov-mist)',
+  money: 'var(--ov-grey)',
+  fixed: 'var(--ov-slate)',
+  other: 'var(--ov-pale)',
+};
+const DONUT_GAP = 0.6;
+const signed = (v, plus = false) => `${v < 0 ? '−' : (plus && v > 0 ? '+' : '')}${formatMoney(Math.abs(v))}`;
 
 export default function WealthOverview({ goBack }) {
   const { t } = useLang();
-  const [tick, setTick] = useState(0);
-  const [open, setOpen] = useState(false);
-  const [err, setErr] = useState('');
-  const [form, setForm] = useState({
-    name: '', type: 'bank', currency: 'HKD', value: '', liquidity: 't0', note: '',
-  });
-  const w = getWealthSummary();
-  const pct = (v) => (w.totalHKD > 0 ? Math.max(2, Math.round((v / w.totalHKD) * 100)) : 0);
-  const refresh = () => setTick((n) => n + 1);
+  const ov = getPlatformOverview();
 
-  const submit = () => {
-    const res = addExternalAsset({
-      name: form.name,
-      type: form.type,
-      currency: form.currency,
-      value: form.value,
-      liquidity: form.liquidity,
-      note: form.note,
-    });
-    if (!res.ok) { setErr(t(res.error === '请填写资产名称' ? '请填写资产名称' : '请填写有效金额')); return; }
-    setOpen(false);
-    setErr('');
-    setForm({ name: '', type: 'bank', currency: 'HKD', value: '', liquidity: 't0', note: '' });
-    refresh();
+  const ladderLabel = {
+    available: t('立即可用'),
+    redeemable: t('可赎回'),
+    frozen: t('冻结与在途'),
+    locked: t('锁定期内'),
   };
+  const bucketLabel = {
+    cash: t('现金'),
+    ai: t('AI 与算力'),
+    'us-ipo': t('美股 IPO'),
+    aerospace: t('航空航天'),
+    multi: t('多策略 FOF'),
+    money: t('货币市场基金'),
+    fixed: t('固定收益'),
+    other: t('其他'),
+  };
+  const attrLabel = {
+    project: t('项目市值变动'),
+    'fund-nav': t('基金浮动盈亏'),
+    dividend: t('已发放分红'),
+    'fund-realized': t('基金赎回收益'),
+  };
+  // 未预置的赛道桶（sector:xxx）按赛道原文走词典；12 个赛道都有词条。
+  const labelOf = (b) => bucketLabel[b.key] || t(b.label);
+  const colorOf = (b) => BUCKET_COLOR[b.key] || 'var(--ov-pale)';
+
+  // 环形图：pathLength=100 让 dasharray 直接等于百分比；每片留 0.6 的缝。
+  let acc = 0;
+  const segments = ov.distribution.map((b) => {
+    const start = acc;
+    acc += b.pct;
+    return { ...b, start };
+  });
+
+  const header = (
+    <div className="hb-detailbar">
+      <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#invest')}>
+        <ArrowLeft size={20} />
+      </button>
+      <span className="hb-detailbar-title">{t('资产总览')}</span>
+    </div>
+  );
+
+  if (!(ov.totalHKD > 0)) {
+    return (
+      <div className="hb-app hb-overview">
+        {header}
+        <div className="hb-page">
+          <HbEmpty
+            title={t('还没有资产')}
+            hint={t('入金或认购后，这里会显示资产总览')}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="hb-app">
-      <div className="hb-detailbar">
-        <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#asset')}>
-          <ArrowLeft size={20} />
-        </button>
-        <span className="hb-detailbar-title">{t('全景财富')}</span>
-      </div>
-
+    <div className="hb-app hb-overview">
+      {header}
       <div className="hb-page">
-        <section className="hb-wl-hero">
-          <span className="hb-wl-hero-k">{t('全景资产（折合 HKD）')}</span>
-          <strong className="hb-wl-hero-v">{formatExactAmount(w.totalHKD)}</strong>
-          <div className="hb-wl-hero-split">
-            <span>{t('平台资产')} <em>{formatExactAmount(w.platformHKD)}</em></span>
-            <span>{t('外部自报')} <em>{formatExactAmount(w.externalHKD)}</em></span>
-          </div>
+        <section className="hb-wl-hero hb-ov-hero">
+          <span className="hb-ov-rule" aria-hidden="true" />
+          <span className="hb-wl-hero-k">{t('平台资产（HKD）')}</span>
+          <strong className="hb-wl-hero-v">{formatMoney(ov.totalHKD)}</strong>
         </section>
 
         <h2 className="hb-h2">{t('流动性阶梯')}</h2>
-        <div className="hb-wl-ladder">
-          {LIQ_KEYS.map((x) => (
-            <div key={x.key} className="hb-wl-seg">
-              <div className="hb-wl-seg-track">
-                <span className={`hb-wl-seg-fill hb-wl-seg-fill--${x.key}`} style={{ width: `${pct(w.ladder[x.key])}%` }} />
+        <section className="hb-ov-card">
+          <div className="hb-ov-lbar" aria-hidden="true">
+            {ov.ladder.map((s) => (
+              <i
+                key={s.key}
+                style={{ flexGrow: s.pct, flexBasis: 0, background: LADDER_COLOR[s.key] }}
+              />
+            ))}
+          </div>
+          <div className="hb-ov-llegend">
+            {ov.ladder.map((s) => (
+              <div key={s.key}>
+                <div className="hb-ov-leg-k">
+                  <span className="hb-ov-dot" style={{ background: LADDER_COLOR[s.key] }} />
+                  {ladderLabel[s.key]}
+                </div>
+                <div className="hb-ov-leg-v">{s.pct.toFixed(2)}%</div>
+                <div className="hb-ov-leg-a">{formatMoney(s.value)}</div>
               </div>
-              <div className="hb-wl-seg-row">
-                <span>{t(x.label)}</span>
-                <strong>{formatExactAmount(w.ladder[x.key])}</strong>
+            ))}
+          </div>
+        </section>
+
+        <h2 className="hb-h2">{t('资产分布')}</h2>
+        <section className="hb-ov-card">
+          <div className="hb-ov-donut">
+            <svg
+              viewBox="0 0 140 140"
+              width="140"
+              height="140"
+              role="img"
+              aria-label={t('资产分布')}
+            >
+              <g transform="rotate(-90 70 70)" fill="none" strokeWidth="18">
+                {segments.map((b) => (
+                  <circle
+                    key={b.key}
+                    cx="70"
+                    cy="70"
+                    r="54"
+                    pathLength="100"
+                    stroke={colorOf(b)}
+                    strokeDasharray={`${Math.max(0, b.pct - DONUT_GAP)} 100`}
+                    strokeDashoffset={-(b.start + DONUT_GAP / 2)}
+                  />
+                ))}
+              </g>
+              <text x="70" y="74" textAnchor="middle" fontSize="12" fill="var(--hb-muted)">
+                {t('平台资产')}
+              </text>
+            </svg>
+          </div>
+          <div className="hb-ov-dlegend">
+            {ov.distribution.map((b) => (
+              <div key={b.key}>
+                <div className="hb-ov-dl-nm">
+                  <span className="hb-ov-dot" style={{ background: colorOf(b) }} />
+                  {labelOf(b)}
+                </div>
+                <div className="hb-ov-dl-v">
+                  <b>{b.pct.toFixed(2)}%</b> · {formatMoney(b.value)}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </section>
 
-        <h2 className="hb-h2">{t('平台资产构成')}</h2>
-        <div className="hb-list">
-          <div className="hb-listrow">
-            <span className="hb-listrow-label">{t('可用现金')}</span>
-            <span className="hb-listrow-value">{formatExactAmount(w.cashHKD)}</span>
-          </div>
-          {w.frozenHKD > 0 ? (
-            <div className="hb-listrow">
-              <span className="hb-listrow-label">{t('冻结中')}</span>
-              <span className="hb-listrow-value">{formatExactAmount(w.frozenHKD)}</span>
-            </div>
-          ) : null}
-          <div className="hb-listrow">
-            <span className="hb-listrow-label">{t('基金持仓')}</span>
-            <span className="hb-listrow-value">{formatExactAmount(w.fundHKD)}</span>
-          </div>
-          <div className="hb-listrow">
-            <span className="hb-listrow-label">{t('项目持仓')}</span>
-            <span className="hb-listrow-value">{formatExactAmount(w.projectHKD)}</span>
-          </div>
-        </div>
-
-        <h2 className="hb-h2">{t('外部资产')}</h2>
-        {w.externalList.length === 0 ? (
-          <HbEmpty title={t('还没有外部资产')} hint={t('加入银行、证券、保险或物业，才能看到完整的资产负债表')} />
-        ) : (
-          <div className="hb-list">
-            {w.externalList.map((a) => (
-              <div className="hb-listrow hb-wl-ext" key={a.id}>
-                <span className="hb-listrow-label">
-                  <span className="hb-listrow-title">{a.name}</span>
-                  <span className="hb-listrow-sub">
-                    {t((TYPE_KEYS.find((x) => x.key === a.type) || TYPE_KEYS[4]).label)}
-                    {' · '}
-                    {t((LIQ_KEYS.find((x) => x.key === a.liquidity) || LIQ_KEYS[0]).label)}
-                    {a.note ? ` · ${a.note}` : ''}
+        {ov.attribution.length > 0 ? (
+          <>
+            <h2 className="hb-h2">{t('收益来源')}</h2>
+            <section className={`hb-ov-card hb-ov-income${ov.pnl < 0 ? ' is-down' : ''}`}>
+              <div className="hb-ov-ret-head">
+                <span className="hb-ov-ret-k">{t('累计收益')}</span>
+                <strong className="hb-ov-ret-v">{signed(ov.pnl, true)}</strong>
+              </div>
+              {ov.attribution.map((r) => (
+                <div key={r.key} className="hb-ov-ret-row">
+                  <b>{attrLabel[r.key]}</b>
+                  <span>
+                    {r.pct == null ? '' : `${r.pct.toFixed(2)}% · `}
+                    <b className={r.value < 0 ? 'is-neg' : ''}>{signed(r.value)}</b>
                   </span>
-                </span>
-                <span className="hb-listrow-value">
-                  {a.currency === 'USD' ? '$' : 'HK$'}{formatExactAmount(a.value)}
-                </span>
-                <button
-                  type="button"
-                  className="hb-wl-del"
-                  aria-label={t('删除')}
-                  onClick={() => { removeExternalAsset(a.id); refresh(); }}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+                </div>
+              ))}
+            </section>
+          </>
+        ) : null}
 
-        <div style={{ margin: 'var(--hb-s4) 0 var(--hb-s5)' }}>
-          <HbButton block variant="outline" onClick={() => { setErr(''); setOpen(true); }}>
-            <Plus size={15} /> {t('添加外部资产')}
-          </HbButton>
-        </div>
-
-        <p className="hb-small">
-          {t('外部资产由您自行填报，平台不核验、不托管，也不计入交易可用余额；分层口径为「多久能调动」，仅供参考。')}
-        </p>
+        <p className="hb-ov-foot">{t('不构成投资建议')}</p>
       </div>
-
-      <HbSheet open={open} title={t('添加外部资产')} onClose={() => setOpen(false)}>
-        <label className="hb-field">
-          <span>{t('资产名称')}</span>
-          <input
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder={t('例如：汇丰银行储蓄')}
-          />
-        </label>
-
-        <div className="hb-field">
-          <span>{t('资产类型')}</span>
-          <div className="hb-wl-chips">
-            {TYPE_KEYS.map((x) => (
-              <button
-                key={x.key}
-                type="button"
-                className={`hb-wl-chip${form.type === x.key ? ' is-on' : ''}`}
-                onClick={() => setForm({ ...form, type: x.key })}
-              >
-                {t(x.label)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="hb-field">
-          <span>{t('币种')}</span>
-          <div className="hb-wl-chips">
-            {['HKD', 'USD'].map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`hb-wl-chip${form.currency === c ? ' is-on' : ''}`}
-                onClick={() => setForm({ ...form, currency: c })}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="hb-field">
-          <span>{t('金额')}</span>
-          <div className="hb-wl-amt">
-            <input
-              type="number"
-              inputMode="decimal"
-              value={form.value}
-              onChange={(e) => setForm({ ...form, value: e.target.value })}
-              placeholder="0"
-              aria-label={t('金额')}
-            />
-          </div>
-        </div>
-
-        <div className="hb-field">
-          <span>{t('流动性')}</span>
-          <div className="hb-wl-chips">
-            {LIQ_KEYS.map((x) => (
-              <button
-                key={x.key}
-                type="button"
-                className={`hb-wl-chip${form.liquidity === x.key ? ' is-on' : ''}`}
-                onClick={() => setForm({ ...form, liquidity: x.key })}
-              >
-                {t(x.label)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <label className="hb-field">
-          <span>{t('备注（可选）')}</span>
-          <input
-            value={form.note}
-            onChange={(e) => setForm({ ...form, note: e.target.value })}
-            placeholder={t('例如：2029 年到期')}
-          />
-        </label>
-
-        {err ? <p className="hb-wl-err">{err}</p> : null}
-        <HbButton block onClick={submit}>{t('保存')}</HbButton>
-      </HbSheet>
     </div>
   );
 }

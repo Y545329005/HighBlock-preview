@@ -5833,6 +5833,129 @@ export function getProjectPortfolio(userId = currentUser.id) {
   return { rows, cost, value, dividend, pnl, pnlPct: cost > 0 ? (pnl / cost) * 100 : 0 };
 }
 
+/* ── 资产总览（2026-12-07）──────────────────────────────────────────────────
+   把财富页（项目 + 基金）与资金页（现金）合到一张屏上，只算平台内资产；
+   外部自报（externalAssets）留给二期，不进总额。
+   阶梯按「钱此刻是什么状态」拆，四档残差兜底，合计恒等于平台资产；
+   分布按资产主题归桶（现金单列，基金按产品/类型，项目按赛道）；
+   收益来源拆四项：项目市值变动 + 基金浮动盈亏 + 已发放分红 + 基金赎回收益。 */
+const FUND_BUCKET = { f1: 'ai', 'f1-usd': 'ai', f2: 'us-ipo', f8: 'multi' };
+const OVERVIEW_BUCKET_LABEL = {
+  cash: '现金',
+  ai: 'AI 与算力',
+  'us-ipo': '美股 IPO',
+  aerospace: '航空航天',
+  multi: '多策略 FOF',
+  money: '货币市场基金',
+  fixed: '固定收益',
+  other: '其他',
+};
+
+function overviewFundBucket(fund) {
+  if (!fund) return 'other';
+  if (FUND_BUCKET[fund.id]) return FUND_BUCKET[fund.id];
+  if (fund.type === '货币市场') return 'money';
+  if (fund.type === '固定收益') return 'fixed';
+  if (fund.type === '多策略') return 'multi';
+  return 'other';
+}
+
+function overviewSectorBucket(sector) {
+  if (!sector) return 'other';
+  if (sector === 'AI') return 'ai';
+  if (sector === '航空航天') return 'aerospace';
+  return `sector:${sector}`;
+}
+
+// 百分比保留两位；最后一项吸收舍入残差，保证各段相加 = 100.00。
+function overviewWithPct(rows, base) {
+  if (!(base > 0) || rows.length === 0) return rows.map((r) => ({ ...r, pct: 0 }));
+  const out = rows.map((r) => ({ ...r, pct: Math.round((r.value / base) * 10000) / 100 }));
+  const diff = Math.round((100 - out.reduce((s, r) => s + r.pct, 0)) * 100) / 100;
+  if (diff) out[out.length - 1].pct = Math.round((out[out.length - 1].pct + diff) * 100) / 100;
+  return out;
+}
+
+export function getPlatformTotalHKD(userId = currentUser.id) {
+  return getFundPortfolio(userId).totalHKD + getProjectPortfolio(userId).value;
+}
+
+export function getPlatformOverview(userId = currentUser.id) {
+  const totalHKD = getPlatformTotalHKD(userId);
+  if (!(totalHKD > 0)) {
+    return { totalHKD: 0, ladder: [], distribution: [], pnl: 0, attribution: [] };
+  }
+  const fp = getFundPortfolio(userId);
+  const pp = getProjectPortfolio(userId);
+
+  const inFlight = getProjectFundsInFlight(userId);
+  const inFlightHKD = ['HKD', 'USD', 'CNY']
+    .reduce((s, c) => s + convertToHKD(inFlight[c] || 0, c), 0);
+  const available = Math.max(0, fp.availableHKD - inFlightHKD);
+  const redeemable = fp.rows.reduce(
+    (s, r) => s + convertToHKD((r.redeemInfo?.redeemable || 0) * r.nav, r.currency), 0,
+  );
+  const lockedFund = fp.rows.reduce(
+    (s, r) => s + convertToHKD((r.redeemInfo?.locked || 0) * r.nav, r.currency), 0,
+  );
+  const locked = lockedFund + pp.value;
+  // 残差：冻结、在途认购/提现、待确认份额都落这里；四档相加必须等于总额。
+  const frozen = Math.max(0, totalHKD - available - redeemable - locked);
+  const ladder = overviewWithPct([
+    { key: 'available', value: available },
+    { key: 'redeemable', value: redeemable },
+    { key: 'frozen', value: frozen },
+    { key: 'locked', value: locked },
+  ], totalHKD);
+
+  const buckets = new Map();
+  const addBucket = (key, value) => {
+    if (!(value > 0)) return;
+    buckets.set(key, (buckets.get(key) || 0) + value);
+  };
+  addBucket('cash', fp.cashHKD);
+  fp.rows.forEach((r) => addBucket(
+    overviewFundBucket(funds.find((f) => f.id === r.fundId)),
+    convertToHKD(r.marketValue, r.currency),
+  ));
+  pp.rows.forEach((h) => addBucket(
+    overviewSectorBucket(getLiveProjectById(h.projectId)?.sector),
+    Number(h.currentValue) || 0,
+  ));
+  let distribution = [...buckets.entries()]
+    .map(([key, value]) => ({
+      key,
+      label: key.startsWith('sector:') ? key.slice(7) : (OVERVIEW_BUCKET_LABEL[key] || '其他'),
+      value,
+    }))
+    .sort((a, b) => b.value - a.value);
+  if (distribution.length > 6) {
+    const top = distribution.slice(0, 5);
+    const tail = distribution.slice(5).reduce((s, b) => s + b.value, 0);
+    const other = top.find((b) => b.key === 'other');
+    if (other) other.value += tail;
+    else top.push({ key: 'other', label: OVERVIEW_BUCKET_LABEL.other, value: tail });
+    distribution = top;
+  }
+  distribution = overviewWithPct(distribution, totalHKD);
+
+  const projectGain = pp.value - pp.cost;
+  const dividend = pp.dividend;
+  const fundNav = fp.pnlHKD - fp.realizedHKD;
+  const fundRealized = fp.realizedHKD;
+  const pnl = projectGain + dividend + fundNav + fundRealized;
+  const raw = [
+    { key: 'project', value: projectGain },
+    { key: 'fund-nav', value: fundNav },
+    { key: 'dividend', value: dividend },
+    { key: 'fund-realized', value: fundRealized },
+  ].filter((r) => Math.abs(r.value) >= 0.005);
+  // 负收益时占比失去可读性：只给金额，不给份额。
+  const attribution = pnl > 0 ? overviewWithPct(raw, pnl) : raw.map((r) => ({ ...r, pct: null }));
+
+  return { totalHKD, ladder, distribution, pnl, attribution };
+}
+
 /** 后台登记 / 更新项目持仓（2026-12-04）：一期项目持仓为存量数据（含历史线下认购），
     此前运营没有任何录入入口，客户端只能看种子。同一用户 + 同一项目 = 一条持仓（覆盖更新）。 */
 export function upsertProjectHolding(payload = {}, operator = '') {
