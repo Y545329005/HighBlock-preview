@@ -22,6 +22,7 @@
 import { useEffect, useRef } from 'react';
 import { Bell, MessageCircle, UserRound } from 'lucide-react';
 import EnvSwitch from './EnvSwitch';
+import AuthNudge from './AuthNudge';
 import { HbTabs } from '../ui/components';
 import { useLang } from '../i18n';
 import { setDiscoverSegment } from '../shell/discover';
@@ -133,6 +134,8 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
             </div>
           ) : null}
         </div>
+        {/* 认证进度条（2026-12-07）：标题区末尾，不吸顶、随标题滚走；游客与全过用户不渲染。 */}
+        <AuthNudge navigate={navigate} isLoggedIn={isLoggedIn} />
       </div>
 
       <div className="hb-tabbar" ref={headRef}>

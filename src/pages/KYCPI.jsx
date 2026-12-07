@@ -211,7 +211,7 @@ export default function KYCPI({ navigate, exitFlow }) {
         <HbSheet open={showExitConfirm} title={t('退出专业投资者认证？')} onClose={() => setShowExitConfirm(false)}>
           <p className="hb-sheet-note">{t('退出后已填写的内容不会保留，下次需要重新填写。')}</p>
           <div className="hb-btnrow">
-            <HbButton variant="outline" block onClick={exitFlow}>{t('离开')}</HbButton>
+            <HbButton variant="outline" block onClick={() => exitFlow(t('已退出认证'))}>{t('离开')}</HbButton>
             <HbButton block onClick={() => setShowExitConfirm(false)}>{t('继续填写')}</HbButton>
           </div>
         </HbSheet>

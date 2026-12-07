@@ -1649,6 +1649,63 @@
   font-weight: 600;
   color: var(--hb-text);
 }
+/* 探索页认证进度条（2026-12-07）：标题区末尾的常驻触点，不吸顶、随标题滚走。
+   资格锁色系（--hb-lock 三件套，与 PI 资格门同源）；文字全部 ≤13px，
+   金系文字用深金 --hb-lock（6.0:1），不碰 --hb-gold 本体。 */
+.hb-authnudge {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s1);
+  background: var(--hb-lock-soft);
+  border: 1px solid var(--hb-lock-line);
+  border-radius: var(--hb-r1);
+  padding: var(--hb-s2) var(--hb-s2) var(--hb-s2) var(--hb-s3);
+  margin: var(--hb-s2) 0 var(--hb-s3);
+}
+.hb-authnudge-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hb-authnudge-tx b {
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  color: var(--hb-text);
+}
+.hb-authnudge-tx span {
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-authnudge-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: var(--hb-s1) 0;
+  color: var(--hb-lock);
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.hb-authnudge-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: var(--hb-s1);
+  margin-right: calc(-1 * var(--hb-s1));
+  color: var(--hb-muted);
+  border-radius: var(--hb-r-pill);
+}
 
 .hb-disc-actions {
   display: flex;

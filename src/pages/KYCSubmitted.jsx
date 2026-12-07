@@ -97,6 +97,7 @@ export default function KYCSubmitted({ navigate, goBack }) {
           <h2 className="hb-result-title">{t('认证资料已提交')}</h2>
           <p className="hb-result-desc">
             {t('您的实名认证资料已成功提交，我们将在 1-3 个工作日内完成审核。')}
+            {t('通过后即可使用资金与认购功能。')}
           </p>
         </div>
 

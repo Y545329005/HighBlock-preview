@@ -6,6 +6,7 @@ import AgreementModal from "./AgreementModal";
 import GaSetupFlow from "./GaSetupFlow";
 // 顶部品牌行（2026-12-02 抽成独立组件）：登录 / 注册 / 注销页与立即咨询页共用
 import AuthHero from "./AuthHero";
+import { resolveGate } from "../shell/guard";
 import {
   sendResetCode, verifyResetCode, resetPassword,
   testAccounts, createFreshUser, setMockCurrentUser, restoreKycStatus, getUserPasswordOverride, currentUser as currentUserData,
@@ -87,7 +88,12 @@ export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }
     const target = m
       ? decodeURIComponent(m[1]).replace(/^#/, '')
       : (here && !AUTH_PAGES.includes(here) ? here : 'projects');
-    navigate(target);
+    // 认证直达（2026-12-07）：目标页会被资格门拦下时，直接落最终页（kyc-submitted /
+    // kyc-start / pi-services），消除「回原页一帧 → 再被 replace 弹走」的两跳观感。
+    // 判定复用 resolveGate 单一事实源，不在登录页重写第二套拦截规则。
+    const gatePath = target.split('?')[0].split('/')[0];
+    const gate = resolveGate({ path: gatePath, isLoggedIn: true, user: currentUserData });
+    navigate(gate && gate.type === 'redirect' ? gate.to : target);
   };
 
   const validateForm = () => {

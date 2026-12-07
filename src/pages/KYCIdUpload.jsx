@@ -362,7 +362,7 @@ export default function KYCIdUpload({ navigate, exitFlow }) {
         <HbSheet open={showExitConfirm} title={t('退出实名认证？')} onClose={() => setShowExitConfirm(false)}>
           <p className="hb-sheet-note">{t('退出后需从第 1 步重新开始；已提交过的步骤会保留，本步尚未提交的内容不会保留。')}</p>
           <div className="hb-btnrow">
-            <HbButton variant="outline" block onClick={exitFlow}>{t('离开')}</HbButton>
+            <HbButton variant="outline" block onClick={() => exitFlow(t('已退出认证'))}>{t('离开')}</HbButton>
             <HbButton block onClick={() => setShowExitConfirm(false)}>{t('继续填写')}</HbButton>
           </div>
         </HbSheet>

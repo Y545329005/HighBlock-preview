@@ -17,6 +17,7 @@ import {
   projectTitle,
 } from '../mock/data';
 import { isFeatureVisible } from '../mock/features';
+import { authNudgeState } from '../lib/accountStatus';
 import { HbButton, HbEmpty, HbPill, HbTabs } from '../ui/components';
 import InvestGuest from './InvestGuest';
 import '../ui/tokens.css';
@@ -156,6 +157,10 @@ export default function Invest({ navigate, isLoggedIn = true }) {
   const plainFundRows = fundPf.rows.filter((r) => !monthlyFundIds.has(r.fundId));
 
   const empty = pf.rows.length === 0 && fundPf.rows.length === 0 && pending.length === 0 && closed.length === 0;
+  // 资格空态（2026-12-07）：没有持仓的真实原因若是「认证没过」，空态要说真话并给出路。
+  // 复用探索页进度条同一份「第一道未过的闸门」映射（authNudgeState）；全过（null）才显示普通空态。
+  const gate = authNudgeState(currentUser);
+  const gateIsPi = gate && (gate.target === '#kyc-pi' || gate.target === '#pi-submitted');
   const hasHoldings = pf.rows.length > 0 || fundPf.rows.length > 0;
   // 待确权订单也占「项目」这一类：它虽然还不是持仓，但要出现在项目列表里，
   // 否则只有待确权、没有已确权项目时，项目页签会整段消失。
@@ -194,15 +199,27 @@ export default function Invest({ navigate, isLoggedIn = true }) {
             </button>
           ) : null}
           {empty ? (
-            <>
-              <HbEmpty
-                title={t('还没有持仓')}
-                hint={t('项目与基金认购完成后，份额会显示在这里')}
-              />
-              <HbButton block variant="action" onClick={() => navigate('#projects')}>
-                {t('浏览项目档案')}
-              </HbButton>
-            </>
+            gate ? (
+              <>
+                <HbEmpty
+                  title={t(gateIsPi ? '完成专业投资者认证后开启财富视图' : '完成实名认证后开启财富视图')}
+                  hint={t('认证通过后，项目与基金持仓会在这里显示')}
+                />
+                <HbButton block variant="action" onClick={() => navigate(gate.target)}>
+                  {t(gate.cta)}
+                </HbButton>
+              </>
+            ) : (
+              <>
+                <HbEmpty
+                  title={t('还没有持仓')}
+                  hint={t('项目与基金认购完成后，份额会显示在这里')}
+                />
+                <HbButton block variant="action" onClick={() => navigate('#projects')}>
+                  {t('浏览项目档案')}
+                </HbButton>
+              </>
+            )
           ) : (
             <>
               {/* 持仓市值卡（2026-12-06 减负）：只回答「值多少、赚多少」。

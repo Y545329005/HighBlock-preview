@@ -212,13 +212,17 @@ export function renderAppPage(path, param, ctx) {
 
 function renderAppPageInner(path, param, ctx) {
   const { navigate, replaceNavigate, goBack, setToast, isLoggedIn, setIsLoggedIn, embed, param2, param3 } = ctx;
-  // 认证流程的统一出口（2026-12-06）：认证页的「关闭 / 离开」是一次有目的地的动作，
-  // 不是导航回退——此前用 goBack('#profile')，栈顶就是上一步，表现为
-  // 「3/3 点离开落回 2/3，且上传件与 eKYC 已被清空」的半状态页。
-  // 落点选「个人信息」：它在 COMPLIANCE_PATHS 里，任何 KYC 状态都进得去，
-  // 并且一页就回答「我是谁 / 哪道闸门没过 / 下一步做什么」。
+  // 认证流程的统一出口（2026-12-06 定版，2026-12-07 改落点）：
+  // 「关闭 / 离开」是一次有目的地的动作，不是导航回退——此前用 goBack('#profile')，栈顶就是
+  // 上一步，表现为「3/3 点离开落回 2/3，且上传件与 eKYC 已被清空」的半状态页。
   // 用 replace 而不是 push：退出后系统返回不该再回到那张流程页。
-  const exitVerification = () => replaceNavigate('#personal-info');
+  // 落点由「个人信息」改为「探索」（2026-12-07 拍板 B 方案）：探索页头的认证进度条
+  // （AuthNudge）按第一道未过的闸门承接进度，「回到哪里 / 下一步做什么」一屏说清；
+  // 个人信息页仍可从「我的」进入看三道闸门全貌。toast 文案由页面传入（router 不持有 t）。
+  const exitVerification = (toastMsg) => {
+    replaceNavigate('#projects');
+    if (toastMsg) setToast(toastMsg);
+  };
   switch (path) {
     case 'search':
       return <SearchPage navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;

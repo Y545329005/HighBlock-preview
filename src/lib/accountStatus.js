@@ -46,3 +46,31 @@ export function piMetaOf(user) {
 export function piExpiryOf(user, state) {
   return state === 'verified' ? user.pi?.expiresAt : undefined;
 }
+
+// 认证进度条（2026-12-07）：探索页常驻触点与财富页资格空态共用同一份「第一道未过的闸门」映射。
+// 探索页登录后零引导的收口：不管从哪里登录、认证中途退出到哪，回到探索都有进度触点。
+// 全过返回 null（不渲染）。文案 key 是简体原文，渲染走 t()；target 与上方 META 同源口径。
+export function authNudgeState(user) {
+  const kyc = user?.kyc_status;
+  const pi = getPiStatusForUser(user?.id);
+  if (kyc === KYC_STATUS.APPROVED) {
+    if (pi === PI_STATUS.APPROVED) return null;
+    if (pi === PI_STATUS.PENDING_REVIEW) {
+      return { main: '专业投资者认证审核中', sub: '审核通过后即会通知您', cta: '查看进度', target: '#pi-submitted' };
+    }
+    return { main: '完成专业投资者认证', sub: '认证后可查看基金产品与认购', cta: '去认证', target: '#kyc-pi' };
+  }
+  if (kyc === KYC_STATUS.PENDING_REVIEW) {
+    return { main: '实名认证审核中', sub: '通过后即可认购与配置基金', cta: '查看进度', target: '#kyc-submitted' };
+  }
+  if (kyc === KYC_STATUS.REQUIRES_ACTION) {
+    return { main: '实名认证材料需补充', sub: '补齐材料后即可继续', cta: '查看详情', target: '#kyc-submitted' };
+  }
+  if (kyc === KYC_STATUS.REJECTED) {
+    return { main: '实名认证未通过', sub: '修正资料后可重新提交', cta: '重新提交', target: '#kyc-start' };
+  }
+  if (kyc === KYC_STATUS.EXPIRED) {
+    return { main: '实名认证已过期', sub: '请联系客户经理重新安排', cta: '联系客服', target: '#support' };
+  }
+  return { main: '完成实名认证后即可认购', sub: '认证期间仍可浏览全部研究', cta: '去认证', target: '#kyc-start' };
+}
