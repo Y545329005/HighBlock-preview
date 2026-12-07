@@ -61,6 +61,18 @@ import { hiddenRedirectForAppPath, hiddenFeatureForAdminMenu } from './mock/feat
 // 管理员登录落地（2026-08-20：独立欢迎首页；无 param 的 #admin 与旧链接 #admin/dashboard 均落 #admin/home）
 const ADMIN_HOME = 'home';
 
+// 平板截图面（2026-12-07）：`?surface=tablet` 显式开启 iPad 版式，只给上架截图用。
+// 桌面默认一律手机宽度（styles.css 的 html[data-surface='tablet'] 段），
+// 不再用 `@media (min-width: 768px)` 推断——否则 1024 / 1440 的桌面窗口会被拉宽，
+// 而底部导航、弹层、操作条仍是 430。属性写在 <html> 上，CSS 与截图脚本都读这一处。
+function applySurfaceMode() {
+  try {
+    const url = `${window.location.search}${window.location.hash}`;
+    if (/[?&]surface=tablet/.test(url)) document.documentElement.dataset.surface = 'tablet';
+  } catch (e) { /* SSR / 隐私模式 */ }
+}
+applySurfaceMode();
+
 // 调试用：URL 参数 ?visitor=1 或 hash 含 visitor 强制游客态
 // localStorage 'mock-logged-in' 持久化 mock 状态
 function getInitialLoggedIn() {

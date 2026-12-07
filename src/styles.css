@@ -39,6 +39,12 @@
   --primary:       #3660FF;  /* Primary 按钮/focus/链接（白字对比度 4.9:1，AA 过线） */
   --brand-deep:    #122D5E;  /* 新基座品牌深蓝（与 ui/tokens.css 的 --hb-text 同源；2026-12-02 auth 页启用） */
   --brand-deep-press: #0C1F42; /* 深蓝按压态 */
+
+  /* App 列宽（2026-12-07）：原型是手机应用，桌面不论窗口多宽都按这一列居中显示。
+     宽度只由「面」决定，页面里不要再各写 max-width——单据/后台各有各的面。
+     平板版式只在 ?surface=tablet（html[data-surface='tablet']）时启用，给上架截图用。 */
+  --app-w:         430px;
+  --app-outer:     #E7EBF1;  /* 桌面预览时 App 列外的底衬（与 ui/tokens.css 的 --hb-outer 同值） */
   --primary-hover: #2441A8;  /* kit 品牌渐变深端 */
   --accent:        #7F56D9;  /* 品牌紫（金退场决策 2026-09-14：已申购/已报名标记改紫） */
   --accent-light:  #F4EBFF;  /* Untitled UI purple-50 浅紫底 */
@@ -203,13 +209,22 @@ input, select, textarea {
 }
 
 .app-container {
-  max-width: 430px;
+  max-width: var(--app-w);
   margin: 0 auto;
   min-height: 100dvh;
   background: var(--bg);
   display: flex;
   flex-direction: column;
   position: relative;
+}
+
+/* 桌面预览（2026-12-07）：App 固定手机宽度，把它摆在浅灰底上居中。
+   只换底衬，不加圆角/刘海/状态栏——这不是手机壳，只是让「哪一列是 App」看得出来。
+   平板截图面（html[data-surface='tablet']）的列是满宽的，这条自然看不见。 */
+@media (min-width: 768px) {
+  body:has(.app-container) {
+    background: var(--app-outer);
+  }
 }
 
 .app-content {
@@ -1581,7 +1596,7 @@ input, select, textarea {
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 430px;
+  max-width: var(--app-w);
   padding: var(--space-3) 16px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
   background: var(--bg-card);
@@ -2170,7 +2185,7 @@ input, select, textarea {
   bottom: 0;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 430px;
+  max-width: var(--app-w);
   background: var(--bg-card);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
@@ -2986,7 +3001,7 @@ input, select, textarea {
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 430px;
+  max-width: var(--app-w);
   display: flex;
   background: rgba(255,255,255,0.97);
   backdrop-filter: blur(20px);
@@ -3055,7 +3070,7 @@ input, select, textarea {
    首屏交给表单，品牌只留一行字标，持牌披露下沉到 .auth-footer-entity。 */
 .auth-hero {
   width: 100%;
-  max-width: 430px;
+  max-width: var(--app-w);
   padding: 0 var(--space-4);
   box-sizing: border-box;
 }
@@ -3138,7 +3153,7 @@ input, select, textarea {
 /* 表单区（2026-12-02：去白卡浮起与负 margin，表单直接铺在页面底上） */
 .auth-body {
   width: 100%;
-  max-width: 430px;
+  max-width: var(--app-w);
   padding: 0 var(--space-4);
   box-sizing: border-box;
 }
@@ -6068,7 +6083,7 @@ input, select, textarea {
 /* ===== 测试账号按钮（KYC Mock 测试用） ===== */
 .demo-test-accounts {
   width: 100%;
-  max-width: 430px;
+  max-width: var(--app-w);
   margin-top: auto;                        /* 2026-12-02 标注：演示区贴页尾，不在表单卡内 */
   padding: var(--space-4) var(--space-4) var(--space-3);
   border-top: 1px solid var(--border-light);
@@ -6138,7 +6153,7 @@ input, select, textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: var(--max-width);
+  max-width: var(--app-w);
   margin: 0 auto;
 }
 
@@ -6266,7 +6281,7 @@ input, select, textarea {
 .kyc-content {
   flex: 1;
   padding: var(--space-4);
-  max-width: var(--max-width);
+  max-width: var(--app-w);
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
@@ -6522,7 +6537,7 @@ input, select, textarea {
   padding: var(--space-4);
   background: var(--bg);
   border-top: 1px solid var(--border-light);
-  max-width: var(--max-width);
+  max-width: var(--app-w);
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
@@ -8343,7 +8358,7 @@ input, select, textarea {
   bottom: 0;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 430px;
+  max-width: var(--app-w);
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   background: var(--bg-card);
   border-top: 1px solid var(--border-light);
@@ -8887,7 +8902,7 @@ input, select, textarea {
   bottom: 0;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 430px;
+  max-width: var(--app-w);
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   background: var(--bg-card);
   border-top: 1px solid var(--border-light);
@@ -10859,7 +10874,7 @@ button.form-input.picker-trigger {
 .crypto-dev-fab {
   position: fixed;
   /* 与 430px 应用列对齐：桌面预览时不要飘到页面最右边 */
-  right: max(var(--space-4), calc((100vw - 430px) / 2 + var(--space-4)));
+  right: max(var(--space-4), calc((100vw - var(--app-w)) / 2 + var(--space-4)));
   bottom: var(--space-6);
   z-index: 30;
   display: inline-flex;
@@ -10956,62 +10971,66 @@ button.form-input.picker-trigger {
 .crypto-status-row code { font-size: var(--text-xs); color: var(--text-tertiary); }
 .crypto-status-custody { color: var(--text-secondary); line-height: 1.4; }
 
-/* ========== iPad 平板断点（2026-11-05 · App Store iPad 截屏配套） ==========
-   仅 ≥768px 生效，iPhone（≤430px）布局不受影响。
-   口径：列表页（路演/项目/基金）双列网格；其余页面限宽居中；吸顶头全宽（伸到视口两侧）。 */
+/* ========== 平板截图面（2026-11-05 建 · 2026-12-07 改为显式开关） ==========
+   桌面任何窗口宽度都保持手机列（430，见 :root 的 --app-w）；
+   平板版式只在 `?surface=tablet`（html[data-surface='tablet']）时启用，
+   给 App Store iPad 截屏用（appstore/scripts/capture-ipad-129.mjs，1024×1366）。
+   不要把它改回纯 `@media (min-width: 768px)`：那会让 1024 / 1440 的桌面窗口
+   依次被拉宽，而底部导航、弹层、操作条仍是 430——页面壳与浮层各走各的。
+   口径：列表页（路演/项目/基金）双列网格；其余页面限宽居中；吸顶头全宽。 */
 @media (min-width: 768px) {
-  .app-container {
+  html[data-surface='tablet'] .app-container {
     max-width: none;
   }
 
   /* 全部页面默认限宽居中（子页/详情/表单的拇指友好宽度） */
-  .page {
+  html[data-surface='tablet'] .page {
     max-width: 720px;
     margin-inline: auto;
     width: 100%;
   }
 
   /* 列表页放宽到双列网格宽度 */
-  .events-page,
-  .project-market-page,
-  .funds-page {
+  html[data-surface='tablet'] .events-page,
+  html[data-surface='tablet'] .project-market-page,
+  html[data-surface='tablet'] .funds-page {
     max-width: 980px;
   }
 
-  .events-page .project-list,
-  .project-market-page .project-list,
-  .funds-page .project-list {
+  html[data-surface='tablet'] .events-page .project-list,
+  html[data-surface='tablet'] .project-market-page .project-list,
+  html[data-surface='tablet'] .funds-page .project-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
   }
 
-  .project-card {
+  html[data-surface='tablet'] .project-card {
     margin-bottom: 0;
   }
 
   /* 列表尾部「即將上線 / 到底了」等分隔元素占满整行，不留空洞格子 */
-  .events-page .project-list > *:not(.project-card),
-  .project-market-page .project-list > *:not(.project-card),
-  .funds-page .project-list > *:not(.project-card) {
+  html[data-surface='tablet'] .events-page .project-list > *:not(.project-card),
+  html[data-surface='tablet'] .project-market-page .project-list > *:not(.project-card),
+  html[data-surface='tablet'] .funds-page .project-list > *:not(.project-card) {
     grid-column: 1 / -1;
     align-self: center;
   }
 
   /* 吸顶头伸到视口两侧（经典 50% - 50vw 全宽技巧），内容宽度按所属页限宽补回 */
-  .market-sticky {
+  html[data-surface='tablet'] .market-sticky {
     margin-inline: calc(50% - 50vw);
     padding-inline: max(var(--space-4), calc(50vw - 490px + var(--space-4)));
   }
 
-  .detail-sticky,
-  .subpage-sticky {
+  html[data-surface='tablet'] .detail-sticky,
+  html[data-surface='tablet'] .subpage-sticky {
     margin-inline: calc(50% - 50vw);
     padding-inline: max(var(--space-4), calc(50vw - 360px + var(--space-4)));
   }
 
   /* 底部 Tab 满宽均布（iPad 全宽形态） */
-  .bottom-nav {
+  html[data-surface='tablet'] .bottom-nav {
     max-width: none;
   }
 }
