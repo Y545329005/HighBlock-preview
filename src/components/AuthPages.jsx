@@ -10,7 +10,8 @@ import { resolveGate } from "../shell/guard";
 import {
   sendResetCode, verifyResetCode, resetPassword,
   testAccounts, createFreshUser, setMockCurrentUser, restoreKycStatus, getUserPasswordOverride, currentUser as currentUserData,
-  resolveLoginFactors, isKyc1,
+  isKyc1,
+  sendLoginCode, verifyLoginCode,
   startEmergencyLogin, completeEmergencyUnbind, finishEmergencyRebind, getEmergencyState,
   addPasskey,
   sendRegisterCode, verifyRegisterCode, registerAccount, findRegisteredAccount, isAccountRegistered,
@@ -46,6 +47,9 @@ function matchTestAccount(input) {
 export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }) {
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
+  // 登录验证码（2026-12-08）：与注册页同形态——6 位数字 + 获取验证码 + 60s 重发倒计时
+  const [verifyCode, setVerifyCode] = useState("");
+  const [codeCountdown, setCodeCountdown] = useState(0);
   const [remember, setRemember] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
@@ -72,6 +76,32 @@ export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }
       else if (saved) localStorage.removeItem('zhifu-remember-email');
     } catch (e) { /* SSR / 隐私模式 */ }
   }, []);
+
+  // 验证码 60s 重发倒计时（与注册页同口径）
+  useEffect(() => {
+    if (codeCountdown <= 0) return;
+    const timer = setTimeout(() => setCodeCountdown(codeCountdown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [codeCountdown]);
+  // 获取登录验证码：只校验邮箱格式，不判重、不校验账号存在性（防枚举）
+  const handleSendCode = () => {
+    setErrors({});
+    if (!account) {
+      setErrors({ account: t("请输入邮箱") });
+      return;
+    }
+    if (!isValidAccount(account)) {
+      setErrors({ account: t("请输入有效的邮箱地址") });
+      return;
+    }
+    const r = sendLoginCode(account);
+    if (r.success) {
+      setCodeCountdown(60);
+      setToast(t("验证码已发送"));
+    } else {
+      setErrors({ verifyCode: t(r.message) });
+    }
+  };
 
   const finishLogin = () => {
     setIsLoggedIn(true);
@@ -111,6 +141,12 @@ export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }
       newErrors.password = t("密码至少需要 8 个字符");
     }
 
+    if (!verifyCode) {
+      newErrors.verifyCode = t("请输入验证码");
+    } else if (verifyCode.length !== 6) {
+      newErrors.verifyCode = t("验证码为6位数字");
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -133,29 +169,29 @@ export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }
       // 本轮注册账号（UC 对齐）：注册时密码已记入 mock 注册账号表
       const reg = findRegisteredAccount(account);
       const isRegistered = !!reg && reg.password === password;
-      if (isDemo || isRegistered) {
-        try {
-          if (remember) localStorage.setItem('zhifu-remember-email', testHit ? testHit.account.email : account);
-          else localStorage.removeItem('zhifu-remember-email');
-        } catch (e) {}
-        // 桥梁同步：手动登录必须切到对应演示账号，否则 2FA/KYC 门控仍读 u1
-        if (isDemo) {
-          setMockCurrentUser(testHit.account);
-          if (testHit.account.id !== 'u1') restoreKycStatus(testHit.account.id);
-        }
-        // 2FA 自动选路（UC §9.4 判级对齐）：系统按绑定态选因子，用户不手挑；
-        // 注册邮箱为强制因子兜底——不存在免验证登录（UC 裁决，原「延迟绑定免 2FA」已废除）
-        const factors = resolveLoginFactors();
-        if (factors.length === 0) {
-          // 异常态兜底：无任何可达验证通道（不应出现），阻断并联系客服，不建立会话
-          setErrors({ form: t("账户未绑定可验证通道，请联系客服") });
-        } else {
-          setPendingFactors(factors);
-          setStage('twofactor');
-        }
-      } else {
+      if (!isDemo && !isRegistered) {
         setErrors({ form: t("邮箱或密码错误，请重试") });
+        setIsLoading(false);
+        return;
       }
+      // 登录验证码（2026-12-08）：密码通过后再验码，密码错不消费验证码
+      const vr = verifyLoginCode(account, verifyCode);
+      if (!vr.success) {
+        setErrors({ verifyCode: t(vr.message) });
+        setIsLoading(false);
+        return;
+      }
+      try {
+        if (remember) localStorage.setItem('zhifu-remember-email', testHit ? testHit.account.email : account);
+        else localStorage.removeItem('zhifu-remember-email');
+      } catch (e) {}
+      // 桥梁同步：手动登录必须切到对应演示账号，否则 KYC 门控仍读 u1
+      if (isDemo) {
+        setMockCurrentUser(testHit.account);
+        if (testHit.account.id !== 'u1') restoreKycStatus(testHit.account.id);
+      }
+      // 2026-12-08：登录环节不再走 GA/Passkey 弹窗（未真实接入），验证码通过即登录
+      finishLogin();
       setIsLoading(false);
     }, 1000);
   };
@@ -273,6 +309,31 @@ export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }
                 />
               </div>
               {errors.password && <span className="error-text">{errors.password}</span>}
+            </div>
+
+            {/* 登录验证码（2026-12-08）：与注册页同形态；快捷登录按钮不发码、不校验 */}
+            <div className="form-group">
+              <label className="form-label">{t('验证码')}</label>
+              <div className="code-input-group">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  className={`form-input ${errors.verifyCode ? 'error' : ''}`}
+                  placeholder={t('请输入6位验证码')}
+                  value={verifyCode}
+                  onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                />
+                <button
+                  type="button"
+                  className="code-send-btn"
+                  onClick={handleSendCode}
+                  disabled={codeCountdown > 0}
+                >
+                  {codeCountdown > 0 ? `${codeCountdown}s` : t('获取验证码')}
+                </button>
+              </div>
+              {errors.verifyCode && <span className="error-text">{errors.verifyCode}</span>}
             </div>
 
             <div className="auth-options">

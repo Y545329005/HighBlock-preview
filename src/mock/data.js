@@ -12495,6 +12495,28 @@ export function verifyRegisterCode(account, code) {
   return verifySceneCode(registerCodeStore, account, code);
 }
 
+// ========== 登录验证码（2026-12-08）==========
+// 登录场景独立存储：不复用注册码（注册发码前判重，已注册账号会被拦），
+// 也不复用重置码（一码多用），底层仍走 sendSceneCode/verifySceneCode 同一口径。
+const loginCodeStore = {};
+/**
+ * 发送登录验证码（6位/5min/60s重发/24h上限10条）。
+ * 不判重、不校验账号是否存在——登录才校验密码，避免被用来枚举账号。
+ */
+export function sendLoginCode(account) {
+  const result = sendSceneCode(loginCodeStore, account);
+  if (result.success) console.log(`[Mock] 登录验证码 → ${account}: ${result.code}`);
+  return result;
+}
+/**
+ * 校验登录验证码（5次错锁15分钟）；成功后消费该码，防同码重复登录。
+ */
+export function verifyLoginCode(account, code) {
+  const result = verifySceneCode(loginCodeStore, account, code);
+  if (result.success) delete loginCodeStore[account.trim().toLowerCase()];
+  return result;
+}
+
 // ========== 注册邀请码闸门（2026-11-05）==========
 // 前期准入闸门：仅持有效邀请码可进入注册流程（RegisterPage 首步 invite → form → success）。
 // 后期系统完善后将降级——置 INVITE_GATE_ENABLED=false 即整体跳过闸门，无需删代码。
