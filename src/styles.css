@@ -7133,6 +7133,15 @@ input, select, textarea {
   text-align: right;
 }
 
+/* 换汇币种对（2026-12-08）：行内右侧是 shrink-to-fit 容器，`max-width: 60%` 会按它自身宽度解析
+   （实测 76 × 60% = 46px），把「HKD → USD」截成「HKD …」。币种对是两个都要读的信息，
+   单独取消截断并保持单行；兑换记录不会挂回单按钮，右侧没有第二个元素抢位。 */
+.wallet-transaction-extra.transaction-pair {
+  flex: none;
+  max-width: none;
+  overflow: visible;
+}
+
 .wallet-transaction-footer {
   display: flex;
   align-items: center;

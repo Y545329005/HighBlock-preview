@@ -255,7 +255,11 @@ export default function Transactions({ navigate, goBack, param }) {
                       {meta && <span className={`tag ${meta.cls} transaction-status-tag`}>{t(meta.labelKey)}</span>}
                     </span>
                     <span className="transaction-row-right">
-                      {row.extra && <span className="wallet-transaction-extra">{row.extra}</span>}
+                      {row.extra && (
+                        <span className={`wallet-transaction-extra${row.kind === 'exchange' ? ' transaction-pair' : ''}`}>
+                          {row.extra}
+                        </span>
+                      )}
                       {/* 回单入口只挂已完成流水：申请单还在途，没有凭证可出；
                           委托划入是平台内部记账，不出银行回单 */}
                       {row.status === 'completed' && row.kind !== 'mandate_transfer_in' && row.kind !== 'exchange' && (
