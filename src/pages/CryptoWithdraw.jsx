@@ -16,8 +16,8 @@ import '../ui/bridge.css';
 
 const shortAddr = (a) => (a ? `${a.slice(0, 8)}…${a.slice(-6)}` : '');
 
-// 提现页（2026-11-06 重做）
-// 一张卡从上往下就是一次提现的顺序：可提余额 → 到哪 → 多少 → 手续费 → 提交。
+// 提币页（2026-11-06 重做）
+// 一张卡从上往下就是一次提币的顺序：可提余额 → 到哪 → 多少 → 手续费 → 提交。
 // 地址用选择器而不是把所有地址铺在页面上——地址多的时候，页面不该被地址簿撑满。
 export default function CryptoWithdraw({ navigate, goBack, setToast }) {
   const { t, lang } = useLang();
@@ -71,10 +71,10 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
   const submit = () => {
     setError('');
     if (amt <= 0) { setError(t('请输入有效金额')); return; }
-    if (!selected) { setError(t('请选择提现地址')); return; }
-    if (amt < (chain ? chain.minWithdraw : 0)) { setError(`${t('最小提现额')} ${chain ? chain.minWithdraw : 0} ${assetCode}`); return; }
+    if (!selected) { setError(t('请选择提币地址')); return; }
+    if (amt < (chain ? chain.minWithdraw : 0)) { setError(`${t('最小提币额')} ${chain ? chain.minWithdraw : 0} ${assetCode}`); return; }
     if (amt > bal.available) { setError(t('超出可提余额')); return; }
-    if (firstCapBlocked && amt > 5000) { setError(t('该地址首笔提现上限 5,000，可先完成签名验证或分笔提取')); return; }
+    if (firstCapBlocked && amt > 5000) { setError(t('该地址首笔提币上限 5,000，可先完成签名验证或分笔提取')); return; }
     setConfirmOpen(true);
   };
 
@@ -87,7 +87,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
     setConfirmOpen(false);
     setAmount('');
     setCode('');
-    if (setToast) setToast(t('提现申请已提交，等待审批'));
+    if (setToast) setToast(t('提币申请已提交，等待审批'));
     navigate('#crypto-records');
   };
 
@@ -96,7 +96,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" onClick={() => goBack('#crypto')} aria-label={t('返回')}><ArrowLeft size={20} /></button>
-          <h1>{t('提现')}</h1>
+          <h1>{t('提币')}</h1>
         </div>
       </div>
 
@@ -117,7 +117,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
       {freeze.frozen && (
         <div className="crypto-hint is-warn">
           <AlertTriangle size={14} />
-          <span>{t('安全项变更后 24 小时内无法提现，暂停至')} {String(freeze.until).replace('T', ' ').slice(0, 16)}</span>
+          <span>{t('安全项变更后 24 小时内无法提币，暂停至')} {String(freeze.until).replace('T', ' ').slice(0, 16)}</span>
         </div>
       )}
 
@@ -138,7 +138,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
         {usable.length === 0 ? (
           <div className="crypto-wd-empty">
             <Wallet size={20} />
-            <strong>{t('还没有可用的提现地址')}</strong>
+            <strong>{t('还没有可用的提币地址')}</strong>
             <p>{t('添加后需平台审核与 24 小时冷却')}</p>
             <button className="btn btn-primary btn-sm btn-full" onClick={() => navigate('#crypto-addresses')}>
               {t('去添加地址')}
@@ -148,14 +148,14 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
           <>
             <button type="button" className="crypto-select" onClick={() => setPickerOpen(true)}>
               <span className="crypto-select-main">
-                <span className="crypto-select-k">{t('提现地址')}</span>
+                <span className="crypto-select-k">{t('提币地址')}</span>
                 {selected ? (
                   <>
                     <strong>{selected.label}</strong>
                     <span className="crypto-select-sub">{shortAddr(selected.address)} · {chain ? chain.standard : ''}</span>
                   </>
                 ) : (
-                  <span className="is-empty">{t('请选择提现地址')}</span>
+                  <span className="is-empty">{t('请选择提币地址')}</span>
                 )}
               </span>
               <ChevronRight size={16} className="crypto-select-chev" />
@@ -163,7 +163,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
 
             <div className="crypto-amount">
               <div className="crypto-amount-head">
-                <span>{t('提现金额')}</span>
+                <span>{t('提币金额')}</span>
                 <button type="button" onClick={() => { setAmount(String(bal.available)); setError(''); }}>
                   {t('全部')}
                 </button>
@@ -172,7 +172,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
                 <input
                   className="crypto-amount-input"
                   type="number"
-                  aria-label={t('提现金额')}
+                  aria-label={t('提币金额')}
                   inputMode="decimal"
                   placeholder="0.00"
                   value={amount}
@@ -183,21 +183,21 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
               <p className="crypto-amount-hint">
                 {amt > 0
                   ? `${t('网络费')} ${fee} ${assetCode} · ${t('到账')} ${fmtCrypto(net)} ${assetCode}`
-                  : `${t('最小提现额')} ${chain ? chain.minWithdraw : 0} ${assetCode} · ${t('网络费')} ${fee} ${assetCode}`}
+                  : `${t('最小提币额')} ${chain ? chain.minWithdraw : 0} ${assetCode} · ${t('网络费')} ${fee} ${assetCode}`}
               </p>
             </div>
 
             {firstCapBlocked && (
               <p className="crypto-hint is-info">
                 <ShieldCheck size={14} />
-                <span>{t('该地址未做签名验证，首笔提现上限 5,000 {asset}；完成签名验证可解除。').replace('{asset}', assetCode)}</span>
+                <span>{t('该地址未做签名验证，首笔提币上限 5,000 {asset}；完成签名验证可解除。').replace('{asset}', assetCode)}</span>
               </p>
             )}
 
             {error && <p className="form-error">{error}</p>}
 
             <button className="btn btn-primary btn-full" onClick={submit} disabled={!canSubmit}>
-              {t('提交提现申请')}
+              {t('提交提币申请')}
             </button>
             <p className="crypto-submit-note">{t('提交后冻结余额，托管受理后不可撤回')}</p>
           </>
@@ -209,7 +209,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
           <div className="sheet-mask" onClick={() => setPickerOpen(false)} />
           <div className="sheet sheet-tall crypto-picker-sheet">
             <div className="sheet-header">
-              <h3>{t('提现地址')}</h3>
+              <h3>{t('提币地址')}</h3>
               <button className="btn-icon" onClick={() => setPickerOpen(false)} aria-label={t('关闭')}><X size={18} /></button>
             </div>
 
@@ -256,7 +256,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
           <div className="sheet-mask" onClick={() => setConfirmOpen(false)} />
           <div className="sheet sheet-tall crypto-confirm-sheet">
             <div className="sheet-header">
-              <h3>{t('确认提现')}</h3>
+              <h3>{t('确认提币')}</h3>
               <button className="btn-icon" onClick={() => setConfirmOpen(false)} aria-label={t('关闭')}><X size={18} /></button>
             </div>
 
@@ -269,7 +269,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
               <div className="crypto-meta-row"><span>{t('收款地址')}</span><strong>{selected.label} · {shortAddr(selected.address)}</strong></div>
               <div className="crypto-meta-row"><span>{t('网络')}</span><strong>{cryptoChainOf(selected.chain)?.label} · {cryptoChainOf(selected.chain)?.standard}</strong></div>
               <div className="crypto-meta-row"><span>{t('网络费')}</span><strong>{fee} {assetCode}</strong></div>
-              {/* 保管人（2026-12-04）：提现是不可逆动作，确认时要说清这笔钱由谁保管 */}
+              {/* 保管人（2026-12-04）：提币是不可逆动作，确认时要说清这笔钱由谁保管 */}
               <div className="crypto-meta-row"><span>{t('保管人')}</span><strong>{providerName(lang)}</strong></div>
             </div>
 

@@ -21,7 +21,7 @@ const shortTime = (stamp) => {
 };
 
 // 记录页（2026-11-06 重做）
-// 出入金同一条时间线：左列方向、右列金额与状态，扫一眼就能对齐。
+// 充币与提币同一条时间线：左列方向、右列金额与状态，扫一眼就能对齐。
 // 详情用底部弹层，不为一个只读单据再加一条路由。
 export default function CryptoRecords({ navigate, goBack }) {
   const { t, lang } = useLang();
@@ -63,14 +63,14 @@ export default function CryptoRecords({ navigate, goBack }) {
 
       <div className="segmented-control crypto-record-tabs">
         <button type="button" className={tab === 'all' ? 'active' : ''} onClick={() => setTab('all')}>{t('全部')}</button>
-        <button type="button" className={tab === 'deposit' ? 'active' : ''} onClick={() => setTab('deposit')}>{t('充值')}</button>
-        <button type="button" className={tab === 'withdraw' ? 'active' : ''} onClick={() => setTab('withdraw')}>{t('提现')}</button>
+        <button type="button" className={tab === 'deposit' ? 'active' : ''} onClick={() => setTab('deposit')}>{t('充币')}</button>
+        <button type="button" className={tab === 'withdraw' ? 'active' : ''} onClick={() => setTab('withdraw')}>{t('提币')}</button>
       </div>
 
       {rows.length === 0 ? (
         <div className="card crypto-empty-card">
           <p>{t('暂无记录')}</p>
-          <button className="btn btn-outline btn-sm" onClick={() => navigate('#crypto-deposit')}>{t('去充值')}</button>
+          <button className="btn btn-outline btn-sm" onClick={() => navigate('#crypto-deposit')}>{t('去充币')}</button>
         </div>
       ) : (
         <div className="crypto-record-list">
@@ -87,7 +87,7 @@ export default function CryptoRecords({ navigate, goBack }) {
                 </span>
                 <span className="crypto-record-main">
                   <span className="crypto-record-title">
-                    {row.kind === 'deposit' ? t('充值') : t('提现')} {r.asset}
+                    {row.kind === 'deposit' ? t('充币') : t('提币')} {r.asset}
                   </span>
                   <span className="crypto-record-meta">
                     {shortTime(row.time)} · {chain ? chain.standard : r.chain}
@@ -111,7 +111,7 @@ export default function CryptoRecords({ navigate, goBack }) {
           <div className="sheet-mask" onClick={() => setDetail(null)} />
           <div className="sheet sheet-tall crypto-detail-sheet">
             <div className="sheet-header">
-              <h3>{detail.kind === 'deposit' ? t('充值详情') : t('提现详情')}</h3>
+              <h3>{detail.kind === 'deposit' ? t('充币详情') : t('提币详情')}</h3>
               <button className="btn-icon" onClick={() => setDetail(null)} aria-label={t('关闭')}><X size={18} /></button>
             </div>
 
@@ -151,7 +151,7 @@ function DetailBody({ row, t, copiedKey, copy }) {
     <>
       <div className="crypto-detail-head">
         <div>
-          <span className="crypto-detail-k">{row.kind === 'deposit' ? t('充值金额') : t('提现金额')}</span>
+          <span className="crypto-detail-k">{row.kind === 'deposit' ? t('充币金额') : t('提币金额')}</span>
           <strong>{fmtCrypto(r.amount)} <em>{r.asset}</em></strong>
         </div>
         <CryptoChip meta={meta} />
@@ -207,7 +207,7 @@ function DetailBody({ row, t, copiedKey, copy }) {
       )}
 
       {r.reason && <p className="crypto-hint is-warn"><AlertTriangle size={14} /><span>{r.reason}</span></p>}
-      {r.status === 'unknown' && <p className="crypto-hint is-warn"><AlertTriangle size={14} /><span>{t('该笔出金结果待核实，请联系客服')}</span></p>}
+      {r.status === 'unknown' && <p className="crypto-hint is-warn"><AlertTriangle size={14} /><span>{t('该笔提币结果待核实，请联系客服')}</span></p>}
     </>
   );
 }

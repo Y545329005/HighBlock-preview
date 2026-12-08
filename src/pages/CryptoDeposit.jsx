@@ -14,9 +14,9 @@ import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/bridge.css';
 
-// 充值页（2026-11-06 重做）
+// 充币页（2026-11-06 重做）
 // 一屏内必须看全：收款地址、二维码、网络、到账条件。地址是路由键，没有「提交」。
-// 状态区只放最近一笔，空着就不出现——没有正在发生的入金时，进度条只是噪音。
+// 状态区只放最近一笔，空着就不出现——没有正在发生的充币时，进度条只是噪音。
 export default function CryptoDeposit({ navigate, goBack, param }) {
   const { t, lang } = useLang();
   const initialChain = cryptoChains[param] ? param : 'tron';
@@ -58,9 +58,9 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" onClick={() => goBack('#crypto')} aria-label={t('返回')}><ArrowLeft size={20} /></button>
-          <h1>{t('充值')}</h1>
+          <h1>{t('充币')}</h1>
           <div className="page-header-actions">
-            <button className="btn-icon" aria-label={t('充值记录')} onClick={() => navigate('#crypto-records')}>
+            <button className="btn-icon" aria-label={t('充币记录')} onClick={() => navigate('#crypto-records')}>
               <Clock3 size={19} />
             </button>
           </div>
@@ -145,7 +145,7 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
 
             <div className="crypto-meta-list">
               <div className="crypto-meta-row">
-                <span>{t('最小充值额')}</span>
+                <span>{t('最小充币额')}</span>
                 <strong>{chain ? `${chain.minDeposit} ${assetCode}` : '—'}</strong>
               </div>
               <div className="crypto-meta-row">
@@ -187,12 +187,12 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
                 <p className="crypto-status-note">
                   {deposit.availableAt && left && !left.expired
                     ? `${t('已入账，T+1 解锁，约 {time}后可提').replace('{time}', fmtTimeLeft(left, t))}`
-                    : t('已入账，可提现')}
+                    : t('已入账，可提币')}
                 </p>
               )}
 
               {['reversed', 'unmatched', 'wrong_asset', 'under_min'].includes(deposit.status) && (
-                <p className="crypto-status-note">{deposit.reason || t('该笔入金需要人工处理，请联系客服')}</p>
+                <p className="crypto-status-note">{deposit.reason || t('该笔充币需要人工处理，请联系客服')}</p>
               )}
 
               <button type="button" className="crypto-text-link" onClick={() => navigate('#crypto-records')}>

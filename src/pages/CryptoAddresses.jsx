@@ -14,7 +14,7 @@ import '../ui/kit.css';
 import '../ui/bridge.css';
 
 // 地址簿（2026-11-06 重做）
-// 一条地址就是一条出金通道：状态、链、可用资产、还剩几道闸，全在卡的同一屏里说完。
+// 一条地址就是一条提币通道：状态、链、可用资产、还剩几道闸，全在卡的同一屏里说完。
 // 不解释四道闸的定义，只显示这条地址现在卡在哪一道。
 export default function CryptoAddresses({ navigate, goBack, setToast }) {
   const { t } = useLang();
@@ -74,7 +74,7 @@ export default function CryptoAddresses({ navigate, goBack, setToast }) {
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" onClick={() => goBack('#crypto')} aria-label={t('返回')}><ArrowLeft size={20} /></button>
-          <h1>{t('提现地址簿')}</h1>
+          <h1>{t('提币地址簿')}</h1>
           <div className="page-header-actions">
             <button className="btn-icon" aria-label={t('添加地址')} onClick={openAdd}><Plus size={22} /></button>
           </div>
@@ -84,8 +84,8 @@ export default function CryptoAddresses({ navigate, goBack, setToast }) {
       {rows.length === 0 && (
         <div className="card crypto-empty-card">
           <ShieldCheck size={22} />
-          <strong>{t('还没有提现地址')}</strong>
-          <p>{t('提现前请先添加本人地址并等待审核与冷却。')}</p>
+          <strong>{t('还没有提币地址')}</strong>
+          <p>{t('提币前请先添加本人地址并等待审核与冷却。')}</p>
           <button className="btn btn-primary btn-sm btn-full" onClick={openAdd}>{t('添加地址')}</button>
         </div>
       )}
@@ -143,7 +143,7 @@ export default function CryptoAddresses({ navigate, goBack, setToast }) {
           <div className="sheet-mask" onClick={() => setAddOpen(false)} />
           <div className="sheet sheet-tall crypto-add-sheet">
             <div className="sheet-header">
-              <h3>{t('添加提现地址')}</h3>
+              <h3>{t('添加提币地址')}</h3>
               <button className="btn-icon" onClick={() => setAddOpen(false)} aria-label={t('关闭')}><X size={18} /></button>
             </div>
 

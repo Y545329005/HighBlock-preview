@@ -18,7 +18,7 @@ import '../ui/kit.css';
 // 两处口径是这次重排的核心：
 //   1. 汇率是「行」的属性，不是「页」的属性——折合数是数量 × 该币汇率算出来的，
 //      把几枚币的汇率串成一句，币种一多就无法读，也无法一眼验算；
-//   2. 动作分三档：充值（实心）/ 提现（描边）/ 地址簿·记录（浅底块）。
+//   2. 动作分三档：充币（实心）/ 提币（描边）/ 地址簿·记录（浅底块）。
 //      地址簿是提现的前置条件，记录是核对入口，都不该跟资金动作等重。
 //
 // 页尾不写服务边界（不计入基金资产、不能申购、托管主体、估值仅供参考）：
@@ -98,7 +98,7 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
 
         {!kycOk && (
           <div className="hb-cw-gate">
-            <span>{t('完成身份认证后可充值与提现')}</span>
+            <span>{t('完成身份认证后可充币与提币')}</span>
             <button className="hb-textact" onClick={() => navigate('#kyc-start')}>
               {t('去认证')}<span aria-hidden="true">›</span>
             </button>
@@ -106,8 +106,8 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
         )}
 
         <div className="hb-btnrow hb-cw-acts">
-          <HbButton onClick={() => navigate('#crypto-deposit')} disabled={!kycOk}>{t('充值')}</HbButton>
-          <HbButton variant="outline" onClick={() => navigate('#crypto-withdraw')} disabled={!kycOk}>{t('提现')}</HbButton>
+          <HbButton onClick={() => navigate('#crypto-deposit')} disabled={!kycOk}>{t('充币')}</HbButton>
+          <HbButton variant="outline" onClick={() => navigate('#crypto-withdraw')} disabled={!kycOk}>{t('提币')}</HbButton>
         </div>
         <div className="hb-btnrow hb-cw-chips">
           <button className="hb-cw-chip" onClick={() => navigate('#crypto-addresses')} disabled={!kycOk}>
@@ -117,7 +117,7 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
             <History size={14} aria-hidden="true" />{t('记录')}
           </button>
         </div>
-        {kycOk && <p className="hb-cw-cap">{t('提现由运营人工处理，地址须先审核并冷却 24 小时。')}</p>}
+        {kycOk && <p className="hb-cw-cap">{t('提币由运营人工处理，地址须先审核并冷却 24 小时。')}</p>}
 
         <div className="hb-sectionhead hb-cw-sec">
           <h2>{t('持仓')}</h2>
@@ -126,8 +126,8 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
 
         {rows.length === 0 ? (
           <HbEmpty title={t('暂无数字资产')}>
-            <p className="hb-cw-emptyhint">{t('充值到账后会在这里显示余额与可提金额。')}</p>
-            <HbButton onClick={() => navigate('#crypto-deposit')} disabled={!kycOk}>{t('去充值')}</HbButton>
+            <p className="hb-cw-emptyhint">{t('充币到账后会在这里显示余额与可提金额。')}</p>
+            <HbButton onClick={() => navigate('#crypto-deposit')} disabled={!kycOk}>{t('去充币')}</HbButton>
           </HbEmpty>
         ) : (
           <div className="hb-cw-assets">

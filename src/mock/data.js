@@ -13870,7 +13870,7 @@ export const cryptoDepositStatusMeta = {
   reversed: { label: '已冲正', tone: 'bad' },
   unmatched: { label: '待核实来源', tone: 'warn' },
   wrong_asset: { label: '非白名单资产', tone: 'bad' },
-  under_min: { label: '低于最小充值额', tone: 'bad' },
+  under_min: { label: '低于最小充币额', tone: 'bad' },
 };
 export const cryptoWithdrawStatusMeta = {
   pending_approval: { label: '待审批', tone: 'warn' },
@@ -14055,7 +14055,7 @@ export function removeCryptoAddress(id) {
   const row = cryptoAddressOf(id);
   if (!row) return { ok: false };
   if (cryptoWithdrawals.some(w => w.addressId === id && ['pending_approval', 'manual_pending', 'submitted', 'broadcasting'].includes(w.status))) {
-    return { ok: false, error: '该地址有在途提现，暂不能停用' };
+    return { ok: false, error: '该地址有在途提币，暂不能停用' };
   }
   row.status = 'disabled';
   logCryptoCall('停用提现地址', { addressId: id, address: row.address }, '已发出的链上交易不能靠停用撤回');
@@ -14117,24 +14117,24 @@ export function submitCryptoWithdrawal({ asset, chain, addressId, amount }) {
   const addr = cryptoAddressOf(addressId);
   const a = cryptoAssetOf(asset);
   if (!conf || !a || !a.chainIds.includes(chain)) return { ok: false, error: '资产与网络不匹配' };
-  if (!addr || addr.status !== 'active') return { ok: false, error: '请选择已启用的提现地址' };
+  if (!addr || addr.status !== 'active') return { ok: false, error: '请选择已启用的提币地址' };
   if (addr.chain !== chain) return { ok: false, error: '地址与网络不匹配' };
   const wl = addr.whitelist && addr.whitelist[asset];
   if (wl !== 'active') return { ok: false, error: '该地址的托管白名单未启用' };
   const left = cryptoTimeLeft(addr.activatesAt);
   if (addr.status === 'cooling' || (left && !left.expired)) return { ok: false, error: `地址冷却中，${left ? left.text : '24 小时'}后可用` };
-  if (getFreezeState().frozen) return { ok: false, error: '安全冻结生效中：安全项变更后 24 小时内无法提现' };
+  if (getFreezeState().frozen) return { ok: false, error: '安全冻结生效中：安全项变更后 24 小时内无法提币' };
 
   const bal = cryptoBalanceOf(currentUser.id)[asset];
   const amt = Number(amount);
   if (!Number.isFinite(amt) || amt <= 0) return { ok: false, error: '请输入有效金额' };
-  if (amt < conf.minWithdraw) return { ok: false, error: `最小提现额 ${conf.minWithdraw} ${asset}` };
+  if (amt < conf.minWithdraw) return { ok: false, error: `最小提币额 ${conf.minWithdraw} ${asset}` };
   if (amt > bal.available) return { ok: false, error: '超出可提余额' };
 
   // 首笔限额：未做签名验证的地址，首笔 ≤ 等值 5,000 USD（demo 口径，接后端按风控配置）
   const firstCap = 5000;
   if (addr.verifyMethod !== 'signature' && !addr.firstCapUsed && amt > firstCap) {
-    return { ok: false, error: `该地址首笔提现上限 ${firstCap} ${asset}，可先完成签名验证或分笔提取` };
+    return { ok: false, error: `该地址首笔提币上限 ${firstCap} ${asset}，可先完成签名验证或分笔提取` };
   }
 
   const fee = conf.fee;
@@ -14161,8 +14161,8 @@ export function submitCryptoWithdrawal({ asset, chain, addressId, amount }) {
   logCryptoCall('创建提现单', { businessNo: row.businessNo, asset, chain, amount: amt, fee, addressId }, '等待运营审批；审批通过才签名提交');
   pushNotification({
     type: 'wallet',
-    title: '提现申请已提交',
-    body: '{asset} {amt} 提现申请已提交，审核通过后提交托管执行。', args: { asset, amt: String(amt) },
+    title: '提币申请已提交',
+    body: '{asset} {amt} 提币申请已提交，审核通过后提交托管执行。', args: { asset, amt: String(amt) },
   });
   Storage.save();
   return { ok: true, id: row.id, businessNo: row.businessNo };
@@ -14231,7 +14231,7 @@ export function advanceCryptoWithdrawal(id) {
     }
     const addr = cryptoAddressOf(row.addressId);
     if (addr) addr.firstCapUsed = true;
-    pushNotification({ type: 'wallet', title: '提现已汇出', body: '{asset} {amt} 已汇出，可在记录中查看链上交易。', args: { asset: row.asset, amt: String(row.netAmount) } });
+    pushNotification({ type: 'wallet', title: '提币已汇出', body: '{asset} {amt} 已汇出，可在记录中查看链上交易。', args: { asset: row.asset, amt: String(row.netAmount) } });
   } else if (row.status === 'failed') {
     return { ok: false };
   } else {
@@ -14256,7 +14256,7 @@ export function advanceCryptoDeposit(id) {
       bucket.total = Number(bucket.total || 0) + Number(row.amount || 0);
       bucket.locked = Number(bucket.locked || 0) + Number(row.amount || 0);
     }
-    pushNotification({ type: 'wallet', title: '入金已入账', body: '{asset} {amt} 已入账，24 小时后可提。', args: { asset: row.asset, amt: String(row.amount) } });
+    pushNotification({ type: 'wallet', title: '充币已入账', body: '{asset} {amt} 已入账，24 小时后可提。', args: { asset: row.asset, amt: String(row.amount) } });
   } else {
     return { ok: false };
   }
@@ -14274,7 +14274,7 @@ export function resolveCryptoDeposit(id, action, { reason = '', operator = '运�
   }
   if (action === 'credit') {
     if (row.status === 'wrong_asset') return { ok: false, error: '非白名单资产不能直接入账，请退回' };
-    if (row.status === 'under_min') return { ok: false, error: '低于最小充值额不能直接入账，请退回' };
+    if (row.status === 'under_min') return { ok: false, error: '低于最小充币额不能直接入账，请退回' };
     row.status = 'credited';
     row.confirmations = row.required;
     row.creditedAt = formatNow();
@@ -14286,7 +14286,7 @@ export function resolveCryptoDeposit(id, action, { reason = '', operator = '运�
       bucket.locked = Number(bucket.locked || 0) + Number(row.amount || 0);
     }
     pushNotification({
-      type: 'wallet', title: '入金已入账',
+      type: 'wallet', title: '充币已入账',
       body: '{asset} {amt} 经核实后已入账，24 小时后可提。',
       args: { asset: row.asset, amt: String(row.amount) },
     });

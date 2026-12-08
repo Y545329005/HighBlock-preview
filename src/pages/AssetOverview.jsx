@@ -23,8 +23,9 @@ import '../ui/modules.css';
 // 本页只回答「还有多少钱、能不能动」——不列持仓明细，也不放「另有持仓」的跨页数。
 //
 // F4 的定版：
-//   ① 法币 / 数币用金额块内的小分段切换（不是页面级筛选）：只换弧线、图例与原币行，
-//      入金 / 出金与宫格不随 tab 变——这样它不会被读成「整页在两种币之间切」。
+//   ① 法币 / 数币用金额块内的小分段切换（不是页面级筛选）：只换弧线、图例、原币行与动作按钮，
+//      宫格不随 tab 变。按钮跟随语境——法币入金走银行转账、数币充币走托管地址，
+//      两条通道的页面与前置条件完全不同（2026-12-08 推翻 12-06「按钮不随 tab 变」）。
 //   ② 两个 tab 同构：弧心总额（标签在弧内、数字上方）→ 三段图例 → 原币行。
 //      数币按币种分段，颜色按金额降序轮换青瓷 / 天蓝 / 靛蓝。
 //   ③ 数字资产宫格入口移除（探索页已可进），宫格剩 6 项 3×2；换汇接回为可用功能，
@@ -285,16 +286,31 @@ export default function AssetOverview({ navigate }) {
           )}
         </section>
 
-        <div className="hb-btnrow asset-cta">
-          <HbButton onClick={() => navigate('#fund-operation/deposit')}>{t('入金')}</HbButton>
-          <HbButton
-            variant="outline"
-            disabled={cashTotalHKD === 0}
-            onClick={() => navigate('#fund-operation/withdraw')}
-          >
-            {t('出金')}
-          </HbButton>
-        </div>
+        {isCrypto ? (
+          crypto ? (
+            <div className="hb-btnrow asset-cta">
+              <HbButton onClick={() => navigate('#crypto-deposit')}>{t('充币')}</HbButton>
+              <HbButton
+                variant="outline"
+                disabled={crypto.totalHKD === 0}
+                onClick={() => navigate('#crypto-withdraw')}
+              >
+                {t('提币')}
+              </HbButton>
+            </div>
+          ) : null
+        ) : (
+          <div className="hb-btnrow asset-cta">
+            <HbButton onClick={() => navigate('#fund-operation/deposit')}>{t('入金')}</HbButton>
+            <HbButton
+              variant="outline"
+              disabled={cashTotalHKD === 0}
+              onClick={() => navigate('#fund-operation/withdraw')}
+            >
+              {t('出金')}
+            </HbButton>
+          </div>
+        )}
 
         {cashTotalHKD > 0 ? (
           <button type="button" className="asset-sweep" onClick={() => navigate('#idle-cash')}>
