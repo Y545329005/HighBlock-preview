@@ -3789,6 +3789,7 @@ export const en = {
   '在项目档案里提交咨询后，这里会显示进度': 'Your enquiries appear here after you submit one from a project',
   '还没有持仓': 'No holdings yet',
   '项目与基金认购完成后，份额会显示在这里': 'Units appear here once a project or fund subscription completes',
+  '认购完成后，项目会显示在这里': 'Projects appear here once a subscription completes',
   '持仓市值（HKD）': 'Holdings value (HKD)',
   '另有现金': 'Plus cash',
   '待确权': 'Pending confirmation',

@@ -184,10 +184,11 @@ export default function Invest({ navigate, isLoggedIn = true }) {
         <div className="hb-body">
           {/* 总资产入口（2026-12-07）：财富页原第一个数字是持仓市值，缺一个「总财富」的锚点；
               一行放在 hero 上方，不占卡片位；总额为 0 时不渲染空链接。
-              ！empty：财富视图还没开启（认证未过、无任何持仓渠道）时入口一并隐藏——
-              否则空态写着「认证后开启」、上方却已亮出平台资产，自相矛盾；
+              认证未过（gate 非空）时入口隐藏——空态写着「认证后开启」、上方却已亮出平台资产，
+              自相矛盾。2026-12-08 起认证全过 + 无持仓走真实骨架（hero 出真值 0），
+              条件从 !empty 放宽为 !empty || !gate：已认证即显示，语义 =「持仓 0、平台有钱」；
               PI 过期但有持仓的用户不受影响（服务面保留，2026-12-06 口径）。 */}
-          {overviewEnabled && platformTotal > 0 && !empty ? (
+          {overviewEnabled && platformTotal > 0 && (!empty || !gate) ? (
             <button
               type="button"
               className="hb-ov-entry"
@@ -201,28 +202,19 @@ export default function Invest({ navigate, isLoggedIn = true }) {
               </span>
             </button>
           ) : null}
-          {empty ? (
-            gate ? (
-              <>
-                <HbEmpty
-                  title={t(gateIsPi ? '完成专业投资者认证后开启财富视图' : '完成实名认证后开启财富视图')}
-                  hint={t('认证通过后，项目与基金持仓会在这里显示')}
-                />
-                <HbButton block variant="action" onClick={() => navigate(gate.target)}>
-                  {t(gate.cta)}
-                </HbButton>
-              </>
-            ) : (
-              <>
-                <HbEmpty
-                  title={t('还没有持仓')}
-                  hint={t('项目与基金认购完成后，份额会显示在这里')}
-                />
-                <HbButton block variant="action" onClick={() => navigate('#projects')}>
-                  {t('浏览项目档案')}
-                </HbButton>
-              </>
-            )
+          {/* 空仓两态（2026-12-08）：认证没过（gate 非空）保持「说真话给出路」的门控空态；
+              认证全过走下方真实骨架——hero 出 0、宫格剩财富规划、项目段给空态行，
+              页面结构与有持仓后一致，不再与门控版式同构（方案一，杨青拍板）。 */}
+          {empty && gate ? (
+            <>
+              <HbEmpty
+                title={t(gateIsPi ? '完成专业投资者认证后开启财富视图' : '完成实名认证后开启财富视图')}
+                hint={t('认证通过后，项目与基金持仓会在这里显示')}
+              />
+              <HbButton block variant="action" onClick={() => navigate(gate.target)}>
+                {t(gate.cta)}
+              </HbButton>
+            </>
           ) : (
             <>
               {/* 持仓市值卡（2026-12-06 减负）：只回答「值多少、赚多少」。
@@ -251,6 +243,11 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                       ? MASK
                       : `${sign(holdPnl)}${formatMoney(Math.abs(holdPnl))} · ${sign(holdPct)}${Math.abs(holdPct).toFixed(2)}%`}
                   </div>
+                ) : null}
+                {/* 空仓副行（2026-12-08 方案一）：能渲染到 hero 的 empty 必然 gate 为 null
+                    （gate 非空走门控空态分支，不进这里）。词条复用现有，不新增 i18n。 */}
+                {empty ? (
+                  <div className="hb-invest-mast-sub">{t('项目与基金认购完成后，份额会显示在这里')}</div>
                 ) : null}
               </section>
 
@@ -432,6 +429,37 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                         })}
                       </div>
                     ) : null}
+                  </div>
+                </>
+              ) : null}
+
+              {/* 认证全过、无持仓（2026-12-08 方案一）：项目段给空态行与描边按钮，
+                  段结构与有持仓后一致（描边 = 视觉锚点回到 hero，实心整宽按钮是
+                  「还有事要办」的语言）；基金入口给一条去产品列表的路。
+                  gate = null 时 piOk 恒真，链接直接落产品列表，无需 PI 分支。 */}
+              {empty ? (
+                <>
+                  <div className="hb-invest-card">
+                    <div className="hb-invest-card-head">
+                      <h2>{t('项目持仓')}</h2>
+                      <span className="hb-invest-sec-sum">{t('市值')} <b>--</b></span>
+                    </div>
+                    <div className="hb-invest-emptyrow">{t('认购完成后，项目会显示在这里')}</div>
+                    <div className="hb-invest-emptyact">
+                      <HbButton block variant="outline" onClick={() => navigate('#projects')}>
+                        {t('浏览项目档案')}
+                      </HbButton>
+                    </div>
+                  </div>
+                  <div className="hb-invest-sec">
+                    <button
+                      type="button"
+                      className="hb-invest-sec-link"
+                      onClick={() => navigate('#funds/products')}
+                    >
+                      {t('基金产品')}
+                      <ChevronRight size={13} aria-hidden="true" />
+                    </button>
                   </div>
                 </>
               ) : null}

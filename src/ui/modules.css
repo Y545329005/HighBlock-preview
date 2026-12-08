@@ -1168,6 +1168,25 @@
   padding-top: 0;
   border-top: 0;
 }
+/* 认证全过、无持仓（2026-12-08 方案一）：hero 副行 + 项目段空态行 + 按钮留白。
+   页面用真实骨架代替「暂无持仓」门控版式，见 Invest.jsx 空仓两态注释。 */
+.hb-invest-mast-sub {
+  margin-top: 7px;
+  font-size: var(--hb-text-xs);
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+}
+.hb-invest-emptyrow {
+  margin: 12px 0 10px;
+  padding: 20px 14px;
+  background: var(--hb-panel);
+  border-radius: var(--hb-r1);
+  text-align: center;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  line-height: 1.6;
+}
+.hb-invest-emptyact { padding-bottom: var(--hb-s3); }
 /* 基金段头入口：基金小计在页签上，这里不重复；12px 文字动作，命中区外扩到 44px */
 .hb-invest-sec-link {
   position: relative;
