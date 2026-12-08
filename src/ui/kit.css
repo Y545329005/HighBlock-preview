@@ -2966,10 +2966,17 @@
   background: var(--hb-bg);
   border-bottom: 1px solid var(--hb-line);
 }
-/* 已经在 .hb-sticky 里时不要再叠一层 24px 横距：外层已提供页边距，
-   叠加会把返回键与标题推到正文右缘之外（实测返回键 x=38 / 正文 x=24，2026-12-06）。
-   不在 sticky 内的 detailbar 仍靠上面那条规则自带页边距，所以只收这一种层级。 */
+/* 外层已提供页边距的两种层级，都收掉 detailbar 自带的 24px 横距（2026-12-08）：
+   sticky 链由 .hb-sticky 归零；page 直包（无 sticky 父）由下一条归零——
+   不收的话 page 24px + detailbar 24px 叠成 48px，返回键被推到 x=38
+   （实测：PiServices、EventDetail 游客锁定分支；与基准 x=14 差 24px）。
+   detailbar 直挂 .hb-app 根（无 .hb-page 外包）时两条都不命中，
+   仍靠上面这条规则自带横距，与 .hb-page 内对齐（箭头中心 x=36）。 */
 .hb-sticky > .hb-detailbar {
+  padding-left: 0;
+  padding-right: 0;
+}
+.hb-page > .hb-detailbar {
   padding-left: 0;
   padding-right: 0;
 }
