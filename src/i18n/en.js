@@ -3878,4 +3878,7 @@ export const en = {
   '专业投资者认证审核中，通过后可将资金用于认购': 'Verification under review; funds can be used for subscription once approved',
   '通过后即可使用资金与认购功能。': 'Once approved, funding and subscription features become available.',
   '已退出认证': 'Exited verification',
+  /* ---- Guest sign-in nudge (2026-12-08, AuthNudge guest state; manual dict entries) ---- */
+  '登录后可关注项目与跟进认证': 'Sign in to follow projects and track accreditation',
+  '关注、对比与认证进度需登录使用': 'Following, comparing and your accreditation status need an account',
 };
