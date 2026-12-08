@@ -7,22 +7,25 @@ import {
   PI_STATUS,
   currentUser,
 } from '../mock/data';
-import { isPiEvent } from '../lib/contentTier';
 import { useLang } from '../i18n';
 import DiscoverHeader from '../components/DiscoverHeader';
 import { HbCover, HbEmpty, HbNote, HbPill } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 
-// 路演（2026-12-01 按稿重做；同日两轮反馈后收敛）
+// 路演（2026-12-01 按稿重做；2026-12-08 方案 B：列表预告公开、详情 PI 锁定）
 //
-// 结构上的四条：
+// 结构上的五条：
 // 1. 不做筛选、不按状态分栏——现存路演只有个位数，两个控件换来的是两条空轨道；
 //    状态改成卡片上的一枚标签（即將開始 / 進行中 / 已結束），往期自然沉到列表末尾。
 // 2. 卡片字段：时间（含起止）→ 形式 · 人数；不加图标也不加地址——文字本身够清楚，
 //    地址只在详情页。
 // 3. 排序按「可行动性」：进行中 → 即将开始（最近在前）→ 往期（最近结束在前）。
 // 4. 整张卡可点，右下「活動詳情 ›」只是动作的视觉落点，不再是一个单独的按钮。
+// 5. 非 PI 用户（含游客）列表全量可见，但卡片是「预告形态」：只放标题 + 状态 +
+//    时间 + 形式，不渲染人数、地址与报名态；动作词「認證後查看」，点卡片进
+//    #event/:id，由 EventDetail 的 PiPageLock 整页锁定接管（合规口径：活动预告
+//    不构成招揽，详情节点必须是 PI 门，见 2026-12-08 方案 B 拍板）。
 
 // 本地当天，YYYY-MM-DD。日期字符串按字典序比较即可，不必转 Date
 function todayStr() {
@@ -53,11 +56,11 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
 
   const liveEvents = getLiveEvents();
 
-  // 2026-12-06 内容分级：项目路演 / 参观日属于 PI 层，公开列表不出现标题与场次；
-  // 只有纯市场 / 行业活动（projectName 为空）留在公开层。非 PI 用户会在
-  // 列表末尾看到一张「专业投资者活动与基金服务」入口卡，而不是空列表。
+  // 2026-12-08 方案 B：列表对非 PI（含游客）全量可见——活动预告（标题 + 状态 +
+  // 时间 + 形式）不构成招揽；详情与报名仍是 PI 门（EventDetail 的 PiPageLock）。
+  // 预告卡形态见 renderEvent 内的 piOk 分支。
   const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
-  const visibleEvents = piOk ? liveEvents : liveEvents.filter((e) => !isPiEvent(e));
+  const visibleEvents = liveEvents;
 
   // 两组方向相反：还没到的按「最近在前」排（越近越该先看到），
   // 已经结束的按时间倒序（最近结束的往期排在最前面）
@@ -116,12 +119,12 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
               ) : null}
               {done ? <HbPill>{t('已结束')}</HbPill> : null}
               {!live && !done ? <HbPill tone="gold">{t('即将开始')}</HbPill> : null}
-              {registered ? <HbPill tone="ok">{t('已报名')}</HbPill> : null}
+              {piOk && registered ? <HbPill tone="ok">{t('已报名')}</HbPill> : null}
             </span>
           </p>
           <p className="hb-itemcard-meta">
             <span>{e.type === 'online' ? t('线上会议') : t('线下活动')}</span>
-            {e.registered > 0 ? (
+            {piOk && e.registered > 0 ? (
               <span>
                 {e.capacity == null
                   ? t('{} 人报名').replace('{}', e.registered)
@@ -129,7 +132,7 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
               </span>
             ) : null}
             <span className="hb-itemcard-go" aria-hidden="true">
-              {t('活动详情')}
+              {piOk ? t('活动详情') : t('认证后查看')}
               <i>›</i>
             </span>
           </p>
@@ -145,7 +148,7 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
           navigate={navigate}
           current="events"
           count={list.length}
-          countLabel={piOk ? t('场路演') : t('场公开活动')}
+          countLabel={t('场路演')}
           right={
             embed ? (
               <button className="hb-btn hb-btn--text" onClick={() => goBack('#wealth')} aria-label={t('返回')}>
@@ -160,9 +163,9 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
         <div className="hb-body">
           <HbNote sub={piOk
             ? t('报名不构成认购、投资承诺或专业投资者资格核实。')
-            : t('项目路演、基金产品与认购条款仅向已确认的专业投资者提供。')}
+            : t('以下为活动预告，详情与报名须完成专业投资者认证。')}
           >
-            {piOk ? t('本活动仅限专业投资者参与') : t('以下仅为公开市场活动')}
+            {piOk ? t('本活动仅限专业投资者参与') : t('项目路演仅限专业投资者参与')}
           </HbNote>
 
           {list.length > 0 ? (
@@ -170,7 +173,7 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
               <div className="hb-cardlist">{list.map(renderEvent)}</div>
               <div className="hb-listend">— {t('到底了')} —</div>
             </>
-          ) : !piOk ? null : (
+          ) : (
             <HbEmpty title={t('暂无路演')} />
           )}
 
