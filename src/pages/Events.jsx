@@ -176,16 +176,6 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
           ) : (
             <HbEmpty title={t('暂无路演')} />
           )}
-
-          {!piOk ? (
-            <button type="button" className="hb-pi-entry" onClick={() => navigate('#pi-services')}>
-              <span className="hb-pi-entry-text">
-                <b>{t('专业投资者活动与基金服务')}</b>
-                <small>{t('完成认证后查看项目路演、基金产品与认购条款')}</small>
-              </span>
-              <span className="hb-pi-entry-go" aria-hidden="true">›</span>
-            </button>
-          ) : null}
         </div>
       </div>
     </div>

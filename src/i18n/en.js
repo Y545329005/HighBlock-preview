@@ -3835,8 +3835,6 @@ export const en = {
   '开始 PI 认证': 'Start PI verification',
   '专业投资者活动': 'Professional investor events',
   '该活动围绕具体项目，报名、会议链接与材料仅向已确认的专业投资者提供。': 'This event relates to a specific project; registration, meeting links and materials are available only to confirmed professional investors.',
-  '专业投资者活动与基金服务': 'Professional investor events and fund services',
-  '完成认证后查看项目路演、基金产品与认购条款': 'Verify to view project roadshows, fund products and subscription terms',
   '项目路演仅限专业投资者参与': 'Project roadshows are for professional investors only',
   '以下为活动预告，详情与报名须完成专业投资者认证。': 'The list below is an event preview; details and registration require professional investor verification.',
   '认证后查看': 'Verify to view',
