@@ -104,7 +104,8 @@ export default function Transactions({ navigate, goBack, param }) {
       amount: tx.amount,
       currency: tx.currency,
       time: tx.createdAt,
-      extra: tx.method || '',
+      // 换汇流水的 method 存的是币种对（USD→HKD），与申请单行（from → to）排版对齐
+      extra: tx.type === 'exchange' ? String(tx.method || '').replace('→', ' → ') : (tx.method || ''),
       // 统一详情出口（2026-11-02 定稿）：审批流水带 reqId → 申请详情；历史导入流水无申请单 → 交易详情页
       reqId: tx.reqId || null,
     }));

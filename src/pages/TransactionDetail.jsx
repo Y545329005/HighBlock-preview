@@ -11,7 +11,10 @@ export default function TransactionDetail({ id, goBack }) {
 
   // 委托账户划入（2026-11-16）：平台内部记账流水，无对方银行账户，纯只读凭证
   const isMandate = tx?.type === 'mandate_transfer_in';
-  if (!tx || (tx.type !== 'deposit' && tx.type !== 'withdraw' && !isMandate)) {
+  // 换汇流水（2026-12-08）：这里只兜底「没有 reqId 的历史换汇流水」——
+  // 新流程（含样例 t24）带 reqId，会走 #fund-request 的换汇申请详情，那边才有实际成交汇率与银行参考号。
+  const isExchange = tx?.type === 'exchange';
+  if (!tx || (tx.type !== 'deposit' && tx.type !== 'withdraw' && !isMandate && !isExchange)) {
     return (
       <div className="page">
         <div className="subpage-sticky">
@@ -41,7 +44,8 @@ export default function TransactionDetail({ id, goBack }) {
 
       <div className="fund-detail-hero">
         <div className="fund-detail-hero-amount">
-          {isDeposit || isMandate ? '+' : '-'}{symbol}{formatExactAmount(tx.amount)}
+          {/* 换汇流水记的是到账腿（买入币种），方向与充值一致用 + */}
+          {isDeposit || isMandate || isExchange ? '+' : '-'}{symbol}{formatExactAmount(tx.amount)}
         </div>
         <span className="tag tag-success">{t('已完成')}</span>
       </div>
@@ -49,8 +53,16 @@ export default function TransactionDetail({ id, goBack }) {
       <div className="card fund-detail-card">
         <div className="subscription-info-row">
           <span className="text-muted">{t('交易类型')}</span>
-          <strong>{t(isMandate ? '委托账户划入' : isDeposit ? '充值' : '提现')}</strong>
+          <strong>{t(isExchange ? '换汇' : isMandate ? '委托账户划入' : isDeposit ? '充值' : '提现')}</strong>
         </div>
+        {/* 换汇的 method 存的是币种对（USD→HKD），不是渠道——标签必须跟着数据改，
+            否则同一行的「USD→HKD」会被读成一家银行 */}
+        {isExchange && tx.method && (
+          <div className="subscription-info-row">
+            <span className="text-muted">{t('币种对')}</span>
+            <strong>{String(tx.method).replace('→', ' → ')}</strong>
+          </div>
+        )}
         <div className="subscription-info-row">
           <span className="text-muted">{t('币种')}</span>
           <strong>{tx.currency}</strong>
@@ -62,7 +74,7 @@ export default function TransactionDetail({ id, goBack }) {
             <strong>{tx.bank || ''} {tx.cardNo || ''}</strong>
           </div>
         )}
-        {tx.method && (
+        {tx.method && !isExchange && (
           <div className="subscription-info-row">
             <span className="text-muted">{t('渠道')}</span>
             <strong>{tx.method}</strong>

@@ -6387,6 +6387,20 @@ export const transactions = [
     cardNo: '6222 0234 5678 4567',
     reference: 'T23-202611111020',
   },
+  // 2026-12-08 换汇已完成样例（对应换汇申请 fx2）：列表的「已完成」只出流水、不出申请单，
+  // reqId 回链申请详情，才有实际成交汇率与银行参考号可对账（卖出 USD 20,000 × 7.805 = 156,100）。
+  {
+    id: 't24',
+    orderNo: genOrderNo('TX', `${seedShiftDate(-9)} 17:10:05`),
+    type: 'exchange',
+    amount: 156100,
+    currency: 'HKD',
+    status: 'completed',
+    createdAt: seedShiftDate(-9),
+    method: 'USD→HKD',
+    reference: `FX${String(seedShiftDate(-9)).replace(/-/g, '')}171005`,
+    reqId: 'fx2',
+  },
 ];
 
 // ── transaction amlFlags 归一化（T1）：string[] → object[]（模块加载执行一次） ──
@@ -11094,9 +11108,80 @@ export function cancelWithdrawRequest(reqId) {
 // ========== 换汇申请（2026-08-19 老板确认：换汇由人工在银行内处理，不对客承诺时效与汇率） ==========
 // 流程：用户提交申请（记录参考汇率）→ 后台确认银行换汇完成（按实际成交汇率上账）
 // 提交时冻结卖出金额；处理完成解冻并划转；拒绝则解冻
-// 换汇申请（2026-10-29 二轮：首期不做换汇，APP 与后台入口均已隐藏；数组留空，
-// 二期恢复只需把入口接回并补演示数据，处理函数与汇率表保持可用）
-export const exchangeRequests = [];
+// 换汇申请（2026-12-08 补演示样例，替换 10-29 的空数组）
+//
+// 换汇是「提交申请（占用卖出额）→ 银行人工成交 → 按实际成交汇率上账 / 驳回」三段链路，
+// 样例必须三段都在，且已完成的卖出额 × 实际汇率 = 到账额，才谈得上对账。
+// 列表归并规则是互斥的（Transactions.jsx）：未成功的申请单走申请形态、已完成的走 transactions 流水形态，
+// 所以 fx2 另配了一条 t24 流水（reqId 回链），否则「换汇」筛选里的「已完成」永远不出现。
+// 日期用相对偏移：近 7 天筛出 1 条、近 30 天 3 条；处理中那笔只做「可用 → 冻结」的状态搬移，现金总额不变。
+export const exchangeRequests = [
+  {
+    // 处理中：占用 HKD 可用余额 30 万（资金页「冻结」同步 +30 万，总额不变）；
+    // 同时是后台「资金审核 → 换汇审核」队列里唯一一条待处理单。
+    id: 'fx1',
+    orderNo: genOrderNo('ER', `${seedShiftDate(-2)} 10:24:00`),
+    kind: 'exchange',
+    userId: 'u1',
+    userName: '张三',
+    fromCurrency: 'HKD',
+    toCurrency: 'USD',
+    amount: 300000,
+    refRate: 0.128,
+    expectedAmount: 38400,
+    actualRate: null,
+    actualAmount: null,
+    bankRef: null,
+    status: 'pending',
+    createdAt: `${seedShiftDate(-2)} 10:24:00`,
+    handledAt: null,
+    handledBy: null,
+    rejectReason: null,
+  },
+  {
+    // 已完成：参考汇率与实际成交汇率故意不同（7.81 → 7.805），演示「估算仅供参考」这一层；
+    // 对应流水 t24，列表行点进本详情可核实际汇率、实际到账与银行参考号。
+    id: 'fx2',
+    orderNo: genOrderNo('ER', `${seedShiftDate(-9)} 15:42:18`),
+    kind: 'exchange',
+    userId: 'u1',
+    userName: '张三',
+    fromCurrency: 'USD',
+    toCurrency: 'HKD',
+    amount: 20000,
+    refRate: 7.81,
+    expectedAmount: 156200,
+    actualRate: 7.805,
+    actualAmount: 156100,
+    bankRef: `FX${String(seedShiftDate(-9)).replace(/-/g, '')}171005`,
+    status: 'approved',
+    createdAt: `${seedShiftDate(-9)} 15:42:18`,
+    handledAt: `${seedShiftDate(-9)} 17:10:05`,
+    handledBy: '系統管理員',
+    rejectReason: null,
+  },
+  {
+    // 未通过：驳回即释放占用，不产生资金腿；原因直接上屏，种子里写繁體。
+    id: 'fx3',
+    orderNo: genOrderNo('ER', `${seedShiftDate(-18)} 09:12:40`),
+    kind: 'exchange',
+    userId: 'u1',
+    userName: '张三',
+    fromCurrency: 'CNH',
+    toCurrency: 'HKD',
+    amount: 50000,
+    refRate: 1.07,
+    expectedAmount: 53500,
+    actualRate: null,
+    actualAmount: null,
+    bankRef: null,
+    status: 'rejected',
+    createdAt: `${seedShiftDate(-18)} 09:12:40`,
+    handledAt: `${seedShiftDate(-17)} 10:05:00`,
+    handledBy: '系統管理員',
+    rejectReason: '銀行當日未能完成兌換，請重新提交',
+  },
+];
 
 // 提交换汇申请：校验卖出可用余额（2026-12-06 接回；冻结由 exchangeRequests 派生，不落 wallet.frozen）
 export function submitExchangeRequest({ from, to, amount }) {
@@ -11183,6 +11268,9 @@ export function approveExchangeRequest(reqId, { actualRate, bankRef }, operator 
     createdAt: formatNow(),
     method: `${req.fromCurrency}→${req.toCurrency}`,
     reference: ref,
+    // 2026-12-08：回链申请单——资金明细的已完成行据此进「换汇申请详情」，
+    // 否则会落到只认充值/提现的交易详情页，看不到实际成交汇率与银行参考号。
+    reqId: req.id,
   });
   pushNotification({
     type: 'wallet',
@@ -14728,11 +14816,10 @@ export const Storage = {
       for (let i = funds.length - 1; i >= 0; i -= 1) {
         if (deletedFundIds.has(funds[i].id)) funds.splice(i, 1);
       }
-      // transactions
-      if (Array.isArray(data.transactions)) {
-        transactions.length = 0;
-        data.transactions.forEach(t => transactions.push(t));
-      }
+      // transactions（2026-12-08）：改为按 id 合并——旧快照里没有换汇样例流水 t24，
+      // 整体替换会让「换汇 → 记录」的已完成分支在已有快照的浏览器里永远为空。
+      // 流水没有删除入口；同 id 用快照版，快照缺的 id 追加种子。
+      mergeActionArray(transactions, 'transactions', t => t.id);
       // T1：旧快照可能含字符串/旧字段 amlFlags，恢复后重新归一化（模块级迁移被 load 覆盖的兜底）
       normalizeSubscriptionAmlFlags();
       normalizeTransactionAmlFlags();
@@ -14770,10 +14857,10 @@ export const Storage = {
         withdrawRequests.length = 0;
         data.withdrawRequests.forEach(r => withdrawRequests.push(r));
       }
-      if (Array.isArray(data.exchangeRequests)) {
-        exchangeRequests.length = 0;
-        data.exchangeRequests.forEach(r => exchangeRequests.push(r));
-      }
+      // 换汇申请（2026-12-08）：与流水同策略按 id 合并——旧快照里 exchangeRequests 是空数组，
+      // 整体替换会把新补的演示样例整片抹掉，只剩无痕窗口看得见。
+      // 换汇没有删除入口；同 id 用快照版（用户提交 / 后台处理后的状态）。
+      mergeActionArray(exchangeRequests, 'exchangeRequests', r => r.id);
       // 出金费率配置（2026-11-04）：只覆盖存在的字段，代码新增的门槛币种不被旧快照抹掉
       if (data.withdrawalFeeConfig) {
         const f = data.withdrawalFeeConfig;
