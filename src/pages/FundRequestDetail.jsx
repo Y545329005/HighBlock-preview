@@ -4,9 +4,17 @@ import { ArrowLeft, Upload } from 'lucide-react';
 import { depositRequests, withdrawRequests, exchangeRequests, walletAccountOf, formatExactAmount, submitDepositEvidence, getEvidencePreview, currentUser, cancelWithdrawRequest } from '../mock/data';
 import { useLang } from '../i18n';
 import ImageLightbox from '../components/ImageLightbox';
+import { HbButton, HbPill } from '../ui/components';
 
-// 资金申请详情独立页（2026-08-19：由抽屉改为独立页，对齐银行 APP 交易详情惯例；支持充值/提现/换汇三类型）
-// 换汇：展示参考汇率/估算与实际成交汇率/到账；充值：展示转账凭证 + requires_evidence 异常态补传
+import '../ui/tokens.css';
+import '../ui/kit.css';
+import '../ui/modules.css';
+
+// 资金申请详情（2026-12-08 按新基座重排）：充值 / 提现 / 换汇共用一张详情页。
+//
+// 三段结构：详情栏（返回 + 类型标题 + 状态胶囊）→ 金额 hero → 事实行。
+// 状态胶囊只承担「这单现在到哪」；金额 hero 回答「多少钱」；其余全是事实行。
+// 换汇只到申请层，不出回单——平台侧没有银行成交凭证（`receiptOf` 不认 exchange）。
 function findRequest(id) {
   const d = depositRequests.find(r => r.id === id);
   if (d) return { ...d, kind: 'deposit' };
@@ -28,14 +36,20 @@ const statusLabel = (req) => {
   if (req.status === 'cancelled') return '已撤销';
   return '处理中';
 };
-const statusCls = (req) =>
-  req.status === 'approved' ? 'tag-success' : (req.status === 'rejected' || req.status === 'cancelled') ? 'tag-danger' : 'tag-warning';
 
-export default function FundRequestDetail({ id, navigate, goBack }) {
+// 状态色四槽：绿=完成、金=等待处理、橙=需要用户动手、灰=已结束
+const statusTone = (req) => {
+  if (req.status === 'approved') return 'ok';
+  if (req.status === 'requires_evidence') return 'warn';
+  if (req.status === 'rejected' || req.status === 'cancelled') return 'plain';
+  return 'gold';
+};
+
+export default function FundRequestDetail({ id, goBack }) {
   const { t } = useLang();
   const [, force] = useState(0); // 补传凭证后强制重渲染（mock 数组变更不触发 React）
-  const [previewOpen, setPreviewOpen] = useState(false); // 2026-08-20 凭证放大预览
-  const [confirmCancel, setConfirmCancel] = useState(false); // 2026-11-04 出金撤单二次确认
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false); // 出金撤单二次确认
   const fileRef = useRef(null);
   let req = findRequest(id);
   // 归属校验（2026-11-02 修复：此前任何人可凭 id 深链打开他人申请单）；无归属字段的存量数据放行
@@ -43,15 +57,17 @@ export default function FundRequestDetail({ id, navigate, goBack }) {
 
   if (!req) {
     return (
-      <div className="page">
-        <div className="subpage-sticky">
-          <div className="page-header">
-            <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#transactions')}><ArrowLeft size={20} /></button>
-            <h1>{t('资金申请')}</h1>
+      <div className="hb-app">
+        <div className="hb-page">
+          <div className="hb-sticky">
+            <div className="hb-detailbar">
+              <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#transactions')}><ArrowLeft size={20} /></button>
+              <h1 className="hb-detailbar-title">{t('资金申请')}</h1>
+            </div>
           </div>
-        </div>
-        <div className="empty-state">
-          <p className="text-muted">{t('未找到该资金申请')}</p>
+          <div className="hb-body">
+            <p className="hb-p">{t('未找到该资金申请')}</p>
+          </div>
         </div>
       </div>
     );
@@ -60,6 +76,7 @@ export default function FundRequestDetail({ id, navigate, goBack }) {
   const isDeposit = req.kind === 'deposit';
   const isExchange = req.kind === 'exchange';
   const symbol = walletAccountOf(req.currency)?.symbol || '';
+  const title = isExchange ? '换汇申请详情' : isDeposit ? '充值申请详情' : '提现申请详情';
 
   // 补传凭证：选择文件 → submitDepositEvidence → 强制刷新（异常态 requires_evidence 专用）
   const handleEvidenceFile = (e) => {
@@ -69,160 +86,106 @@ export default function FundRequestDetail({ id, navigate, goBack }) {
     if (ok) force(n => n + 1);
   };
 
+  // 金额 hero：换汇补一行成交结果（到账额只在 hero 说一次）；充值 / 提现由事实行承担通道与账户
+  let heroLabel = '金额';
+  let heroValue = '';
+  let heroSub = '';
+  if (isExchange) {
+    heroLabel = '卖出金额';
+    heroValue = `${req.fromCurrency} ${formatExactAmount(req.amount)}`;
+    heroSub = req.status === 'approved'
+      ? `${req.toCurrency} · ${t('实际到账')} ${formatExactAmount(req.actualAmount ?? req.expectedAmount)}`
+      : `${req.toCurrency} · ${t('估算到账')} ${formatExactAmount(req.expectedAmount)}`;
+  } else if (isDeposit) {
+    heroLabel = '充值金额';
+    heroValue = `+${symbol}${formatExactAmount(req.amount)}`;
+  } else {
+    heroLabel = '提现金额';
+    heroValue = `-${symbol}${formatExactAmount(req.amount)}`;
+  }
+
+  const rows = [];
+  if (isExchange) {
+    rows.push({ label: '申请单号', value: req.orderNo, code: true });
+    rows.push({ label: '币种对', value: `${req.fromCurrency} → ${req.toCurrency}` });
+    rows.push({ label: '参考汇率', value: `1 ${req.fromCurrency} = ${req.refRate} ${req.toCurrency}` });
+    if (req.status === 'approved') {
+      rows.push({ label: '实际成交汇率', value: req.actualRate });
+      if (req.bankRef) rows.push({ label: '银行参考号', value: req.bankRef, code: true });
+    }
+    rows.push({ label: '申请时间', value: req.createdAt });
+    if (req.status === 'approved') rows.push({ label: '处理时间', value: `${req.handledAt}${req.handledBy ? ` · ${req.handledBy}` : ''}` });
+    if (req.status === 'rejected') rows.push({ label: '拒绝原因', value: req.rejectReason || '—', danger: true });
+  } else {
+    rows.push({ label: '申请单号', value: req.orderNo, code: true });
+    rows.push({ label: '币种', value: req.currency });
+    // 参考代码回显——用户汇款备注里写的就是它，详情页要能核对（否则提交后无从复查）
+    if (isDeposit && req.refCode) rows.push({ label: '参考代码', value: req.refCode, code: true });
+    if (isDeposit && req.transferDate) rows.push({ label: '转账日期', value: req.transferDate });
+    rows.push({ label: isDeposit ? '付款账户' : '收款账户', value: `${req.bank || '—'} ${req.cardNo || ''}`.trim() });
+    if (req.method) rows.push({ label: '通道', value: req.method });
+    // 出金费用（2026-11-04）：费率按下单时快照展示，手续费从金额内扣
+    if (!isDeposit && req.feeRate != null) {
+      rows.push({ label: '出金费率', value: `${req.feeRate}% · ${req.isCrossBorder ? t('跨境汇款') : t('本地出金')}` });
+      rows.push({ label: '手续费', value: `${symbol}${formatExactAmount(req.feeAmount || 0)}` });
+      rows.push({ label: '实际到账', value: `${symbol}${formatExactAmount(req.netAmount != null ? req.netAmount : req.amount)}` });
+    }
+    if (req.bankRef) rows.push({ label: '银行参考号', value: req.bankRef, code: true });
+    if (isDeposit && req.evidence) {
+      rows.push({
+        label: '转账凭证',
+        node: (
+          <b className="hb-req-ev">
+            <span className="hb-req-evname"><Upload size={13} aria-hidden="true" /> {req.evidence.name}</span>
+            <button type="button" className="hb-req-inlinebtn" onClick={() => setPreviewOpen(true)}>{t('查看凭证')}</button>
+          </b>
+        ),
+      });
+    }
+    rows.push({ label: '申请时间', value: req.createdAt });
+    if (req.status === 'approved' && isDeposit) {
+      rows.push({ label: '实际到账', value: `${symbol}${formatExactAmount(req.actualAmount ?? req.amount)}` });
+    }
+    if (req.status === 'approved') {
+      rows.push({ label: '处理时间', value: `${req.handledAt}${req.handledBy ? ` · ${req.handledBy}` : ''}` });
+    }
+    if (req.status === 'requires_evidence') {
+      rows.push({ label: '补传原因', value: req.requestEvidenceReason || '—', danger: true });
+    }
+    if (req.status === 'rejected') {
+      rows.push({ label: '拒绝原因', value: req.rejectReason || '—', danger: true });
+    }
+  }
+
   return (
-    <div className="page fund-request-detail-page">
-      <div className="subpage-sticky">
-        <div className="page-header">
-          <button className="back-btn" aria-label={t('返回')} onClick={() => goBack('#transactions')}><ArrowLeft size={20} /></button>
-          <h1>{t(isExchange ? '换汇申请详情' : isDeposit ? '充值申请详情' : '提现申请详情')}</h1>
-        </div>
-      </div>
-
-      <div className="fund-detail-hero">
-        <div className="fund-detail-hero-amount">
-          {isExchange
-            ? <>{req.fromCurrency} {formatExactAmount(req.amount)} → {req.toCurrency}</>
-            : <>{isDeposit ? '+' : '-'}{symbol}{formatExactAmount(req.amount)}</>}
-        </div>
-        <span className={`tag ${statusCls(req)}`}>{t(statusLabel(req))}</span>
-      </div>
-
-      <div className="card fund-detail-card">
-        <div className="subscription-info-row">
-          <span className="text-muted">{t('申请单号')}</span>
-          <strong className="date-iso">{req.orderNo}</strong>
-        </div>
-
-        {isExchange ? (
-          <>
-            <div className="subscription-info-row">
-              <span className="text-muted">{t('币种对')}</span>
-              <strong>{req.fromCurrency} → {req.toCurrency}</strong>
-            </div>
-            <div className="subscription-info-row">
-              <span className="text-muted">{t('卖出金额')}</span>
-              <strong>{req.fromCurrency} {formatExactAmount(req.amount)}</strong>
-            </div>
-            <div className="subscription-info-row">
-              <span className="text-muted">{t('参考汇率')}</span>
-              <strong>1 {req.fromCurrency} = {req.refRate} {req.toCurrency}</strong>
-            </div>
-            <div className="subscription-info-row">
-              <span className="text-muted">{t('估算到账（仅供参考）')}</span>
-              <strong>{req.toCurrency} {formatExactAmount(req.expectedAmount)}</strong>
-            </div>
-            {req.status === 'approved' && (
-              <>
-                <div className="subscription-info-row">
-                  <span className="text-muted">{t('实际成交汇率')}</span>
-                  <strong>{req.actualRate}</strong>
-                </div>
-                <div className="subscription-info-row">
-                  <span className="text-muted">{t('实际到账')}</span>
-                  <strong>{req.toCurrency} {formatExactAmount(req.actualAmount ?? req.expectedAmount)}</strong>
-                </div>
-                {req.bankRef && (
-                  <div className="subscription-info-row">
-                    <span className="text-muted">{t('银行参考号')}</span>
-                    <strong className="date-iso">{req.bankRef}</strong>
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        ) : (
-          <>
-            <div className="subscription-info-row">
-              <span className="text-muted">{t('币种')}</span>
-              <strong>{req.currency}</strong>
-            </div>
-            {/* 2026-10-29：参考代码回显——用户汇款备注里写的就是它，详情页要能核对（否则提交后无从复查） */}
-            {isDeposit && req.refCode && (
-              <div className="subscription-info-row">
-                <span className="text-muted">{t('参考代码')}</span>
-                <strong className="date-iso">{req.refCode}</strong>
-              </div>
-            )}
-            {isDeposit && req.transferDate && (
-              <div className="subscription-info-row">
-                <span className="text-muted">{t('转账日期')}</span>
-                <strong>{req.transferDate}</strong>
-              </div>
-            )}
-            <div className="subscription-info-row">
-              <span className="text-muted">{t(isDeposit ? '付款账户' : '收款账户')}</span>
-              <strong>{req.bank || '—'} {req.cardNo || ''}</strong>
-            </div>
-            {req.method && (
-              <div className="subscription-info-row">
-                <span className="text-muted">{t('通道')}</span>
-                <strong>{req.method}</strong>
-              </div>
-            )}
-            {/* 出金费用（2026-11-04）：费率按下单时快照展示，手续费从金额内扣 */}
-            {!isDeposit && !isExchange && req.feeRate != null && (
-              <>
-                <div className="subscription-info-row">
-                  <span className="text-muted">{t('出金费率')}</span>
-                  <strong>{req.feeRate}% · {req.isCrossBorder ? t('跨境汇款') : t('本地出金')}</strong>
-                </div>
-                <div className="subscription-info-row">
-                  <span className="text-muted">{t('手续费')}</span>
-                  <strong>{symbol}{formatExactAmount(req.feeAmount || 0)}</strong>
-                </div>
-                <div className="subscription-info-row">
-                  <span className="text-muted">{t('实际到账')}</span>
-                  <strong>{symbol}{formatExactAmount(req.netAmount != null ? req.netAmount : req.amount)}</strong>
-                </div>
-              </>
-            )}
-            {req.bankRef && (
-              <div className="subscription-info-row">
-                <span className="text-muted">{t('银行参考号')}</span>
-                <strong className="date-iso">{req.bankRef}</strong>
-              </div>
-            )}
-            {isDeposit && req.evidence && (
-              <div className="subscription-info-row">
-                <span className="text-muted">{t('转账凭证')}</span>
-                <strong className="fund-evidence-view">
-                  <span className="fund-evidence-name"><Upload size={13} className="inline-icon" /> {req.evidence.name}</span>
-                  <button className="btn btn-sm btn-outline" onClick={() => setPreviewOpen(true)}>{t('查看凭证')}</button>
-                </strong>
-              </div>
-            )}
-          </>
-        )}
-
-        <div className="subscription-info-row">
-          <span className="text-muted">{t('申请时间')}</span>
-          <strong>{req.createdAt}</strong>
-        </div>
-        {req.status === 'approved' && isDeposit && (
-          <div className="subscription-info-row">
-            <span className="text-muted">{t('实际到账')}</span>
-            <strong>{symbol}{formatExactAmount(req.actualAmount ?? req.amount)}</strong>
+    <div className="hb-app">
+      <div className="hb-page">
+        <div className="hb-sticky">
+          <div className="hb-detailbar">
+            <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#transactions')}><ArrowLeft size={20} /></button>
+            <h1 className="hb-detailbar-title">{t(title)}</h1>
+            <div className="hb-pills"><HbPill tone={statusTone(req)}>{t(statusLabel(req))}</HbPill></div>
           </div>
-        )}
-        {req.status === 'approved' && (
-          <div className="subscription-info-row">
-            <span className="text-muted">{t('处理时间')}</span>
-            <strong>{req.handledAt}{req.handledBy ? ` · ${req.handledBy}` : ''}</strong>
+        </div>
+
+        <div className="hb-body">
+          <div className="hb-svc-sum" style={{ marginTop: 0 }}>
+            <div className="hb-svc-sum-k">{t(heroLabel)}</div>
+            <div className="hb-svc-sum-v">{heroValue}</div>
+            {heroSub ? <div className="hb-svc-sum-s">{heroSub}</div> : null}
           </div>
-        )}
-        {req.status === 'rejected' && (
-          <div className="subscription-info-row">
-            <span className="text-muted">{t('拒绝原因')}</span>
-            <strong className="text-danger">{req.rejectReason || '—'}</strong>
+
+          <div className="hb-req-facts">
+            {rows.map(row => (
+              <div className="hb-kv" key={row.label}>
+                <span>{t(row.label)}</span>
+                {row.node || <b className={row.danger ? 'hb-req-danger' : row.code ? 'hb-req-code' : ''}>{row.value}</b>}
+              </div>
+            ))}
           </div>
-        )}
-        {req.status === 'requires_evidence' && (
-          <>
-            <div className="subscription-info-row">
-              <span className="text-muted">{t('补传原因')}</span>
-              <strong className="text-danger">{req.requestEvidenceReason || '—'}</strong>
-            </div>
-            <div className="fund-evidence-box detail" {...clickable(() => fileRef.current && fileRef.current.click())}>
+
+          {req.status === 'requires_evidence' && (
+            <>
               <input
                 ref={fileRef}
                 type="file"
@@ -230,34 +193,42 @@ export default function FundRequestDetail({ id, navigate, goBack }) {
                 style={{ display: 'none' }}
                 onChange={handleEvidenceFile}
               />
-              <div className="fund-evidence-empty">
-                <Upload size={20} />
+              <div className="hb-req-upload" {...clickable(() => fileRef.current && fileRef.current.click())}>
+                <Upload size={20} aria-hidden="true" />
                 <strong>{t('补传转账凭证')}</strong>
-                <span className="text-muted text-sm">{t('上传清晰凭证后重新提交核对')}</span>
+                <span>{t('上传清晰凭证后重新提交核对')}</span>
               </div>
-            </div>
-          </>
-        )}
+            </>
+          )}
+
+          {/* 出金撤单（2026-11-04 · 集团 FR-05「审批通过前可撤单」）：仅待处理单、仅本人；撤销即时释放冻结 */}
+          {!isDeposit && !isExchange && req.status === 'pending' && (
+            confirmCancel ? (
+              <div className="hb-req-confirm">
+                <p>{t('撤销后本单将终止，冻结金额立即释放。确认撤销？')}</p>
+                <div className="hb-req-confirm-actions">
+                  <HbButton variant="outline" onClick={() => setConfirmCancel(false)}>{t('取消')}</HbButton>
+                  <HbButton
+                    variant="danger"
+                    onClick={() => {
+                      if (cancelWithdrawRequest(req.id)) { setConfirmCancel(false); force(n => n + 1); }
+                    }}
+                  >{t('确认撤销')}</HbButton>
+                </div>
+              </div>
+            ) : (
+              <div className="hb-req-actions">
+                <HbButton variant="outline" block onClick={() => setConfirmCancel(true)}>{t('撤销提现申请')}</HbButton>
+              </div>
+            )
+          )}
+
+          {isExchange && (
+            <p className="hb-req-note">{t('换汇由人工在银行内处理，不承诺时效与汇率，以银行实际成交汇率为准')}</p>
+          )}
+        </div>
       </div>
-      {/* 出金撤单（2026-11-04 · 集团 FR-05「审批通过前可撤单」）：仅待处理单、仅本人；撤销即时释放冻结 */}
-      {!isDeposit && !isExchange && req.status === 'pending' && (
-        confirmCancel ? (
-          <div className="card fund-detail-card">
-            <p className="text-muted text-sm">{t('撤销后本单将终止，冻结金额立即释放。确认撤销？')}</p>
-            <div className="bank-card-confirm-actions">
-              <button className="btn btn-outline btn-full" onClick={() => setConfirmCancel(false)}>{t('取消')}</button>
-              <button
-                className="btn btn-danger btn-full"
-                onClick={() => {
-                  if (cancelWithdrawRequest(req.id)) { setConfirmCancel(false); force(n => n + 1); }
-                }}
-              >{t('确认撤销')}</button>
-            </div>
-          </div>
-        ) : (
-          <button className="btn btn-outline btn-full" onClick={() => setConfirmCancel(true)}>{t('撤销提现申请')}</button>
-        )
-      )}
+
       {previewOpen && req.evidence && (
         <ImageLightbox src={getEvidencePreview(req)} title={`${t('转账凭证')} · ${req.evidence.name}`} onClose={() => setPreviewOpen(false)} />
       )}

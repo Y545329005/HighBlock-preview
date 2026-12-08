@@ -2073,3 +2073,76 @@
   .hb-ov-dlegend { grid-template-columns: 1fr; gap: 10px; }
   .hb-ov-ret-v { font-size: 21px; }
 }
+
+/* ---------------- 资金申请详情 / 交易详情（2026-12-08 按新基座重排） ----------------
+   两页共用：金额 hero（.hb-svc-sum）+ 事实行（.hb-kv）+ 少量页面级动作。
+   换汇只到申请层，不出回单；凭证查看与补传、出金撤单仍在本页。 */
+.hb-req-facts { margin-top: var(--hb-s3); }
+.hb-req-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  word-break: break-word;
+}
+.hb-req-danger { color: var(--hb-danger); }
+.hb-req-ev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.hb-req-evname {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-req-inlinebtn {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 700;
+  color: var(--hb-gold-text);
+}
+.hb-req-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--hb-s4);
+  padding: var(--hb-s5) var(--hb-s4);
+  border: 1px dashed var(--hb-line);
+  border-radius: var(--hb-r1);
+  color: var(--hb-muted);
+  text-align: center;
+}
+.hb-req-upload strong { font-size: var(--hb-text-md); color: var(--hb-text); }
+.hb-req-upload span { font-size: var(--hb-text-xs); }
+.hb-req-actions { margin-top: var(--hb-s5); }
+.hb-req-confirm {
+  margin-top: var(--hb-s5);
+  padding: var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+}
+.hb-req-confirm p {
+  margin: 0 0 var(--hb-s3);
+  font-size: var(--hb-text-base);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+.hb-req-confirm-actions { display: flex; gap: var(--hb-s2); }
+.hb-req-confirm-actions .hb-btn { flex: 1; }
+.hb-req-note {
+  margin-top: var(--hb-s5);
+  font-size: var(--hb-text-xs);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
