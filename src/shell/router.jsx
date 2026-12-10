@@ -15,19 +15,17 @@ import { isFeatureLocked } from '../mock/features';
 // my-subscription 保留（项目详情内直达），spv-sign 保持摘除
 // 首屏后预取（2026-12-02 P0-1）：三个一级页 + 两个详情模板。
 // lazy 与预取必须共用同一个 loader —— 各写一次 import() 会被 Vite 打成两份 chunk。
-const loadProjectMarket = () => import('../pages/ProjectMarket');
+const loadDiscoverFeed = () => import('../pages/DiscoverFeed');
 const loadProjectDetail = () => import('../pages/ProjectDetail');
-const loadEvents = () => import('../pages/Events');
 const loadEventDetail = () => import('../pages/EventDetail');
 const loadProfile = () => import('../pages/Profile');
 const loadInquiries = () => import('../pages/Inquiries');
-const ProjectMarket = lazy(loadProjectMarket);
+const DiscoverFeed = lazy(loadDiscoverFeed);
 const RiskAssessment = lazy(() => import('../pages/RiskAssessment'));
 const HelpCenter = lazy(() => import('../pages/HelpCenter'));
 const Inquiries = lazy(loadInquiries);
 const ProjectDetail = lazy(loadProjectDetail);
 const SearchPage = lazy(() => import('../pages/Search'));
-const Events = lazy(loadEvents);
 const EventDetail = lazy(loadEventDetail);
 const MySubscription = lazy(() => import('../pages/MySubscription'));
 const Favorites = lazy(() => import('../pages/Favorites'));
@@ -179,8 +177,7 @@ function lockedPreview(key, path) {
 // 首屏渲染完成后的空闲预取清单（App.jsx 消费）。顺序 = 用户最可能先点的顺序：
 // 默认落点 #projects → 路演段 → 我的 → 两个详情模板。
 export const PAGE_PREFETCH = [
-  loadProjectMarket,
-  loadEvents,
+  loadDiscoverFeed,
   loadProfile,
   loadProjectDetail,
   loadEventDetail,
@@ -249,15 +246,26 @@ function renderAppPageInner(path, param, ctx) {
     case 'search':
       return <SearchPage navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
     case 'projects':
-      return <ProjectMarket navigate={navigate} embed={embed} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
+    case 'events':
+      // 2026-12-10：路演与项目合成一条滚动（DiscoverFeed），两个 hash 是同一份文档的两个落点。
+      // focus 只决定初始落点；段切换由滚动与点按驱动，地址用 replace 跟随，不压导航栈。
+      return (
+        <DiscoverFeed
+          focus={path}
+          navigate={navigate}
+          replaceNavigate={replaceNavigate}
+          goBack={goBack}
+          setToast={setToast}
+          isLoggedIn={isLoggedIn}
+          embed={embed}
+        />
+      );
     case 'project':
       // key=param：项目详情之间直接跳转（列表/搜索/相关项目）时 React 会复用实例，
       // useState 的页签初值不会重算——上一条的「咨詢」会带进下一条。
       return <ProjectDetail key={param} id={param} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'inquiries':
       return <Inquiries navigate={navigate} goBack={goBack} />;
-    case 'events':
-      return <Events navigate={navigate} setToast={setToast} isLoggedIn={isLoggedIn} embed={embed} goBack={goBack} />;
     case 'event':
       // key=param：详情页之间直接跳转（#event/e4 → #event/e2）时组件会被复用，
       // isRegistered 等 useState 初值不会重算，会带着上一场的报名态（2026-12-01 实测）
@@ -522,6 +530,17 @@ function renderAppPageInner(path, param, ctx) {
     case 'pi-submitted':
       return <PISubmitted navigate={navigate} goBack={goBack} />;
     default:
-      return <Events navigate={navigate} setToast={setToast} isLoggedIn={isLoggedIn} embed={embed} goBack={goBack} />;
+      // 未知路径兜底落探索（路演 + 项目同一条滚动）
+      return (
+        <DiscoverFeed
+          focus="events"
+          navigate={navigate}
+          replaceNavigate={replaceNavigate}
+          goBack={goBack}
+          setToast={setToast}
+          isLoggedIn={isLoggedIn}
+          embed={embed}
+        />
+      );
   }
 }

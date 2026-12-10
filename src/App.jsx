@@ -247,6 +247,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // 滚动位置一律由应用决定（2026-12-10）：浏览器的同文档 hash 历史恢复会和
+    // 「探索 feed 返回原位」打架——返回时常把位置重置到 0。设成 manual 后，
+    // 普通页面仍由下面的 effect 回顶，探索 feed 由 DiscoverFeed 自己还原。
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  }, []);
+
+  useEffect(() => {
+    // 探索（路演 + 项目）是一条连续滚动，位置由 DiscoverFeed 自己管：
+    // 切段、返回、深链落点都要求「停在原处」，统一回顶会把它们全部冲掉（2026-12-10）。
+    if (hash.path === 'events' || hash.path === 'projects') return;
     window.scrollTo(0, 0);
   }, [hash]);
 

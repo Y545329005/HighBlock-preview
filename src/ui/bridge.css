@@ -484,59 +484,6 @@
   color: var(--hb-muted);
 }
 
-/* ============================================================================
-   基金页（2026-12-04 · 四格底栏，基金升为一级页）
-   规则同上：桥接只换表面（白底 + 发丝线 + 锐角），卡片的三带结构不动。
-   ========================================================================== */
-
-:is(.hb-app, .hb-gate).funds-page .page-header h1 {
-  font-size: var(--hb-display-sm);
-  letter-spacing: var(--hb-tracking-display);
-  line-height: 1.15;
-  font-weight: 700;
-}
-
-:is(.hb-app, .hb-gate) .p-funds-card {
-  background: var(--hb-bg);
-  border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r2);
-  box-shadow: none;
-  padding: var(--hb-s4);
-  margin-bottom: var(--hb-s2);
-}
-
-/* 按压态只留透明度，不再有投影与位移（新语言无浮层感） */
-:is(.hb-app, .hb-gate) .p-funds-card:active {
-  transform: none;
-  box-shadow: none;
-  background: var(--hb-panel);
-}
-
-:is(.hb-app, .hb-gate) .p-funds-card-name {
-  font-size: var(--hb-text-2xl);
-  font-weight: 700;
-}
-
-:is(.hb-app, .hb-gate) .p-funds-card-return-label,
-:is(.hb-app, .hb-gate) .p-funds-card-risk,
-:is(.hb-app, .hb-gate) .p-funds-card-fact-k {
-  color: var(--hb-muted);
-}
-
-:is(.hb-app, .hb-gate) .p-funds-card-facts,
-:is(.hb-app, .hb-gate) .p-funds-card-fact + .p-funds-card-fact {
-  border-color: var(--hb-line);
-}
-
-:is(.hb-app, .hb-gate) .p-funds-card-held {
-  background: var(--hb-panel);
-  color: var(--hb-text);
-}
-
-:is(.hb-app, .hb-gate) .p-funds-footnote {
-  color: var(--hb-muted);
-}
-
 /* 资产页流动性阶梯（2026-12-05）：四格 = 立即可用 / 可赎回 / 处理中 / 锁定期内，
    四格相加 = 总额。两列两行，窄屏竖排。 */
 :is(.hb-app, .hb-gate) .asset-ladder {

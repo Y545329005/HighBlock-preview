@@ -343,17 +343,29 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                   {/* 有页签时页签下沿已是分隔线，段头不再叠一条 border-top。 */}
                   <div className={`hb-invest-sec${showTabs ? ' is-tabbed' : ''}`}>
                     <h2>{t('基金持仓')}</h2>
-                    {/* 2026-12-10：产品列表移到探索第四段，财富只回答「已投的」。 */}
-                    {!piOk ? (
+                    <span className="hb-invest-sec-links">
+                      {/* 2026-12-10：产品列表移到探索第四段，财富只回答「已投的」；
+                          基金账户视图（基金资产 + 交易与对账 + 全部持仓）的入口也落在这里，
+                          探索货架不再显示任何持仓信息。 */}
+                      {!piOk ? (
+                        <button
+                          type="button"
+                          className="hb-invest-sec-link"
+                          onClick={() => navigate('#pi-services')}
+                        >
+                          {t('了解专业投资者服务')}
+                          <ChevronRight size={13} aria-hidden="true" />
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="hb-invest-sec-link"
-                        onClick={() => navigate('#pi-services')}
+                        onClick={() => navigate('#funds/holdings')}
                       >
-                        {t('了解专业投资者服务')}
+                        {t('持仓明细')}
                         <ChevronRight size={13} aria-hidden="true" />
                       </button>
-                    ) : null}
+                    </span>
                   </div>
                   <div>
                     {flagshipRows.map((row) => {

@@ -815,33 +815,139 @@
   flex: none;
 }
 .hb-fund-products { padding-top: var(--hb-s3); }
-/* 货架上唯一的账户视图入口（2026-12-10）：「持仓 4 只基金 ›」。
-   一行、白底描边，不占页签位；数字是只数，不是金额。 */
-.hb-fund-myhold {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-s2);
+/* 基金货架卡（2026-12-10 改版）：类型小标 → 名称 → 目标回报 + 风险 → 净值迷你曲线
+   → 三格事实。曲线是这张卡与「纯文字白卡」的分水岭：路演有封面、项目有图墙，
+   基金没有实景图，能给的质感只能是数据本身的形状。
+   卡片只包装「读」的东西；整卡即入口，没有第二个按钮。 */
+.hb-fcard {
+  display: block;
   width: 100%;
-  min-height: 48px;
-  padding: 10px 14px;
-  margin-bottom: var(--hb-s4);
+  padding: var(--hb-s4);
+  margin-bottom: var(--hb-s3);
   border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r1);
+  border-radius: var(--hb-r2);
   background: var(--hb-bg);
   color: var(--hb-text);
   font: inherit;
   text-align: left;
+  appearance: none;
 }
-.hb-fund-myhold-k {
-  font-size: var(--hb-text-lg);
+.hb-fcard:active { background: var(--hb-panel); }
+.hb-fcard-head {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  min-height: 20px;
+}
+.hb-fcard-type {
+  font-size: var(--hb-text-xs);
+  letter-spacing: .1em;
+  color: var(--hb-muted);
+}
+.hb-fcard-held {
+  padding: 1px 8px;
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-gold-soft);
+  color: var(--hb-gold-text);
+  font-size: var(--hb-text-xs);
   font-weight: 700;
 }
-.hb-fund-myhold-v {
+.hb-fcard-head svg {
   margin-left: auto;
+  color: var(--hb-gold);
+  flex: none;
+}
+.hb-fcard-name {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-xl);
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+.hb-fcard-return {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+  margin-top: var(--hb-s2);
+}
+.hb-fcard-return b {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.hb-fcard-risk {
   font-size: var(--hb-text-sm);
   color: var(--hb-muted);
 }
-.hb-fund-myhold svg { color: var(--hb-gold-text); }
+/* 高风险是「这只比别的更险」的提示，用警示文字档，不用品牌色（金色不做小字） */
+.hb-fcard-risk.is-high {
+  color: var(--hb-warning-text);
+  font-weight: 700;
+}
+.hb-fcard-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-fcard-spark {
+  display: block;
+  margin-top: var(--hb-s3);
+}
+.hb-fcard-spark-cap {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hb-fcard-spark svg {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+.hb-fcard-spark-line {
+  fill: none;
+  stroke: var(--hb-text);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.hb-fcard-spark-area {
+  fill: var(--hb-panel);
+  stroke: none;
+}
+/* 三格事实：格间发丝竖线，与详情页的事实行同一语言 */
+.hb-fcard-facts {
+  display: flex;
+  margin-top: var(--hb-s3);
+  padding-top: var(--hb-s3);
+  border-top: 1px solid var(--hb-line);
+}
+.hb-fcard-facts > span {
+  flex: 1;
+  min-width: 0;
+}
+.hb-fcard-facts > span + span {
+  padding-left: var(--hb-s3);
+  border-left: 1px solid var(--hb-line);
+}
+.hb-fcard-facts i {
+  display: block;
+  font-style: normal;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-fcard-facts b {
+  display: block;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
 
 /* 产品分组（2026-12-06）：组头只给名字与只数，与「持有基金 2」同构；
    第一组紧接页签，不再加 24px 上距。
@@ -1161,6 +1267,12 @@
   margin: var(--hb-s5) 0 var(--hb-s2);
   padding-top: var(--hb-s3);
   border-top: 1px solid var(--hb-line);
+}
+.hb-invest-sec-links {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  flex: none;
 }
 .hb-invest-sec h2 {
   margin: 0;

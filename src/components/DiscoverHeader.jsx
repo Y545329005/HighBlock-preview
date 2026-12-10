@@ -46,7 +46,7 @@ function GuestConsult() {
     </div>
   );
 }
-export default function DiscoverHeader({ navigate, current, count, countLabel, right, isLoggedIn = true, showMe = true }) {
+export default function DiscoverHeader({ navigate, current, onChange, count, countLabel, right, isLoggedIn = true, showMe = true }) {
   const { t } = useLang();
   const headRef = useRef(null);
 
@@ -138,7 +138,9 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
           fill
           ariaLabel={t('探索')}
           value={current}
-          onChange={(key) => navigate(`#${key}`)}
+          // 2026-12-10：路演与项目是同一条滚动的两段，切它们只滚动、不换页（DiscoverFeed 的 onTab）；
+          // 研究 / 基金仍是独立页面，照旧导航。不传 onChange 的页面行为不变。
+          onChange={(key) => (onChange ? onChange(key) : navigate(`#${key}`))}
           items={[
             // 页签文案与「路演」对齐用两个字：路演 / 项目 / 研究（2026-12-10 路演排第一）
             { key: 'events', label: t('路演') },

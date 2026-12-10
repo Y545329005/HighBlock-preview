@@ -4063,4 +4063,9 @@ export const en = {
   '充币已入账': "Crypto deposit credited",
   '请选择已启用的提币地址': "Select an enabled withdrawal address",
   '安全冻结生效中：安全项变更后 24 小时内无法提币': "Security freeze active: withdrawals are blocked for 24 hours after a security change",
+  '到账方式': "Transfer method",
+  '收款账户币种': "Receiving account currency",
+  '与所选收款账户一致': "Matches the selected receiving account",
+  '如需以其他币种汇款，请联络客户经理。到账币种与金额以银行实际为准。': "To remit in another currency, contact your relationship manager. The credited currency and amount are subject to the bank.",
+  '持仓明细': "Holdings detail",
 };

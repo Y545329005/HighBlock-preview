@@ -315,25 +315,51 @@ export default function FundOperation({ mode, navigate, goBack }) {
         <h2 className="fund-step-title">{t('转账至客户资金账户')}</h2>
       </div>
 
+      {/* 收款账户币种（2026-12-10 标注）：账户由币种决定——先选「钱汇到哪个账户」，
+          账号 / SWIFT / 币种随后整张卡切换。第 1 步原来那排「銀行轉賬 / FPS 轉數快」
+          是到账通道、不是币种，已降到账户卡上方作为次级选择（FPS 只支持 HKD）。 */}
+      <div className="deposit-ccy" role="group" aria-label={t('收款账户币种')}>
+        {depositCurrencies.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={`deposit-ccy-btn${activeCurrency === c.key ? ' is-on' : ''}`}
+            aria-pressed={activeCurrency === c.key}
+            onClick={() => {
+              setCurrency(c.key);
+              // 美元只能走国际电汇：SWIFT / 银行编号 / 地址是必填项，选 USD 时直接展开
+              setMoreOpen(c.key !== 'HKD');
+              setError('');
+            }}
+          >
+            <b>{c.key === 'HKD' ? t('港币账户') : c.key === 'USD' ? t('美元账户') : c.key}</b>
+            <span>{c.key}</span>
+          </button>
+        ))}
+      </div>
+
       {/* 到账通道（2026-12-03）：FPS 只开 HKD；USD 不显示该选项 */}
       {fpsAvailable ? (
-        <div className="fund-method-chips" style={{ marginBottom: 'var(--space-3)' }}>
-          <button
-            type="button"
-            className={`chip ${effectiveMethod === 'bank' ? 'active' : ''}`}
-            aria-pressed={effectiveMethod === 'bank'}
-            onClick={() => setDepositMethod('bank')}
-          >
-            {t('银行转账')}
-          </button>
-          <button
-            type="button"
-            className={`chip ${effectiveMethod === 'fps' ? 'active' : ''}`}
-            aria-pressed={effectiveMethod === 'fps'}
-            onClick={() => setDepositMethod('fps')}
-          >
-            {t('FPS 转数快')}
-          </button>
+        <div className="deposit-method">
+          <span className="deposit-method-k">{t('到账方式')}</span>
+          <div className="fund-method-chips">
+            <button
+              type="button"
+              className={`chip ${effectiveMethod === 'bank' ? 'active' : ''}`}
+              aria-pressed={effectiveMethod === 'bank'}
+              onClick={() => setDepositMethod('bank')}
+            >
+              {t('银行转账')}
+            </button>
+            <button
+              type="button"
+              className={`chip ${effectiveMethod === 'fps' ? 'active' : ''}`}
+              aria-pressed={effectiveMethod === 'fps'}
+              onClick={() => setDepositMethod('fps')}
+            >
+              {t('FPS 转数快')}
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -396,11 +422,15 @@ export default function FundOperation({ mode, navigate, goBack }) {
 
       <div className="card fund-operation-form">
         <div className="form-group">
-          {/* 语义纠正（2026-10-29 标注反馈）：这是「你汇出的是什么币」，不是「系统承诺入账什么币」。
-              用户可能汇错币种，银行仍可能入账（换汇入账或挂账），所以只声明事实、由财务按实际到账核对。 */}
+          {/* 2026-12-10：币种在第 1 步已经选过（它决定收款账户是哪一个），第 2 步不再问第二遍——
+              同一件事两个控件、改上面一个下面的值不动，用户会以为没生效。
+              保留一行事实：登记的是哪个币种，钱会进哪一类份额。 */}
           <label className="form-label">{t('汇款币种')}</label>
-          {renderCurrencyChips(depositCurrencies)}
-          <p className="fund-field-hint">{t('按你实际汇出的币种填写；到账币种与金额以银行实际为准。')}</p>
+          <div className="deposit-ccy-fact">
+            <b>{activeCurrency}</b>
+            <span>{t('与所选收款账户一致')}</span>
+          </div>
+          <p className="fund-field-hint">{t('如需以其他币种汇款，请联络客户经理。到账币种与金额以银行实际为准。')}</p>
           <p className="fund-field-hint">{t('HKD 到账仅可申购港币份额基金；USD 到账仅可申购美元份额基金。')}</p>
         </div>
 

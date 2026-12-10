@@ -4684,6 +4684,76 @@ input, select, textarea {
   cursor: not-allowed;
 }
 
+/* 收款账户币种（2026-12-10）：两个等宽胶囊，选中填充品牌深蓝。
+   它回答「钱汇到哪个账户」，比下面的到账方式重一档——账户选错，后面的信息全部是错的。 */
+.deposit-ccy {
+  display: flex;
+  gap: 8px;
+  margin-bottom: var(--space-3);
+}
+.deposit-ccy-btn {
+  flex: 1;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.deposit-ccy-btn b { font-size: 14px; font-weight: 700; }
+.deposit-ccy-btn span {
+  font-size: 12px;
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+}
+.deposit-ccy-btn.is-on {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.deposit-ccy-btn.is-on span { color: rgba(255, 255, 255, 0.72); }
+
+/* 到账方式：币种之后的次级选择，一行小字 + 两枚筹码 */
+.deposit-method {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-3);
+}
+.deposit-method-k {
+  flex: none;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.deposit-method .fund-method-chips { flex: 1; }
+/* 到账方式是次级选择：选中用浅底 + 主色字，不与上面那两枚实心账户键抢视觉重量 */
+.deposit-method .chip.active {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* 汇款币种事实行：第 2 步不再选择（币种由第 1 步的收款账户决定） */
+.deposit-ccy-fact {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.deposit-ccy-fact b { font-size: 16px; font-weight: 700; }
+.deposit-ccy-fact span { font-size: 12px; color: var(--text-secondary); }
+
 .fund-evidence-box {
   margin-top: var(--space-2);
   border: 1.5px dashed var(--border);
@@ -9890,112 +9960,6 @@ input, select, textarea {
 .segmented-control.transaction-tabs::-webkit-scrollbar { display: none; }
 .segmented-control.transaction-tabs button { white-space: nowrap; }
 
-/* ===== 基金列表决策卡（2026-10-28 改版，替代 fund-card 徽章大卡）=====
-   新类一律 p-funds-*：详情页仍在用 fund-card / fund-return / fund-metrics，
-   两套互不影响，改列表不会牵连 FundDetail。 */
-.p-funds-head { align-items: center; }
-
-/* 吸顶条与第一张卡之间留一口气：sticky 自带阴影，贴边会被看成「卡片被切掉」 */
-.subpage-sticky + .p-funds-card { margin-top: var(--space-2); }
-
-.p-funds-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  text-align: left;
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-3);
-  margin-bottom: var(--space-2);
-  transition: box-shadow 0.16s ease, transform 0.16s ease;
-}
-/* 按下反馈：整卡可点但没有箭头动画，用极轻的缩放交代「这一下点到了」 */
-.p-funds-card:active { transform: scale(0.993); box-shadow: var(--shadow-md); }
-.p-funds-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-
-.p-funds-card-head { display: flex; align-items: center; gap: var(--space-2); }
-.p-funds-card-name {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-xl);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.p-funds-card-head svg { flex-shrink: 0; color: var(--text-tertiary); }
-
-/* 收益与风险同行两端：高收益/高风险本来就是成对判断，拆成两带只是多一块地板 */
-.p-funds-card-return { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
-.p-funds-card-rate { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-.p-funds-card-return-value {
-  flex-shrink: 0;
-  font-size: var(--text-4xl);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-}
-/* 口径（目标回报/预期年化）不做弱化：跨产品扫读时它决定了这个数字能不能横向比较 */
-.p-funds-card-return-label {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.p-funds-card-risk { flex-shrink: 0; font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; }
-.p-funds-card-risk.is-high { color: var(--danger); font-weight: 500; }
-
-/* 条款带：锁定期 / 起投 同一行（label + value 内联，不再一格一个地板） */
-.p-funds-card-facts {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  row-gap: 4px;
-  margin-top: 10px;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border-light);
-}
-.p-funds-card-fact { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.p-funds-card-fact + .p-funds-card-fact {
-  padding-left: var(--space-2);
-  border-left: 1px solid var(--border-light);
-}
-.p-funds-card-fact-k { font-size: var(--text-xs); color: var(--text-secondary); white-space: nowrap; }
-.p-funds-card-fact-v {
-  font-size: var(--text-md);
-  font-weight: 600;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-/* 已持有：只对本人持仓出现，挂在名称行（状态属于「这是我的哪个产品」） */
-.p-funds-card-held {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--primary-light);
-  color: var(--primary);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* 页尾注脚：审核留痕，不声称起告知作用（风险告知在详情页与申购确认环节）。
-   单句 22 字：390 与 320 都单行不折——多一句 PI 声明就会撑破一行，而 PI 已由页面门控强制执行。
-   居中：它是页脚声明，不是正文段落；左对齐时右侧留 120px 空档会被看成「没排完」。 */
-.p-funds-footnote {
-  margin: var(--space-3) 0 var(--space-2);
-  font-size: var(--text-xs);
-  line-height: 1.6;
-  color: var(--text-secondary);
-  text-align: center;
-  text-wrap: balance;
-}
 
 /* 净值序列不足（新发布产品、或草稿还没有净值）：给一句说明，而不是画一个单点图。
    单点会被当成「零跨度区间」，图上什么都没有，区间收益却是 +0.0%——看起来像真业绩。 */

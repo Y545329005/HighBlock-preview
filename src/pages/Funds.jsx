@@ -63,6 +63,24 @@ function formatMinInvestment(amount, lang, unitWan, currency = 'HKD') {
   return amount % 10000 === 0 ? `${sym} ${amount / 10000}${unitWan}` : `${sym} ${amount.toLocaleString('en-US')}`;
 }
 
+// 货架卡上的迷你净值曲线（2026-12-10 改版）：取序列末 26 个周频点（半年），
+// 纯 SVG、无坐标轴、无刻度——这一格回答「走势像不像话」，精确口径与区间收益留给详情页。
+// 点数即周数，图注按实际点数生成，不写死「26 週」。
+const SPARK_POINTS = 26;
+function sparkOf(series) {
+  const src = Array.isArray(series) ? series.slice(-SPARK_POINTS) : [];
+  if (src.length < 2) return null;
+  const min = Math.min(...src);
+  const max = Math.max(...src);
+  const span = max - min || 1;
+  const pts = src.map((v, i) => {
+    const x = (i / (src.length - 1)) * 240;
+    const y = 33 - ((v - min) / span) * 30; // 3 ~ 33，上下各留 3px
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  return { line: pts.join(' '), area: `0,36 ${pts.join(' ')} 240,36`, weeks: src.length };
+}
+
 // 持仓状态只给一个最需要知道的结论：赎回中 > 可赎回 > 锁定期 > 持有中。
 // 部分锁定 + 部分可赎回时显示「可赎回」，锁定明细留在详情页，不在列表里拆两行。
 function statusOf(row, t) {
@@ -87,7 +105,6 @@ export default function Funds({ tab: tabProp, navigate, isLoggedIn = true }) {
     ? getFundPortfolio()
     : { rows: [], marketValueHKD: 0, costHKD: 0, pnlHKD: 0, latestNavDate: null, pendingRedeemHKD: 0 };
   const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
-  const hasHoldings = p.rows.length > 0;
   const products = piOk ? funds.filter(f => f.status === 'open') : [];
   const productList = sortFunds(products);
   const heldFundIds = new Set(p.rows.map(r => r.fundId));
@@ -234,19 +251,6 @@ export default function Funds({ tab: tabProp, navigate, isLoggedIn = true }) {
             </>
           ) : (
             <div className="hb-fund-products">
-              {/* 非 PI / 过期 PI 也要有这一行：账户视图是服务面（持仓、对账、赎回），
-                  PI 过期不该把人锁在自己的基金外面（2026-12-06 口径）。 */}
-              {hasHoldings ? (
-                <button
-                  type="button"
-                  className="hb-fund-myhold"
-                  onClick={() => navigate('#funds/holdings')}
-                >
-                  <span className="hb-fund-myhold-k">{t('持仓')}</span>
-                  <span className="hb-fund-myhold-v">{p.rows.length} {t('只基金')}</span>
-                  <ChevronRight size={15} aria-hidden="true" />
-                </button>
-              ) : null}
               {!piOk ? (
                 <div className="hb-fund-pi">
                   <HbNote>{t('需完成专业投资者（PI）认证后方可查看并申购基金产品')}</HbNote>
@@ -256,43 +260,56 @@ export default function Funds({ tab: tabProp, navigate, isLoggedIn = true }) {
                 <>
                   <section className="hb-fund-group">
                       <h2 className="hb-h2 hb-sec-h">{t('产品')}<em>{productList.length}</em></h2>
-                      {productList.map(f => (
-                        <button
-                          key={f.id}
-                          className="p-funds-card"
-                          onClick={() => navigate(`#fund/${f.id}`)}
-                          aria-label={`${t(f.name)} · ${t('查看详情')}`}
-                        >
-                          <span className="p-funds-card-head">
-                            <span className="p-funds-card-name" title={t(f.name)}>{t(f.name)}</span>
-                            {heldFundIds.has(f.id) && <span className="p-funds-card-held">{t('已持有')}</span>}
-                            <ChevronRight size={16} />
-                          </span>
-
-                          <span className="p-funds-card-return">
-                            <span className="p-funds-card-rate">
-                              <span className="p-funds-card-return-value">{prettyReturn(t(f.returnValue))}</span>
-                              <span className={f.riskLevel === HIGH_RISK ? 'p-funds-card-risk is-high' : 'p-funds-card-risk'}>
+                      {productList.map(f => {
+                        const spark = sparkOf(f.navSeries);
+                        return (
+                          <button
+                            key={f.id}
+                            className="hb-fcard"
+                            onClick={() => navigate(`#fund/${f.id}`)}
+                            aria-label={`${t(f.name)} · ${t('查看详情')}`}
+                          >
+                            <span className="hb-fcard-head">
+                              <span className="hb-fcard-type">{t(f.type)}</span>
+                              {heldFundIds.has(f.id) && <span className="hb-fcard-held">{t('已持有')}</span>}
+                              <ChevronRight size={15} aria-hidden="true" />
+                            </span>
+                            <span className="hb-fcard-name">{t(f.name)}</span>
+                            <span className="hb-fcard-return">
+                              <b>{prettyReturn(t(f.returnValue))}</b>
+                              <span className={f.riskLevel === HIGH_RISK ? 'hb-fcard-risk is-high' : 'hb-fcard-risk'}>
                                 {t(f.riskLevel)}
                               </span>
                             </span>
-                            <span className="p-funds-card-return-label">{t(f.returnLabel)} · {t(f.returnNote)}</span>
-                          </span>
-
-                          <span className="p-funds-card-facts">
-                            <span className="p-funds-card-fact">
-                              <span className="p-funds-card-fact-k">{t('锁定期')}</span>
-                              <span className="p-funds-card-fact-v">{fundMonthsLabel(f.lockMonths, t, t('无锁定'))}</span>
-                            </span>
-                            <span className="p-funds-card-fact">
-                              <span className="p-funds-card-fact-k">{t('起投')}</span>
-                              <span className="p-funds-card-fact-v">
-                                {formatMinInvestment(f.minInvestment, lang, t('万'), f.navMeta?.currency || 'HKD')}
+                            <span className="hb-fcard-sub">{t(f.returnLabel)} · {t(f.returnNote)}</span>
+                            {spark ? (
+                              <span className="hb-fcard-spark">
+                                <span className="hb-fcard-spark-cap">
+                                  {t('净值走势')} · {spark.weeks} {t('周')}
+                                </span>
+                                <svg viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                                  <polyline className="hb-fcard-spark-area" points={spark.area} />
+                                  <polyline className="hb-fcard-spark-line" points={spark.line} />
+                                </svg>
+                              </span>
+                            ) : null}
+                            <span className="hb-fcard-facts">
+                              <span>
+                                <i>{t('锁定期')}</i>
+                                <b>{fundMonthsLabel(f.lockMonths, t, t('无锁定'))}</b>
+                              </span>
+                              <span>
+                                <i>{t('起投')}</i>
+                                <b>{formatMinInvestment(f.minInvestment, lang, t('万'), f.navMeta?.currency || 'HKD')}</b>
+                              </span>
+                              <span>
+                                <i>{t('赎回')}</i>
+                                <b>T+{f.redemptionDays}</b>
                               </span>
                             </span>
-                          </span>
-                        </button>
-                      ))}
+                          </button>
+                        );
+                      })}
                   </section>
                   {products.length === 0 && <HbEmpty title={t('暂无基金')} />}
                 </>
