@@ -11837,7 +11837,7 @@ export const amountPresets = [
   { value: 5000000, label: '500万' },
 ];
 
-// 档位增删（后台系统配置页可配置——用户侧 SubscribeSheet 实时读取共享数组，配置即生效）
+// 档位增删（后台系统配置页可配置；2026-12-10 起用户侧意向弹层已删除，配置仅供历史数据展示）
 // 校验 + 审计 + 持久化（logAudit/Storage 为文件后部定义，运行时已就绪）
 export function addAmountPreset(value, operator) {
   const v = Math.round(Number(value));

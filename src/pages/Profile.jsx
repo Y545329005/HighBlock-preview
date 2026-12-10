@@ -4,6 +4,7 @@ import { kycMetaOf, piMetaOf, piStateOf } from '../lib/accountStatus';
 import AccountManager from '../components/AccountManager';
 import { maskEmail, copyText } from '../lib';
 import { useLang } from '../i18n';
+import { featureEntry } from '../mock/features';
 import { HbList, HbRow } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -126,8 +127,9 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
   // 待办页已下线：动作类提示留在拦截点（申购 / 认购 / 认证），等待类留在业务页；
   // 角标不再有承载——一个数着「等平台」的角标永远清不掉，只是噪音。
   // 2026-12-06：咨询记录从财富页移到这里——它是服务过程，不是资产。
+  const ciesEntry = featureEntry('cies', '#cies');
   const primaryItems = [
-    { icon: Landmark, label: '投资移民配套', hash: '#cies' },
+    ...(ciesEntry ? [{ icon: Landmark, label: '投资移民配套', hash: ciesEntry.hash }] : []),
     { icon: FolderOpen, label: '文件中心', hash: '#documents' },
     { icon: MessageCircle, label: '咨询记录', hash: '#inquiries' },
     { icon: Footprints, label: '年度投资足迹', hash: '#annual-review' },

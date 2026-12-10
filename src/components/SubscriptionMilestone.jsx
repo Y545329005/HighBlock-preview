@@ -15,7 +15,7 @@ export default function SubscriptionMilestone({ status }) {
   if (status === 'unallocated') {
     return (
       <div className="milestone-unallocated">
-        {t('本轮已结束，如有进一步意向请联系您的专属客户经理')}
+        {t('本轮已结束，如需进一步了解请联系您的专属客户经理')}
       </div>
     );
   }

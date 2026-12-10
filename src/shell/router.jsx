@@ -189,6 +189,24 @@ export const PAGE_PREFETCH = [
 export function renderAppPage(path, param, ctx) {
   // 功能锁态（2026-12-03 · 先建后锁）：crypto 已于 2026-12-06 开闸（features.js 为 LIVE），
   // 本分支只在把 state 改回 locked 时生效；锁住的服务不该再让用户签一份开通确认。
+  // 数法转换 / CIES 的锁态（2026-12-10 自查补）：入口仍在，点进来是统一说明页，
+  // 与质押、数字资产同一套 ComingSoon，不另造空壳。
+  if (isFeatureLocked('convert') && (path === 'convert' || path === 'convert-records')) {
+    return (
+      <ComingSoon
+        feature="convert"
+        onBack={() => ctx.goBack('#asset')}
+      />
+    );
+  }
+  if (isFeatureLocked('cies') && path === 'cies') {
+    return (
+      <ComingSoon
+        feature="cies"
+        onBack={() => ctx.goBack('#profile')}
+      />
+    );
+  }
   if (isFeatureLocked('crypto') && DIGITAL_ASSET_PATHS.has(path)) {
     return (
       <ComingSoon

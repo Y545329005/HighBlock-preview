@@ -553,16 +553,16 @@ export default function AdminUsers({ navigate, detailId, admin }) {
 
             {/* 业务记录：申购明细（2026-08-15：纯展示，去跳转 + 去 chevron；档案 = 看，业务处理去独立菜单） */}
             <div className="card kyc-review-block">
-              <h4 className="card-title">问卷记录（{selSubs.length}）{selSubs.length > 0 && <span className="card-title-sub">累计 HK$ {formatCurrency(sel.subTotal)}</span>}</h4>
+              <h4 className="card-title">历史问卷（{selSubs.length}）<span className="card-title-sub">只读</span></h4>
               {selSubs.length > 0 ? selSubs.map(s => (
                 <div className="admin-user-rec" key={s.id}>
                   <div className="admin-user-rec-head">
                     <strong>{s.projectName}</strong>
                     <span className={`status-badge admin-status-${s.status}`}>{s.status === 'submitted' ? '文件已提交' : s.status === 'allocated' ? '已完成' : s.status === 'signed' ? '已完成' : '暂无需推进'}</span>
                   </div>
-                  <div className="admin-user-rec-meta">HK$ {formatCurrency(s.amount || 0)} · {s.createdAt}</div>
+                  <div className="admin-user-rec-meta">{s.createdAt}</div>
                 </div>
-              )) : <div className="text-muted text-sm">暂无问卷记录</div>}
+              )) : <div className="text-muted text-sm">暂无历史问卷</div>}
             </div>
 
             {/* 业务记录：报名明细（2026-08-15：纯展示，去跳转 + 去 chevron） */}

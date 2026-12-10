@@ -114,7 +114,7 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
   return (
     <div className="admin-page">
       <div className="admin-page-header">
-        <h1>问卷记录</h1>
+        <h1>历史问卷（只读）</h1>
         <span className="text-muted admin-header-summary">
           共 {projectRows.length} 个项目 · 待跟进 {pendingFollowCount} 笔 · 跟进中 {followingCount} 笔
         </span>
@@ -131,14 +131,12 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
       <div className="admin-table admin-table--subs">
         <div className="admin-table-header">
           <span className="col-name">项目</span>
-          <span className="col-amount">累计意向档位</span>
           <span className="col-count">问卷笔数</span>
           <span className="col-pending">待处理</span>
-          <span className="col-date">意向截止</span>
+          <span className="col-date">截止日</span>
           <span className="col-actions">操作</span>
         </div>
         {visibleRows.map(r => {
-          const cur = getCurrencySymbol(r.project.currency);
           return (
             <div
               key={r.project.id}
@@ -152,7 +150,6 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
                 <strong title={r.project.title}>{r.project.title}</strong>
                 <span className="text-muted text-sm">{getProjectStageSlug(r.project.stage)} · {r.project.sector}</span>
               </span>
-              <span className="col-amount">{cur} {formatCurrency(r.total || 0)}</span>
               <span className="col-count">{r.subs.length}</span>
               <span className="col-pending">
                 {r.pendingTotal > 0 ? (
@@ -201,12 +198,7 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
               <div className="admin-confirm-view">
                 <div className="admin-confirm-title">{confirmText?.title}</div>
                 <p className="admin-confirm-desc">{confirmText?.desc}</p>
-                {confirmSub && (
-                  <div className="admin-confirm-row">
-                    <span>意向档位</span>
-                    <strong>{(confirmSub.amount || 0) > 0 ? `${getCurrencySymbol(selectedProject.currency)} ${formatCurrency(confirmSub.amount || 0)}` : '无意向'}</strong>
-                  </div>
-                )}
+
                 {errorMsg && <p className="form-error">{errorMsg}</p>}
               </div>
             ) : (
@@ -214,10 +206,8 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
                 {/* 项目汇总卡（待处理口径与列表一致） */}
                 <div className="card admin-sub-summary">
                   <div className="admin-sub-summary-main">
-                    <span className="text-muted text-sm">累计意向档位</span>
-                    <strong className="admin-sub-summary-value">
-                      {getCurrencySymbol(selectedProject.currency)} {formatCurrency(projSubs.reduce((s, x) => s + (x.amount || 0), 0) || 0)}
-                    </strong>
+                    <span className="text-muted text-sm">本页问卷</span>
+                    <strong className="admin-sub-summary-value">{projSubs.length}</strong>
                   </div>
                   <div className="admin-sub-summary-stats">
                     <span>共 {projSubs.length} 笔 · 已完成 {projSubs.filter(s => s.status === 'signed').length}</span>
@@ -232,7 +222,7 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
                     </span>
                   </div>
                   {selectedProject.intentDeadline && (
-                    <p className="text-muted text-sm admin-sub-deadline">意向截止 {selectedProject.intentDeadline}</p>
+                    <p className="text-muted text-sm admin-sub-deadline">截止 {selectedProject.intentDeadline}</p>
                   )}
                 </div>
 
@@ -243,7 +233,6 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
                     {waiting.length > 0 && <span className="admin-sub-detail-note">待跟进 {waiting.length} 位</span>}
                   </div>
                   {projSubs.map(s => {
-                    const cur = getCurrencySymbol(selectedProject.currency);
                     return (
                       <div className="admin-sub-row" key={s.id}>
                         <div className="admin-sub-investor">
@@ -253,13 +242,12 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
                           <span className="admin-sub-meta">客户经理：{getManagerForUser(s.userId)?.name || '未分配'}</span>
                           <span className="admin-sub-meta">{formatListDateTime(s.createdAt)}</span>
                         </div>
-                        <span className="admin-sub-amount">{(s.amount || 0) > 0 ? `${cur} ${formatCurrency(s.amount || 0)}` : '无意向'}</span>
                         <div className="admin-sub-actions">
                           {s.status === 'submitted' && (
                             <>
                               <button
                                 className="btn btn-sm btn-primary"
-                                title="转客户经理跟进（意向金额仅作沟通参考，不做额度分配）"
+                                title="转客户经理跟进"
                                 onClick={() => {
                                   setConfirm({ projectId: selectedProject.id, subId: s.id, action: 'allocate' });
                                   setErrorMsg('');

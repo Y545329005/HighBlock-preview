@@ -11,7 +11,7 @@ import {
 import { authNudgeState } from '../lib/accountStatus';
 import { fmtCryptoExact } from '../components/CryptoBits';
 import { useLang } from '../i18n';
-import { isFeatureHidden, isFeatureLocked } from '../mock/features';
+import { isFeatureHidden, isFeatureLocked, featureEntry } from '../mock/features';
 import { HbButton } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -139,6 +139,8 @@ export default function AssetOverview({ navigate }) {
 
   const mask = '••••';
   const pledgeLocked = isFeatureLocked('pledge');
+  // 数法转换入口（2026-12-10 自查补）：此前只能从 Web3 钱包/提币页进，资金页数币段没有入口。
+  const convertEntry = featureEntry('convert', '#convert');
   // 闲置资金（2026-12-06）：入口放宫格之前——它是「现金还能做什么」的第一顺位，
   // 而不是同一层级的工具箱。数字是「本次可扫入」，不是账户余额。
   const mmfQuote = getMmfSweepQuote();
@@ -359,6 +361,15 @@ export default function AssetOverview({ navigate }) {
             </HbButton>
           </div>
         )}
+
+        {convertEntry && (isAll || isCrypto) && crypto ? (
+          <div className="asset-cta asset-cta--links">
+            <button type="button" className="asset-linkbtn" onClick={() => navigate(convertEntry.hash)}>
+              {t('数币兑换')}
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+        ) : null}
 
         {cashTotalHKD > 0 ? (
           <button type="button" className="asset-sweep" onClick={() => navigate('#idle-cash')}>

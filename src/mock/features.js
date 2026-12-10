@@ -113,6 +113,9 @@ export const FEATURES = {
     state: FEATURE_STATE.LIVE,
     title: '数法转换',
     note: '双向报价、冻结、复核、执行与回执。',
+    // 2026-12-10 自查补：原来只有状态没有出入口清单，后台切「隐藏」既不收菜单也不拦深链。
+    appPaths: ['convert', 'convert-records'],
+    adminMenus: ['convert'],
   },
   // 投资移民配套（2026-12-10）：只做投资侧与交易文件出具（受委聘金融中介机构 +
   // 指定账户结单/成交单据/资金流水），不代辦入境申请、不出净资产履行规定文件。
@@ -167,6 +170,15 @@ export function isFeatureLocked(key) {
 
 export function isFeatureVisible(key) {
   return featureState(key) !== FEATURE_STATE.HIDDEN;
+}
+
+/** 入口统一口径（2026-12-10 自查补）：hidden 不渲染；locked 落统一说明页；live 走真实路由。
+    入口自己拼 `#coming-soon/${key}` 容易出现「这里写死、那里忘了」——收口到一个函数。 */
+export function featureEntry(key, liveHash) {
+  const state = featureState(key);
+  if (state === FEATURE_STATE.HIDDEN) return null;
+  if (state === FEATURE_STATE.LOCKED) return { hash: `#coming-soon/${key}`, locked: true };
+  return { hash: liveHash, locked: false };
 }
 
 export function isFeatureHidden(key) {

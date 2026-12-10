@@ -684,6 +684,7 @@ export const en = {
   '阅读链接（文件较大）': 'Read link (large file)',
   '附件为本篇报告的 PDF，已内嵌收件人水印，请勿转发。': 'The attachment is this report as a PDF with the recipient watermark embedded; do not forward it.',
   '按已冻结与已确认订单计算，撤销会即时回退': 'Calculated on frozen and confirmed orders; cancelling rolls it back immediately.',
+  '本轮已结束，如需进一步了解请联系您的专属客户经理': 'This round has ended. Contact your relationship manager to learn more.',
   '转账凭证': 'Transfer receipt',
   '转账凭证（可选）': 'Transfer receipt (optional)',
   '可上传回单或截图，便于财务核对；不传也可以先提交。': 'Upload a receipt or screenshot to help finance reconcile; you can also submit without one.',

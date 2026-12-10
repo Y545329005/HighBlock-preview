@@ -8,6 +8,7 @@ import { useLang } from '../i18n';
 import { CryptoAssetIcon, fmtCryptoExact, fmtTimeLeft } from '../components/CryptoBits';
 import EnvSwitch from '../components/EnvSwitch';
 import { providerName } from '../mock/services';
+import { featureEntry } from '../mock/features';
 import { HbButton, HbEmpty } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -37,6 +38,7 @@ function networkLabelOf(row) {
 
 export default function CryptoWallet({ navigate, goBack, preview = false }) {
   const { t, lang } = useLang();
+  const convertEntry = featureEntry('convert', '#convert');
   const [showAll, setShowAll] = useState(false);
   const [, setTick] = useState(0);
   const kycOk = currentUser.kyc_status === KYC_STATUS.APPROVED;
@@ -113,9 +115,11 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
           <button className="hb-cw-chip" onClick={() => navigate('#crypto-addresses')} disabled={!kycOk}>
             <BookUser size={14} aria-hidden="true" />{t('地址簿')}
           </button>
-          <button className="hb-cw-chip" onClick={() => navigate('#convert')}>
-            <ArrowLeftRight size={14} aria-hidden="true" />{t('数币兑换')}
-          </button>
+          {convertEntry ? (
+            <button className="hb-cw-chip" onClick={() => navigate(convertEntry.hash)}>
+              <ArrowLeftRight size={14} aria-hidden="true" />{t('数币兑换')}
+            </button>
+          ) : null}
           <button className="hb-cw-chip" onClick={() => navigate('#crypto-records')}>
             <History size={14} aria-hidden="true" />{t('记录')}
           </button>

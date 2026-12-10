@@ -8,6 +8,7 @@ import {
   submitCryptoWithdrawal, currentUser, logCryptoCall,
 } from '../mock/data';
 import { useLang } from '../i18n';
+import { featureEntry } from '../mock/features';
 import { providerName } from '../mock/services';
 import { CryptoAssetIcon, CryptoChip, fmtCrypto, fmtTimeLeft } from '../components/CryptoBits';
 import '../ui/tokens.css';
@@ -21,6 +22,7 @@ const shortAddr = (a) => (a ? `${a.slice(0, 8)}…${a.slice(-6)}` : '');
 // 地址用选择器而不是把所有地址铺在页面上——地址多的时候，页面不该被地址簿撑满。
 export default function CryptoWithdraw({ navigate, goBack, setToast }) {
   const { t, lang } = useLang();
+  const convertEntry = featureEntry('convert', '#convert');
   const [assetCode, setAssetCode] = useState('USDT');
   const [addressId, setAddressId] = useState('');
   const [amount, setAmount] = useState('');
@@ -205,7 +207,8 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
       </div>
 
       {/* 2026-12-10：提到银行账户走数法转换（报价/复核/回执同一套状态机），不在提币页重复实现。 */}
-      <button type="button" className="card convert-entry" onClick={() => navigate('#convert')}>
+      {convertEntry ? (
+      <button type="button" className="card convert-entry" onClick={() => navigate(convertEntry.hash)}>
         <span className="convert-entry-ico"><Landmark size={18} /></span>
         <span className="convert-entry-main">
           <strong>{t('提到银行账户')}</strong>
@@ -213,6 +216,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
         </span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
+      ) : null}
 
       {pickerOpen && (
         <>
