@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { FileCheck, FolderKanban, CalendarCheck, CalendarClock, FileText, ClipboardList, ClipboardCheck, UserCheck, PackageOpen, Users, Landmark, Coins, Bell, ScrollText, Shield, Settings, LogOut, ChevronDown, KeyRound, X, BadgeCheck, HeartHandshake, LockKeyhole, Headphones, CircleDollarSign, Send, MessageCircle, Wallet, FolderOpen } from 'lucide-react';
+import { FileCheck, FolderKanban, CalendarCheck, CalendarClock, FileText, ClipboardList, ClipboardCheck, UserCheck, PackageOpen, Users, Landmark, Coins, Bell, ScrollText, Shield, Settings, LogOut, ChevronDown, KeyRound, X, BadgeCheck, HeartHandshake, LockKeyhole, Headphones, CircleDollarSign, Send, MessageCircle, Wallet, FolderOpen, SlidersHorizontal, ArrowLeftRight } from 'lucide-react';
 import { ADMIN_MENUS, getRoleMenuKeys, changeAdminPassword, getMenuBadges } from '../mock/data';
 import { hiddenFeatureForAdminMenu } from '../mock/features';
 
@@ -36,6 +36,8 @@ const MENU_ICONS = {
   publish: Send, // 发布审批（2026-11-27 本地闭环：法务审阅 → RO 签发即发布）
   'fund-products': PackageOpen, // 基金产品维护（条款/文件/净值）
   'fund-trades': Coins,   // 基金交易确认（2026-10-28 一期闭环；2026-11-17 特殊申购并入为第 3 签）
+  convert: ArrowLeftRight, // 数法转换：报价/复核/执行/回执（2026-12-10）
+  cies: Landmark, // 投资移民配套：交易文件签发（2026-12-10）
   'mandate': CircleDollarSign, // 委托业务：协议/账户/交易/估值四签（2026-11-20 日结与月报拆出）
   'mandate-daily': CalendarClock, // 委托日结：当日批量出单
   'mandate-monthly': FileText,    // 委托月报：按账户×期间出具
@@ -47,6 +49,7 @@ const MENU_ICONS = {
   audit: ScrollText,
   roles: LockKeyhole,
   admins: Shield,
+  features: SlidersHorizontal, // 功能开关（2026-12-10）：上线 / 即将开放 / 隐藏
   config: Settings,
 };
 const menuItems = ADMIN_MENUS.map(m => ({ ...m, icon: MENU_ICONS[m.key] }));

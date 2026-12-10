@@ -72,10 +72,6 @@ export default function MySubscription({ id, navigate, goBack }) {
         <div className="hb-body">
           <HbFacts
             items={[
-              {
-                label: t('意向档位'),
-                value: (subRecord.amount || 0) > 0 ? `HK$ ${formatCurrency(subRecord.amount || 0)}` : t('无意向'),
-              },
               { label: t('提交时间'), value: formatISODateTime(subRecord.createdAt) },
             ]}
           />

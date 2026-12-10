@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, Search } from 'lucide-react';
 import {
   myFundStatements, getMonthlyStatements, agreements, currentUser,
+  ciesDocRequestsOf, ciesDocTypeOf, CIES_DOC_STATUS,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { isFeatureHidden } from '../mock/features';
@@ -17,7 +18,7 @@ import '../ui/modules.css';
 //
 // 这一页只做索引与跳转，不复制文件、不另存一份正文。
 // 排序口径：按出具/生效日期倒序；同一月内不再二次排序，保持稳定。
-const KINDS = ['all', 'agreement', 'statement', 'report'];
+const KINDS = ['all', 'agreement', 'statement', 'report', 'cies'];
 
 // 用户侧协议白名单（2026-12-05 标注）：只留用户签署或接受过的文本。
 // 新增协议时先判断它是不是「用户自己的文件」，再决定加不加进来。
@@ -79,6 +80,20 @@ export default function DocumentCenter({ navigate, goBack }) {
       });
     });
 
+    // 投资移民配套（2026-12-10）：已签发/已寄出的交易文件进文件中心；待签发的不出现。
+    ciesDocRequestsOf().forEach((r) => {
+      if (![CIES_DOC_STATUS.ISSUED, CIES_DOC_STATUS.SENT].includes(r.status)) return;
+      list.push({
+        id: `cies-${r.id}`,
+        kind: 'cies',
+        title: `${t(ciesDocTypeOf(r.type)?.label || r.type)} · ${r.periodLabel}`,
+        meta: r.docNo || '',
+        date: String(r.issuedAt || r.createdAt).slice(0, 10),
+        target: '#cies',
+        icon: 'PDF',
+      });
+    });
+
     return list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   }, [lang, t]);
 
@@ -99,7 +114,7 @@ export default function DocumentCenter({ navigate, goBack }) {
   const countOf = (k) => (k === 'all' ? docs.length : docs.filter((d) => d.kind === k).length);
   const kindLabel = (k) => ({
     all: t('全部'), agreement: t('协议'), statement: t('结单'),
-    report: t('月报'),
+    report: t('月报'), cies: t('投资移民'),
   }[k]);
 
   return (

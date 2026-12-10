@@ -26,13 +26,6 @@ const currencyOptions = [
   { key: 'CNH', label: 'CNH 离岸人民币', symbol: '¥' },
 ];
 
-// 本地时间 yyyy-MM-ddThh:mm（datetime-local 的入参格式；用 toISOString 会按 UTC 少 8 小时）
-function nowLocalInput() {
-  const d = new Date();
-  const p = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
 // 汇款信息行：整行即复制目标（44px 高、比一个 16px 图标按钮好点得多），复制后短暂转绿
 // 充值 / 提现 独立页
 // 2026-10-29 充值页重构（对标持牌交易所入金页，第一性原理：入金页不是表单，是一次对账）：
@@ -50,7 +43,6 @@ export default function FundOperation({ mode, navigate, goBack }) {
   const [bankCard, setBankCard] = useState('');
   const [evidenceName, setEvidenceName] = useState('');
   const [payerRef, setPayerRef] = useState('');
-  const [transferDate, setTransferDate] = useState(nowLocalInput());
   const [moreOpen, setMoreOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
   const [error, setError] = useState('');
@@ -179,17 +171,13 @@ export default function FundOperation({ mode, navigate, goBack }) {
     };
     let ok;
     if (isDeposit) {
-      if (!evidenceName) {
-        setError(t('请上传银行转账凭证'));
-        return;
-      }
       ok = submitDepositRequest({
         ...opts,
         evidence: { name: evidenceName, size: '—', uploadedAt: '' },
         // 对账三元组（2026-10-29）：参考代码已写进用户汇款备注，是财务侧最强的匹配键
         refCode,
         refNo: payerRef,
-        transferDate: transferDate ? transferDate.replace('T', ' ').slice(0, 16) : '',
+        transferDate: '',
         // 资金去向（2026-11-13）：cash = A 现金账户；mandate = B 委托账户
         accountType: mandateTarget ? 'mandate' : 'cash',
         mandateAccountId: mandateTarget?.id || '',
@@ -349,24 +337,6 @@ export default function FundOperation({ mode, navigate, goBack }) {
         </div>
       ) : null}
 
-      {/* 参考代码：整页唯一必填的「备注」动作，也是财务把入账对上账户的唯一强键 */}
-      <div className="card fund-ref-card">
-        <div className="fund-ref-head">
-          <span className="fund-ref-label">{t('参考代码')}</span>
-          <span className="fund-ref-badge">{t('汇款备注必填')}</span>
-        </div>
-        <button type="button" className="fund-ref-code" onClick={() => copy('ref', refCode)}>
-          <strong>{refCode}</strong>
-          <span className="fund-ref-copy">
-            {copiedKey === 'ref' ? <><Check size={14} /> {t('已复制')}</> : <><Copy size={14} /> {t('复制')}</>}
-          </span>
-        </button>
-        <p className="fund-ref-note">
-          <AlertTriangle size={14} />
-          <span>{t('汇款时请在【备注 / 给收款人的信息】栏填写这 6 位代码；漏填会拖慢核对，可能需要补传凭证。')}</span>
-        </p>
-      </div>
-
       {effectiveMethod === 'fps' ? (
         <div className="card fund-acct-card">
           <div className="fund-acct-head">
@@ -463,30 +433,34 @@ export default function FundOperation({ mode, navigate, goBack }) {
 
         {renderAmountField(t('请按银行回执填写实际转账金额'))}
 
-        <div className="form-group">
-          <label className="form-label">{t('转账日期')}</label>
-          <input
-            className="form-input"
-            type="datetime-local"
-            value={transferDate}
-            onChange={e => { setTransferDate(e.target.value); setError(''); }}
-          />
+      {/* 参考代码：整页唯一必填的「备注」动作，也是财务把入账对上账户的唯一强键 */}
+      <div className="card fund-ref-card">
+        <div className="fund-ref-head">
+          <span className="fund-ref-label">{t('参考代码')}</span>
+          <span className="fund-ref-badge">{t('汇款备注必填')}</span>
         </div>
+        <button type="button" className="fund-ref-code" onClick={() => copy('ref', refCode)}>
+          <strong>{refCode}</strong>
+          <span className="fund-ref-copy">
+            {copiedKey === 'ref' ? <><Check size={14} /> {t('已复制')}</> : <><Copy size={14} /> {t('复制')}</>}
+          </span>
+        </button>
+        <p className="fund-ref-note">
+          <AlertTriangle size={14} />
+          <span>{t('汇款时请在【备注 / 给收款人的信息】栏填写这 6 位代码；漏填会拖慢核对，可能需要补传凭证。')}</span>
+        </p>
+      </div>
+
 
         <div className="form-group">
-          <label className="form-label">{t('银行回单参考号（可选）')}</label>
+          <label className="form-label">{t('转账凭证（可选）')}</label>
           <input
             className="form-input"
-            placeholder={t('回单上的参考编号，便于财务核对')}
+            placeholder={t('银行回单参考号（可选）')}
             value={payerRef}
             onChange={e => { setPayerRef(e.target.value); setError(''); }}
           />
-        </div>
-
-        <div className="form-group">
-          <label className="form-label">{t('上传转账凭证')}</label>
-          <p className="fund-field-hint">{t('凭证需含：汇款时间、金额、收付款账户、汇款编号与备注信息。')}</p>
-          <div className="fund-evidence-box" {...clickable(() => fileRef.current && fileRef.current.click())}>
+          <div className="fund-evidence-box" style={{ marginTop: 'var(--space-2)' }} {...clickable(() => fileRef.current && fileRef.current.click())}>
             <input
               ref={fileRef}
               type="file"
@@ -510,6 +484,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
               </div>
             )}
           </div>
+          <p className="fund-field-hint">{t('可上传回单或截图，便于财务核对；不传也可以先提交。')}</p>
         </div>
 
         {error && <p className="form-error">{error}</p>}

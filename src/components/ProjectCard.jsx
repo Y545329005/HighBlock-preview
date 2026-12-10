@@ -7,6 +7,7 @@ import {
   isProjectFavorite,
   toggleProjectFavorite,
   getActiveProjectOrder,
+  getProjectOfferingProgress,
   getProjectPortfolio,
   getPiStatusForUser,
   PI_STATUS,
@@ -72,6 +73,8 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
   // 对未确认身份的访客，这两个词本身就是招揽信号。公开层统一写「研究档案」。
   const status = projectStatusOf(project.id);
   const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
+  // 认购进度（2026-12-10）：只在售 offering + 当前有效 PI 才显示；非 PI 不渲染任何交易层信号。
+  const progress = piOk ? getProjectOfferingProgress(project.id) : null;
 
   const open = () => navigate(`#project/${project.id}`);
 
@@ -116,6 +119,15 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
           name={name}
           foot={<span>{code}</span>}
         />
+        {progress ? (
+          <span
+            className="hb-ring"
+            style={{ '--pct': progress.pct }}
+            aria-label={`${t('已认购')} ${progress.pct}%`}
+          >
+            <span className="hb-ring-in">{progress.pct}%</span>
+          </span>
+        ) : null}
         {logo ? (
           <span className={`hb-brandchip${wideLogo ? ' hb-brandchip--word' : ''}`} aria-hidden="true">
             <img

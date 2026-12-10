@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, ArrowLeft, ChevronRight, Check, Plus, ShieldCheck, Wallet, X,
+  AlertTriangle, ArrowLeft, ChevronRight, Check, Landmark, Plus, ShieldCheck, Wallet, X,
 } from 'lucide-react';
 import {
   cryptoAssetOf, cryptoAssets, cryptoBalanceOf, cryptoChainOf,
@@ -203,6 +203,16 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
           </>
         )}
       </div>
+
+      {/* 2026-12-10：提到银行账户走数法转换（报价/复核/回执同一套状态机），不在提币页重复实现。 */}
+      <button type="button" className="card convert-entry" onClick={() => navigate('#convert')}>
+        <span className="convert-entry-ico"><Landmark size={18} /></span>
+        <span className="convert-entry-main">
+          <strong>{t('提到银行账户')}</strong>
+          <span>{t('数币兑法币，到账后进入已认证银行卡')}</span>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
 
       {pickerOpen && (
         <>

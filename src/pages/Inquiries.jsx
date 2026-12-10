@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import {
   currentUser, subscriptions, getLiveProjectById, projectTitle,
-  subscriptionStatusLabels, formatCurrency,
+  subscriptionStatusLabels,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { HbEmpty, HbPill } from '../ui/components';
@@ -64,10 +64,7 @@ export default function Inquiries({ navigate, goBack }) {
                         <HbPill tone={SUB_TONE[rec.status] || 'plain'}>
                           {t(subscriptionStatusLabels[rec.status] || subscriptionStatusLabels.submitted)}
                         </HbPill>
-                        <span className="hb-actcard-when">
-                          {Number(rec.amount) > 0 ? `HK$ ${formatCurrency(Number(rec.amount))} · ` : ''}
-                          {shortDate(rec.createdAt)}
-                        </span>
+                        <span className="hb-actcard-when">{shortDate(rec.createdAt)}</span>
                       </span>
                     </span>
                     <span className="hb-actcard-go">{t('记录')} ›</span>

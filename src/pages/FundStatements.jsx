@@ -49,6 +49,16 @@ export default function FundStatements({ initialTab, navigate, goBack }) {
   // 年份分组零交互扛增长，与确认单页签同形）
   const months = useMemo(() => periodMonths(24), []);
 
+  // 自定义区间（2026-12-10）：默认最近 30 天，生成走已有 FundPeriodStatement 的区间计算。
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const [rangeFrom, setRangeFrom] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return ymd(d);
+  });
+  const [rangeTo, setRangeTo] = useState(() => ymd(new Date()));
+  const rangeInvalid = !rangeFrom || !rangeTo || rangeFrom > rangeTo;
+
   // 组头已标年份，行内只写月份——「2026」组头下再写「2026年10月」是同一个事实说两遍
   const monthShort = (m) => {
     if (lang === 'en') {
@@ -178,26 +188,47 @@ export default function FundStatements({ initialTab, navigate, goBack }) {
       )}
 
       {tab === 'period' && (
-        monthGroups.map(([year, rows]) => (
-          <section key={year} className="p-statements-group">
-            <h2 className="p-statements-year">{year}</h2>
-            <div className="p-statements-card">
-              {rows.map(m => (
-                <button
-                  key={m.key}
-                  type="button"
-                  className="p-statements-row"
-                  onClick={() => navigate(`#fund-period-statement/${m.from}/${m.to}`)}
-                >
-                  <span className="p-statements-main">
-                    <span className="p-statements-fund">{monthShort(m)}</span>
-                  </span>
-                  <ChevronRight size={18} className="p-statements-go" />
-                </button>
-              ))}
-            </div>
-          </section>
-        ))
+        <>
+          <div className="p-statements-range">
+            <label className="p-statements-range-field">
+              <span>{t('起始日期')}</span>
+              <input type="date" value={rangeFrom} onChange={e => setRangeFrom(e.target.value)} />
+            </label>
+            <span className="p-statements-range-sep" aria-hidden="true">—</span>
+            <label className="p-statements-range-field">
+              <span>{t('结束日期')}</span>
+              <input type="date" value={rangeTo} onChange={e => setRangeTo(e.target.value)} />
+            </label>
+            <button
+              type="button"
+              className="btn btn-primary btn-full p-statements-range-go"
+              disabled={rangeInvalid}
+              onClick={() => navigate(`#fund-period-statement/${rangeFrom}/${rangeTo}`)}
+            >
+              {t('生成账户结单')}
+            </button>
+          </div>
+          {monthGroups.map(([year, rows]) => (
+            <section key={year} className="p-statements-group">
+              <h2 className="p-statements-year">{year}</h2>
+              <div className="p-statements-card">
+                {rows.map(m => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    className="p-statements-row"
+                    onClick={() => navigate(`#fund-period-statement/${m.from}/${m.to}`)}
+                  >
+                    <span className="p-statements-main">
+                      <span className="p-statements-fund">{monthShort(m)}</span>
+                    </span>
+                    <ChevronRight size={18} className="p-statements-go" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </>
       )}
 
       {tab === 'trade' && (

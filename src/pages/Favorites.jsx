@@ -49,7 +49,7 @@ export default function Favorites({ navigate, goBack, setToast }) {
             </HbEmpty>
           ) : (
             <>
-              <p className="hb-meta-line">{t('关注只用于回看，不代表认购或咨询意向。')}</p>
+              <p className="hb-meta-line">{t('关注只用于回看，不代表认购或咨询。')}</p>
               <div className="hb-wall">
                 {list.map((p) => (
                   <ProjectCard

@@ -104,7 +104,7 @@ export default function UiKit() {
 
         <Block title="按钮" api="<HbButton variant block>" note="三种形态：主按钮（深蓝实底）/ 次按钮（发丝边框）/ 文字按钮。最小触控高度 48px。">
           <div className="hb-btnrow" style={{ marginBottom: 10 }}>
-            <HbButton onClick={() => {}}>登记关注意向</HbButton>
+            <HbButton onClick={() => {}}>咨询项目</HbButton>
             <HbButton variant="outline" onClick={() => {}}>项目咨询</HbButton>
           </div>
           <div className="hb-btnrow" style={{ marginBottom: 10 }}>
@@ -112,7 +112,7 @@ export default function UiKit() {
             <HbButton variant="outline" onClick={() => {}}>对比</HbButton>
             <HbButton onClick={() => {}}>立即报名</HbButton>
           </div>
-          <HbButton block onClick={() => {}}>确认意向</HbButton>
+          <HbButton block onClick={() => {}}>提交咨询</HbButton>
           <div style={{ height: 10 }} />
           <HbButton block disabled onClick={() => {}}>暂无可认购项目</HbButton>
           <div style={{ height: 10 }} />
@@ -205,11 +205,11 @@ export default function UiKit() {
         </Block>
 
         <Block title="底部弹层" api="<HbSheet open title onClose>">
-          <p className="hb-kit-note">弹层是意向登记、资料申请、项目咨询三个动作的统一容器。</p>
+          <p className="hb-kit-note">弹层是资料申请、项目咨询两个动作的统一容器。</p>
         </Block>
       </div>
 
-      <HbSheet open={sheet} title="登记关注意向" onClose={() => setSheet(false)}>
+      <HbSheet open={sheet} title="咨询项目" onClose={() => setSheet(false)}>
         <p className="hb-p">这一轮你想先了解哪一层？</p>
         <HbList>
           <HbRow label="后续路演" onClick={() => setSheet(false)} />
@@ -217,7 +217,7 @@ export default function UiKit() {
           <HbRow label="后续融资机会" onClick={() => setSheet(false)} />
         </HbList>
         <div style={{ marginTop: 18 }}>
-          <HbButton block onClick={() => setSheet(false)}>确认意向</HbButton>
+          <HbButton block onClick={() => setSheet(false)}>提交咨询</HbButton>
         </div>
       </HbSheet>
     </div>

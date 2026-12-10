@@ -11737,3 +11737,42 @@ button.form-input.picker-trigger {
 
 .fund-pay-manage::after { inset: -6px 0; }
 .p-export-download::after { inset: -7px; }
+
+/* 账户结单自定义区间（2026-12-10）：起止日期 + 生成，月度列表保留 */
+.p-statements-range {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-2);
+  align-items: end;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.p-statements-range-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.p-statements-range-field input {
+  width: 100%;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.p-statements-range-sep {
+  padding-bottom: 9px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.p-statements-range-go {
+  grid-column: 1 / -1;
+  margin-top: var(--space-1);
+}

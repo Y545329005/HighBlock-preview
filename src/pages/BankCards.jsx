@@ -3,8 +3,8 @@ import {
   ArrowLeft, Plus, CreditCard, X, ShieldCheck, HelpCircle,
 } from 'lucide-react';
 import {
-  bankCards, BANK_CARD_STATUS, CARD_QUOTA_PER_CURRENCY,
-  jurisdictionLabel, countActiveCards,
+  bankCards, BANK_CARD_STATUS,
+  jurisdictionLabel,
   getFreezeState, formatExactAmount,
   removeBankCard, currentUser,
 } from '../mock/data';
@@ -67,7 +67,6 @@ export default function BankCards({ navigate, goBack, setToast }) {
     if (typeof window !== 'undefined' && window.scrollY > 0) window.scrollTo({ top: 0 });
   };
 
-  const quotaOf = (currency) => countActiveCards(currency, currentUser.id);
 
   const hasVerifyTodo = (currency) => cards.some(c => c.currency === currency
     && c.whitelistStatus === BANK_CARD_STATUS.UNVERIFIED);
@@ -138,7 +137,6 @@ export default function BankCards({ navigate, goBack, setToast }) {
               onClick={() => setActiveCurrency(cur.key)}
             >
               {cur.key}
-              <span className="segment-count">{quotaOf(cur.key)}/{CARD_QUOTA_PER_CURRENCY}</span>
               {hasVerifyTodo(cur.key) && <span className="segment-dot" aria-label={t('有待验证的银行卡')} />}
             </button>
           );
@@ -156,7 +154,6 @@ export default function BankCards({ navigate, goBack, setToast }) {
       {cards.length > 0 && activeCards.length === 0 && (
         <div className="bank-cards-empty">
           <p className="text-muted">{t('暂无 {cur} 银行卡').replace('{cur}', activeCurrency)}</p>
-          <p className="text-muted text-sm">{t('该币种还可添加 {n} 张').replace('{n}', String(CARD_QUOTA_PER_CURRENCY - quotaOf(activeCurrency)))}</p>
           <button className="btn btn-outline btn-sm" onClick={openAdd}>{t('添加银行卡')}</button>
         </div>
       )}

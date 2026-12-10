@@ -31,6 +31,8 @@ const AdminSubscriptions = lazy(() => import('./admin/AdminSubscriptions'));
 const AdminProjectOrders = lazy(() => import('./admin/AdminProjectOrders'));
 const AdminFundProducts = lazy(() => import('./admin/AdminFundProducts'));
 const AdminFundTrades = lazy(() => import('./admin/AdminFundTrades'));
+const AdminConvert = lazy(() => import('./admin/AdminConvert'));
+const AdminCies = lazy(() => import('./admin/AdminCies'));
 // 委托业务合并页（2026-11-17 IA 收敛）：4 个独立后台页收成 AdminMandate 一页三签，
 // 协议台账并入账户签、特殊申购并入基金交易——旧整页组件不再被路由直接引用
 const AdminMandate = lazy(() => import('./admin/AdminMandate'));
@@ -49,6 +51,7 @@ const AdminRoles = lazy(() => import('./admin/AdminRoles'));
 const AdminNotifications = lazy(() => import('./admin/AdminNotifications'));
 const AdminSupport = lazy(() => import('./admin/AdminSupport'));
 const AdminConfig = lazy(() => import('./admin/AdminConfig'));
+const AdminFeatures = lazy(() => import('./admin/AdminFeatures'));
 const AdminLeads = lazy(() => import('./admin/AdminLeads'));
 const AdminCrypto = lazy(() => import('./admin/AdminCrypto'));
 const AdminMaterialRequests = lazy(() => import('./admin/AdminMaterialRequests'));
@@ -60,6 +63,11 @@ import { hiddenRedirectForAppPath, hiddenFeatureForAdminMenu } from './mock/feat
 
 // 管理员登录落地（2026-08-20：独立欢迎首页；无 param 的 #admin 与旧链接 #admin/dashboard 均落 #admin/home）
 const ADMIN_HOME = 'home';
+
+// 登录记忆（2026-12-10 · P4）：只记一级页，不记详情与弹层——详情下次多半已失效。
+// 重新打开（地址栏无 hash）时回到这里；带 hash 的深链与刷新一律尊重 URL。
+const LAST_HOME_KEY = 'zhifu-last-home';
+const HOME_TRACK = new Set(['projects', 'events', 'insights', 'funds', 'invest', 'asset', 'crypto']);
 
 // 平板截图面（2026-12-07）：`?surface=tablet` 显式开启 iPad 版式，只给上架截图用。
 // 桌面默认一律手机宽度（styles.css 的 html[data-surface='tablet'] 段），
@@ -121,10 +129,29 @@ export default function App() {
       history.replaceState(null, '', `#${hiddenTo}`);
       return parseHash(`#${hiddenTo}`);
     }
+    // 登录记忆（2026-12-10 · P4）：从桌面/主屏图标直接打开（地址栏没有 hash）时，
+    // 回到上次停留的一级页——上次在 Web3 就进 Web3，在投资就进投资。
+    // 只有「无 hash」才算重新打开；带 hash 的深链、刷新当前页都尊重 URL。
+    if (!window.location.hash || window.location.hash === '#') {
+      try {
+        const last = localStorage.getItem(LAST_HOME_KEY);
+        if (isLoggedIn && last && HOME_TRACK.has(last) && !hiddenRedirectForAppPath(last)) {
+          history.replaceState(null, '', `#${last}`);
+          return parseHash(`#${last}`);
+        }
+      } catch (e) { /* SSR / 隐私模式 */ }
+    }
     return h;
   });
   const [toast, setToast] = useState(null);
   const [currentUser, setCurrentUser] = useState(testAccounts.approved);
+
+  // 登录记忆（2026-12-10）：每次停在一级页就记下来，作为下次「重新打开」的落点。
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    if (!HOME_TRACK.has(hash.path)) return;
+    try { localStorage.setItem(LAST_HOME_KEY, hash.path); } catch (e) { /* 隐私模式 */ }
+  }, [hash.path, isLoggedIn]);
   // ?reset= 触发后需要强制刷新页面树，ProjectDetail 等组件直接读 data.js 数组，mutate 后不会自动 re-render
   const [dataRefresh, setDataRefresh] = useState(0);
   // 条款重同意闸门确认后触发整树刷新（termsState.agreedVersion 已更新，闸门随之消失）
@@ -481,6 +508,8 @@ export default function App() {
             {/* 基金产品：抽屉走 param2（#admin/fund-products/{id}）。
                 2026-10-28 教训：渲染分支必须把 navigate/detailId 传全——少传不报错、功能静默失效 */}
             {effectiveSub === 'fund-products' && <AdminFundProducts admin={adminUser} detailId={hash.param2} navigate={navigate} />}
+            {effectiveSub === 'convert' && <AdminConvert admin={adminUser} />}
+            {effectiveSub === 'cies' && <AdminCies admin={adminUser} />}
             {effectiveSub === 'fund-trades' && (
               <AdminFundTrades
                 admin={adminUser}
@@ -523,6 +552,7 @@ export default function App() {
             {effectiveSub === 'admins' && <AdminAdmins admin={adminUser} />}
             {effectiveSub === 'broadcast' && <AdminNotifications admin={adminUser} />}
             {effectiveSub === 'messages' && <AdminSupport admin={adminUser} detailId={hash.param2} navigate={navigate} />}
+            {effectiveSub === 'features' && <AdminFeatures admin={adminUser} />}
             {effectiveSub === 'config' && <AdminConfig admin={adminUser} />}
             {effectiveSub === 'leads' && <AdminLeads admin={adminUser} />}
             {effectiveSub === 'crypto' && <AdminCrypto admin={adminUser} />}
@@ -566,7 +596,7 @@ export default function App() {
 
   // 2026-12-05 三格：探索（项目/路演/研究）/ 投资 / 资产。
   // 基金撤出底栏，收进资产页「基金持仓」卡；#funds 降为二级页（隐藏底栏、左上返回资产）。
-  const TOP_LEVEL_PAGES = ['events', 'projects', 'insights', 'invest', 'asset'];
+  const TOP_LEVEL_PAGES = ['events', 'projects', 'insights', 'funds', 'invest', 'asset'];
   const isTopLevel = TOP_LEVEL_PAGES.includes(hash.path);
   // 联动决定 BottomNav 显示 + .app-content 72px 留白（避免游客态 TopLevel 出现死间距）
   // 游客也可在公开页（探索 / 投资 / 我的）看到 Tab，否则进了探索页切不动

@@ -20,7 +20,7 @@
 // 那行只有一枚图标时是「多出来的一行」，有两件事时才是真正的工具条。
 
 import { useEffect, useRef } from 'react';
-import { Bell, MessageCircle, UserRound } from 'lucide-react';
+import { Bell, Headphones, MessageCircle, UserRound } from 'lucide-react';
 import EnvSwitch from './EnvSwitch';
 import AuthNudge from './AuthNudge';
 import { HbTabs } from '../ui/components';
@@ -110,6 +110,18 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
           />
           <div className="hb-disc-side hb-disc-side--end">
             {right || (!isLoggedIn ? <GuestConsult /> : null)}
+            {/* 在线客服（2026-12-10）：与消息铃铛同排。客服页 #support 早已存在，
+                但入口只在帮助中心与申购拦截处——首页找不到人问，是 P4 里最实的一条。 */}
+            {showMe && isLoggedIn && !right ? (
+              <button
+                type="button"
+                className="hb-headbtn hb-disc-support"
+                onClick={() => navigate('#support')}
+                aria-label={t('在线客服')}
+              >
+                <Headphones size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            ) : null}
             {/* 消息铃铛：游客态不渲染（通知属于账户功能）；embed 由宿主自带，showMe=false 时一并消失。 */}
             {showMe && isLoggedIn && !right ? (
               <button
@@ -149,6 +161,9 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
             { key: 'projects', label: t('项目档案') },
             { key: 'events', label: t('路演') },
             { key: 'insights', label: t('研究') },
+            // 2026-12-10：基金产品属于「能投的」，从财富页移到探索第四段；财富只留持仓。
+            // 游客不显示：基金产品只向已登录用户开放，未确认 PI 的登录用户进页面只看服务说明。
+            ...(isLoggedIn ? [{ key: 'funds', label: t('基金') }] : []),
           ]}
         />
       </div>

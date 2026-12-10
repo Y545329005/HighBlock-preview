@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Eye, X, Search, UserCheck, ShieldCheck, Wallet, History, Plus, Trash2, Calendar, HeartHandshake } from 'lucide-react';
 import {
   getInvestorUsers, getClientTasks,
-  kycSubmissions, testAccounts, subscriptions, eventRegistrationsList,
+  kycSubmissions, testAccounts, eventRegistrationsList,
   bankCards,
   KYC_STATUS, PI_STATUS, formatCurrency, formatISODateTime,
   regLeadStatusLabels, updateClientLeadStatus, getLeadClients, addCompanion, removeCompanion,
@@ -158,9 +158,7 @@ export default function AdminMyClients({ navigate, detailId, admin }) {
     const a = Object.values(testAccounts).find(x => x.id === sel.userId);
     return a?.kyc_profile || null;
   })() : null;
-  // 2026-10-16 口径修订：selSubs（申购记录）恢复——意向收集链后台视图；
-  // selFunds/selHeld 及 fundLabel/fundStatus/fundMeta 保持摘除（资金/持仓随账本下线）
-  const selSubs = sel ? subscriptions.filter(s => s.userId === sel.userId) : [];
+  // 2026-12-10 意向层移除：问卷/意向记录不再展示，咨询由项目提问与线索承接。
   const selRegs = sel ? eventRegistrationsList.filter(r => r.userId === sel.userId) : [];
   const selKyc = sel ? kycSubmissions.find(x => x.userId === sel.userId) : null;
   const kycSubmittedAt = selKyc?.submittedAt || null;
@@ -356,18 +354,6 @@ export default function AdminMyClients({ navigate, detailId, admin }) {
             {/* Tab3 记录 */}
             {tab === 'records' && (
               <>
-                <div className="card kyc-review-block">
-                  <h4 className="card-title">问卷记录（{selSubs.length}）{selSubs.length > 0 && <span className="card-title-sub">累计 HK$ {formatCurrency(sel.subTotal)}</span>}</h4>
-                  {selSubs.length > 0 ? selSubs.map(s => (
-                    <div className="admin-user-rec" key={s.id}>
-                      <div className="admin-user-rec-head">
-                        <strong>{s.projectName}</strong>
-                        <span className={`status-badge admin-status-${s.status}`}>{s.status === 'submitted' ? '文件已提交' : s.status === 'allocated' ? '已完成' : s.status === 'signed' ? '已完成' : '暂无需推进'}</span>
-                      </div>
-                      <div className="admin-user-rec-meta">HK$ {formatCurrency(s.amount || 0)} · {s.createdAt}</div>
-                    </div>
-                  )) : <div className="text-muted text-sm">暂无问卷记录</div>}
-                </div>
                 <div className="card kyc-review-block">
                   <h4 className="card-title">报名记录（{selRegs.length}）</h4>
                   {selRegs.length > 0 ? selRegs.map(r => (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, ExternalLink, FileText, Star } from 'lucide-react';
+import { ArrowLeft, ExternalLink, FileText, Star } from 'lucide-react';
 import {
   getLiveProjectById,
   getLiveProjects,
@@ -11,17 +11,14 @@ import {
   isCompared,
   toggleCompare,
   getCompareProjects,
-  getInterest,
-  addInterest,
   getMaterialRequest,
   addMaterialRequest,
   addProjectQuestion,
   projectQuestions,
   recordProjectView,
-  subscriptions,
   currentUser,
-  getInvestorNo,
   getProjectOffering,
+  getProjectOfferingProgress,
   getActiveProjectOrder,
   getProjectOrders,
   getAvailableBalance,
@@ -62,7 +59,7 @@ import '../ui/kit.css';
 // 2. 概览不再只到「融资历史」为止——融资曲线、关注后续机会、相关项目都是附件的一部分。
 //
 // 数据口径：项目是投研档案 + 咨询由头；2026-12-05 起有 offering 的项目走线上认购
-// （p2/p9 开放、p4/p10 额度已满），无 offering 的 68 条档案只收「认购意向」。
+// （p2/p9 开放、p4/p10 额度已满），无 offering 的档案只留研究、资料与咨询。
 // 界面统一用「认购」，不出现「申购」「募集」。
 
 // 没有「路演」页签：项目档案与路演不是一一对应关系（一场路演可以讲多个项目，
@@ -94,9 +91,6 @@ function fundNumber(value, qualifier, lang) {
   return `${prefix}${n}`;
 }
 
-// 意向只有三档：用户能得到的都是「客户经理跟进」，没有「转给项目团队」这条路
-const INTEREST_TYPES = ['后续融资机会', '后续路演', '深入了解项目'];
-
 const MATERIAL_TYPES = [
   { type: 'bp', label: '商业计划书 · BP' },
   { type: 'minutes', label: '会议纪要' },
@@ -111,9 +105,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   // 以 gate 为唯一判据，避免页面各处分别读 PI 状态导致「海报说可认购、按钮却锁着」。
   const piApproved = isLoggedIn && !gate.locked;
   const [tab, setTab] = useState('overview');
-  const [interestOpen, setInterestOpen] = useState(false);
-  const [interestType, setInterestType] = useState(INTEREST_TYPES[0]);
-  const [intentOpen, setIntentOpen] = useState(false);
   const [consultJump, setConsultJump] = useState(0);
   const [questionOpen, setQuestionOpen] = useState(false);
   const [question, setQuestion] = useState('');
@@ -191,12 +182,8 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
       : 'gold';
   const logo = projectLogos[project.id];
   // 游客态不读 currentUser 派生的用户数据（2026-12-03）：模块单例默认是 u1，
-  // 不守会把演示账户的认购档位 / 意向 / 资料申请当成游客自己的
+  // 不守会把演示账户的资料申请当成游客自己的
   // （与「我的」页游客分支整页 early return 同源，这里不能整页返回——内容是公开的）。
-  const myInvestorNo = isLoggedIn ? getInvestorNo(currentUser.id) : null;
-  const mySub = isLoggedIn
-    ? subscriptions.find((s) => s.projectId === id && s.investorNo === myInvestorNo)
-    : null;
   // 我的提问（2026-12-03）：后台回复后，客户在同一个咨询页看到答案，提交不再是黑洞。
   const myQuestions = isLoggedIn
     ? projectQuestions
@@ -221,14 +208,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     d.businessSources, d.financialSources, d.pastDealSources, d.riskSources,
   ]);
 
-  // 游客不查意向：getInterest 默认读 currentUser（u1），会把别人的意向当成游客的
-  const interest = isLoggedIn ? getInterest(project.id) : null;
-  // 旧快照可能存着「与项目团队沟通」——平台没有把用户接到项目团队的通道，统一按新口径显示
-  const interestLabel = interest
-    ? (interest.type === '认购意向'
-      ? '认购意向'
-      : (INTEREST_TYPES.includes(interest.type) ? interest.type : INTEREST_TYPES[2]))
-    : null;
   const compareItems = isLoggedIn ? getCompareProjects() : [];
   const code = SECTOR_CODES[project.sector] || 'PROJECT ARCHIVE';
 
@@ -309,6 +288,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const offering = getProjectOffering(id);
   const offeringOpen = offering?.status === 'open';
   const offeringWait = offering?.status === 'wait';
+  const offeringProgress = piApproved ? getProjectOfferingProgress(id) : null;
   // 游客不读订单与余额：currentUser 是模块单例（默认 u1），不守会把演示账户的订单当成游客的
   // 订单卡显示「最近一笔订单」，含已确权 / 已退款 / 已撤销——
   // 只显示进行中的话，确权后卡片连同「查看单据」一起消失，用户拿不到凭证。
@@ -333,7 +313,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const reviewUntil = suitabilityReviewValidUntil(myReview);
   const riskBlocked = riskMissing || (riskMismatch && !reviewApproved);
   // 认购页签（2026-12-06）：开放 / 满额 / 无 offering 三种状态
-  // 都在这一页里解释（真下单 / 登记额度意向 / 登记认购意向），不再把无 offering 叫「咨询」。
+  // 都在这一页里解释（真下单 / 额度已满 / 咨询），不再把无 offering 叫「咨询」。
   // 2026-12-06 内容分级：只有已确认 PI 才把 offering 状态当作可行动性信息。
   // 非 PI（游客 / 未提交 / 审核中 / 过期）只显示研究档案状态，不出现「可认购 / 额度已满」。
   const consultTabLabel = piApproved ? '认购' : '咨询';
@@ -492,38 +472,11 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     setTick((n) => n + 1);
   };
 
-  // 底部主按钮（2026-12-06）：所有项目统一叫「认购」，落点由认购页签里的
-  // offering 状态决定（真下单 / 额度意向 / 认购意向）。
+  // 底部主按钮（2026-12-06）：有 offering 的项目统一叫「认购」，落点由认购页签里的
+  // offering 状态决定；无 offering 的档案只留咨询，不再登记意向（2026-12-10）。
   const goSubscribe = () => {
     setTab('consult');
     setConsultJump((n) => n + 1);
-  };
-
-  // 打开「关注意向」弹层时带上已有类型：不初始化的话，确认一次就会把
-  // 用户之前选的类型悄悄改成默认的第一项。
-  const openInterest = () => {
-    if (interest && INTEREST_TYPES.includes(interest.type)) setInterestType(interest.type);
-    setInterestOpen(true);
-  };
-
-  const submitInterest = () => {
-    addInterest(project.id, interestType);
-    setInterestOpen(false);
-    setToast?.(t('已登记关注意向'));
-    setTick((n) => n + 1);
-  };
-
-  // 认购意向（2026-12-06）：无 offering 的档案只能登记意向，不产生订单、不冻结资金。
-  // 先校验写入返回值再提示成功（假象页教训）。
-  const submitIntent = () => {
-    const rec = addInterest(project.id, '认购意向');
-    if (!rec) {
-      setToast?.(t('提交失败，请稍后重试'));
-      return;
-    }
-    setIntentOpen(false);
-    setToast?.(t('已登记认购意向'));
-    setTick((n) => n + 1);
   };
 
   const submitQuestion = () => {
@@ -635,6 +588,23 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
         <div className="hb-subblock">
           {tab === 'overview' ? (
             <>
+              {/* 认购进度（2026-12-10 修正）：原来只放在「交易与条款」签里，
+                  默认落在概览的人根本看不到——同一份数据在首屏就要有一行。 */}
+              {offeringProgress ? (
+                <div className="hb-progresscard">
+                  <span className="hb-ring hb-ring--detail" style={{ '--pct': offeringProgress.pct }}>
+                    <span className="hb-ring-in">{offeringProgress.pct}%</span>
+                  </span>
+                  <div className="hb-progresscard-meta">
+                    <strong>
+                      {t('已认购')} {offeringProgress.currency} {formatExactAmount(offeringProgress.raised)}
+                      {' / '}
+                      {offeringProgress.currency} {formatExactAmount(offeringProgress.target)}
+                    </strong>
+                    <span>{t('按已冻结与已确认订单计算，撤销会即时回退')}</span>
+                  </div>
+                </div>
+              ) : null}
               {lang === 'en' && d.intro && !d.intro.en ? (
                 <p className="hb-meta-line">{t('本页资料以繁體原文提供')}</p>
               ) : null}
@@ -726,29 +696,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   <HbSourceLinks links={ovSources} title={t('资料来源')} />
                 </div>
               ) : null}
-
-              <h2 className="hb-h2">{t('关注后续机会')}</h2>
-              <HbButton
-                block
-                variant="outline"
-                onClick={() => {
-                  if (!isLoggedIn) {
-                    navigate(`#login?from=${encodeURIComponent(`#project/${id}`)}`);
-                    return;
-                  }
-                  // 已有认购意向时不再用「关注意向」覆盖它：直接回认购页签。
-                  if (interest?.type === '认购意向') {
-                    goSubscribe();
-                    return;
-                  }
-                  openInterest();
-                }}
-              >
-                {!isLoggedIn ? t('登录后登记意向')
-                  : interest?.type === '认购意向' ? t('已登记认购意向')
-                    : interest ? `${t('已登记关注意向')} · ${t(interestLabel)}`
-                      : t('登记关注意向')}
-              </HbButton>
 
               {related.length ? (
                 <>
@@ -879,7 +826,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
 
           {tab === 'consult' ? (
             <>
-              {/* 线上认购（2026-12-05）：有 offering 的项目走认购/意向，
+              {/* 线上认购（2026-12-05）：有 offering 的项目走线上认购，
                   没有 offering 的档案（72 条里的绝大多数）保留原咨询口径。 */}
               {offering ? (
                 <>
@@ -894,8 +841,23 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                       <p className="hb-small" style={{ margin: '8px 0 0' }}>
                         {offeringOpen
                           ? t('可线上提交认购，签署后资金即时冻结，待管理人定价确权')
-                          : t('本轮额度已满，可登记意向，额度释放时优先通知')}
+                          : t('本轮额度已满，暂不接受新的认购申请。')}
                       </p>
+                      {offeringProgress ? (
+                        <div className="hb-progressline">
+                          <span className="hb-ring hb-ring--detail" style={{ '--pct': offeringProgress.pct }}>
+                            <span className="hb-ring-in">{offeringProgress.pct}%</span>
+                          </span>
+                          <div className="hb-progressline-meta">
+                            <strong>
+                              {t('已认购')} {offeringProgress.currency} {formatExactAmount(offeringProgress.raised)}
+                              {' / '}
+                              {offeringProgress.currency} {formatExactAmount(offeringProgress.target)}
+                            </strong>
+                            <span>{t('撤销会即时回退')}</span>
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                     <HbProfileRows
                       items={[
@@ -1035,9 +997,9 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                     )
                   ) : (
                     <>
-                      <p className="hb-p">{t('额度释放时优先通知已登记意向的客户。')}</p>
-                      <HbButton block onClick={openInterest}>
-                        {interest ? t('更新额度意向') : t('登记额度意向')}
+                      <p className="hb-p">{t('本轮额度已满，暂不接受新的认购申请。')}</p>
+                      <HbButton block variant="outline" onClick={() => navigate(`#consult/${id}`)}>
+                        {t('咨询此项目')}
                       </HbButton>
                     </>
                   )}
@@ -1060,7 +1022,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   <p className="hb-small" style={{ margin: '8px 0 0' }}>
                     {allocStatus === 'available'
                       ? t('目前有份额可供查询，费率与结构以下列为准')
-                      : t('登记后，额度确认时会优先通知您。')}
+                      : t('本轮暂无可供份额。')}
                   </p>
                 </div>
 
@@ -1069,21 +1031,11 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                 {allocationRows.length > 0 && <HbProfileRows items={allocationRows} />}
               </PiLock>
 
-              {isLoggedIn ? (
-                /* 无 offering：只收线上认购意向，不引导到线下。
-                   没有标的/价格/费率，意向不采集金额（编一个数字只会误导）。 */
-                <>
-                  <HbButton block onClick={() => setIntentOpen(true)}>
-                    {interest?.type === '认购意向' ? t('已登记认购意向') : t('登记认购意向')}
-                  </HbButton>
-                </>
-              ) : (
-                /* 公开层只留咨询：认购需要 PI 身份，未登录访客先留资，
-                   不把「登录后认购」当作陌生人的主按钮（RO：未确认 PI 不得招揽）。 */
-                <HbButton block onClick={() => navigate(`#consult/${id}`)}>
-                  {t('咨询此项目')}
-                </HbButton>
-              )}
+              {/* 无 offering（2026-12-10）：意向层已移除，只留咨询。
+                  没有标的/价格/费率，不做需求登记，也不暗示未来发售。 */}
+              <HbButton block onClick={() => navigate(`#consult/${id}`)}>
+                {t('咨询此项目')}
+              </HbButton>
 
               {isLoggedIn && myQuestions.length > 0 ? (
                 <section className="hb-myquestions">
@@ -1105,39 +1057,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                 </section>
               ) : null}
 
-              {mySub ? (
-                <div className="hb-ctastatus" style={{ marginTop: 'var(--hb-s4)' }}>
-                  <div className="hb-ctastatus-head">
-                    <Check size={16} aria-hidden="true" />
-                    <strong>
-                      {mySub.status === 'signed' || mySub.status === 'allocated'
-                        ? t('已完成')
-                        : mySub.status === 'unallocated'
-                          ? t('本次提交暂无进一步安排')
-                          : t('文件已提交')}
-                    </strong>
-                  </div>
-                  <div className="hb-ctastatus-meta">
-                    <span>{t('意向档位')}</span>
-                    <strong>{(mySub.amount || 0) > 0 ? `HK$ ${(mySub.amount || 0).toLocaleString()}` : t('无意向')}</strong>
-                  </div>
-                  <p className="hb-small" style={{ margin: '8px 0 0' }}>
-                    {mySub.status === 'unallocated'
-                      ? t('如有进一步意向，请联系您的专属客户经理')
-                      : mySub.status === 'allocated' || mySub.status === 'signed'
-                        ? t('客户经理将与您联系')
-                        : t('等待客户经理跟进')}
-                  </p>
-                </div>
-              ) : null}
-
-              {mySub ? (
-                <div style={{ marginTop: 'var(--hb-s3)' }}>
-                  <HbButton block variant="outline" onClick={() => navigate(`#my-subscription/${mySub.id}`)}>
-                    {t('查看咨询记录 ›')}
-                  </HbButton>
-                </div>
-              ) : null}
               </>
               ) : null}
 
@@ -1158,7 +1077,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
       </div>
 
       {/* 底部固定操作条（2026-12-06）：所有项目统一「认购」。
-          点它切到认购页签，那里按 offering 状态给真下单 / 额度意向 / 认购意向。
+          点它切到认购页签，那里按 offering 状态给真下单 / 额度已满 / 咨询。
           「项目咨询」不再占主按钮，问题入口移到认购页签的次级动作里。 */}
       {tab !== 'consult' ? (
       piApproved ? (
@@ -1232,33 +1151,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           <button type="button" className="hb-ctray-act" onClick={() => navigate('#compare')}>{t('查看对比')}</button>
         </div>
       ) : null}
-
-      {/* 无 offering 的认购意向（2026-12-06）：只登记需求，不产生订单、不冻结资金。
-          没有标的条款就不采集金额——编一个数字比不显示更糟。 */}
-      <HbSheet open={intentOpen} title={t('登记认购意向')} onClose={() => setIntentOpen(false)}>
-        <p className="hb-p">{name}</p>
-        <p className="hb-p">{t('暂无可供份额')} · {t('登记后，额度确认时会优先通知您。')}</p>
-        <HbButton block onClick={submitIntent}>{t('确认意向')}</HbButton>
-      </HbSheet>
-
-      <HbSheet open={interestOpen} title={t('登记关注意向')} onClose={() => setInterestOpen(false)}>
-        <p className="hb-p">{name}</p>
-        <div className="hb-choices">
-          {INTEREST_TYPES.map((x) => (
-            <label key={x} className={`hb-choice${interestType === x ? ' is-on' : ''}`}>
-              <input
-                type="radio"
-                name="interest"
-                value={x}
-                checked={interestType === x}
-                onChange={() => setInterestType(x)}
-              />
-              <span>{t(x)}</span>
-            </label>
-          ))}
-        </div>
-        <HbButton block onClick={submitInterest}>{interest ? t('更新意向') : t('确认意向')}</HbButton>
-      </HbSheet>
 
       <HbSheet open={questionOpen} title={t('项目咨询')} onClose={() => setQuestionOpen(false)}>
         <p className="hb-p">{name}</p>

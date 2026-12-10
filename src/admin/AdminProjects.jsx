@@ -4,7 +4,7 @@ import {
   projects, events, subscriptions, getProjectById, sectors, Storage,
   logAudit, upsertContent, canEditContent, getPublishRecord, getActiveApproval,
   unpublishContent, withdrawSubmission, submitForReview, projectQuestions, replyProjectQuestion,
-  interests, testAccounts, getProjectOffering, upsertProjectOffering, removeProjectOffering,
+  testAccounts, getProjectOffering, upsertProjectOffering, removeProjectOffering,
   projectStatusOf, formatExactAmount,
   holdings, getProjectDividendRecords, issueProjectDividend, payDividendRecord,
   exitEvents, createExitEvent, completeExitEvent, EXIT_TYPE_META,
@@ -69,6 +69,7 @@ function emptyOffering() {
     minAmount: 50000,
     increment: 10000,
     nav: 1,
+    targetAmount: 5000000,
     shareClass: 'SPV 份额',
     type: 'SPV 直接持股',
     structure: '',
@@ -346,7 +347,6 @@ export default function AdminProjects({ admin = null }) {
   const detailOffering = detailProject ? getProjectOffering(detailProject.id) : null;
   const detailPubRec = detailProject ? getPublishRecord('project', detailProject.id) : null;
   const detailQuestions = detailProject ? projectQuestions.filter((q) => q.projectId === detailProject.id) : [];
-  const detailIntents = detailProject ? interests.filter((i) => i.projectId === detailProject.id) : [];
   const userNameOf = (uid) => Object.values(testAccounts).find((a) => a.id === uid)?.name || uid || '未关联账户';
   // 投后派生（读模块数组，setPostTick 触发重算）
   const detailHoldings = detailProject ? holdings.filter((h) => h.projectId === detailProject.id) : [];
@@ -638,7 +638,7 @@ export default function AdminProjects({ admin = null }) {
                             <label className="form-label">状态</label>
                             <select className="form-input" value={form.offering.status} onChange={(e) => setOffering({ status: e.target.value })}>
                               <option value="open">可认购</option>
-                              <option value="wait">额度已满（仅登记意向）</option>
+                              <option value="wait">额度已满</option>
                             </select>
                           </div>
                           <div className="form-group">
@@ -657,6 +657,11 @@ export default function AdminProjects({ admin = null }) {
                             <label className="form-label">递增金额</label>
                             <input type="number" className="form-input" value={form.offering.increment} onChange={(e) => setOffering({ increment: e.target.value })} />
                           </div>
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">本轮总额度（进度环分母）</label>
+                          <input type="number" className="form-input" value={form.offering.targetAmount ?? ''} onChange={(e) => setOffering({ targetAmount: e.target.value })} placeholder="例如：5000000" />
+                          <p className="admin-form-hint">进度 = 已冻结/已确认订单额 ÷ 总额度；留空则不显示进度环。</p>
                         </div>
                         <div className="form-row">
                           <div className="form-group">
@@ -701,7 +706,7 @@ export default function AdminProjects({ admin = null }) {
                         {errors.offering ? <span className="form-error">{errors.offering}</span> : null}
                       </>
                     ) : (
-                      <p className="admin-form-hint">无发售条款 = 前台只展示研究档案与「登记认购意向」，不出现金额 / 费率 / 认购按钮。</p>
+                      <p className="admin-form-hint">无发售条款 = 前台只展示研究档案、资料申请与咨询，不出现金额 / 费率 / 认购按钮。</p>
                     )}
                   </div>
                 </div>
@@ -744,22 +749,6 @@ export default function AdminProjects({ admin = null }) {
                     <button className="btn btn-md btn-secondary" onClick={() => { handleUnpublish(detailProject.id); closeDrawer(); }}><EyeOff size={15} /> 下架</button>
                   ) : null}
                   <button className="btn btn-md btn-secondary" onClick={() => { const p = detailProject; closeDrawer(); openEdit(p); }}><Edit3 size={15} /> 编辑档案</button>
-                </div>
-
-                <div className="admin-form-section">
-                  <div className="admin-form-section-title">客户意向（保留登记）</div>
-                  <div className="admin-form-section-body">
-                    {detailIntents.length === 0 ? (
-                      <p className="admin-form-hint">暂无登记。无发售条款的档案，APP 侧只提供「登记认购意向」。</p>
-                    ) : (
-                      detailIntents.slice(0, 8).map((r) => (
-                        <p className="admin-form-hint" key={`${r.userId}-${r.projectId}`}>
-                          {userNameOf(r.userId)} · {r.type || '认购意向'} · {r.at || '—'}{r.note ? ` · ${r.note}` : ''}
-                        </p>
-                      ))
-                    )}
-                    {detailIntents.length > 8 ? <p className="admin-form-hint">另有 {detailIntents.length - 8} 条，详见用户抽屉。</p> : null}
-                  </div>
                 </div>
 
                 <div className="admin-form-section">

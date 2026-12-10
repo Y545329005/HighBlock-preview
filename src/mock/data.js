@@ -319,6 +319,9 @@ export const wallet = {
   cny: { label: '人民币', symbol: '¥', balance: 0, frozen: 0 },
 };
 
+// 数法转换订单（2026-12-10）：提前声明，getAvailableCash 在模块初始化期间就能安全读取。
+export const conversionOrders = [];
+
 // ========== 币种口径（2026-10-28 基金一期） ==========
 // 基金以 CNH（离岸人民币）计价，钱包沿用历史键 cny（人民币）。键名不改，避免动
 // 出入金/换汇/后台核销的既有取键逻辑（`currency.toLowerCase()`）；对外展示统一走下面的元数据。
@@ -452,13 +455,11 @@ export function jurisdictionLabel(code, lang = 'zh-CN') {
 // 加白由首充核销自动完成（参考代码 + 到账付款人姓名与客户实名一致 + 卡资料），后台没有「审核通过」动作；
 // 唯一人工动作 = 风控停用（必填原因）与误停用恢复（按 suspendedFrom 还原、校验名额）。
 // 旧字段 reviewStatus（已通过/已拒绝）于迁移 63 清理，不再产生。
-// 名额口径：每币种「待首充 + 已验证」≤ 3（停用不占名额，恢复前必须校验）。
 export const BANK_CARD_STATUS = {
   UNVERIFIED: 'unverified',
   VERIFIED: 'verified',
   SUSPENDED: 'suspended',
 };
-export const CARD_QUOTA_PER_CURRENCY = 3;
 // 首充加白门槛：≥ 10,000 HKD 或等值（会议纪要 + 集团《法币银行账户白名单数量限制后端逻辑处理》）
 export const CARD_VERIFY_THRESHOLD_HKD = 10000;
 
@@ -760,13 +761,6 @@ export const compareList = [
   { userId: 'u1', projectId: 'p1', at: '2026-12-01 11:00' },
   { userId: 'u1', projectId: 'p4', at: '2026-12-01 11:02' },
 ];
-/* 详情页动作的种子（2026-12-03）：投资台账要给「只有意向 / 有意向+提问 / 有资料申请」几种行
-   各留一条，否则页面做出来只看得见问卷记录，另外三类永远空（多状态界面必须每支都有数据）。
-   与 subscriptions 的 s1..s4 刻意有重叠（p2 SpaceX、p3 字節跳動），用来演示「一行里多个动作标签」。 */
-export const interests = [
-  { userId: 'u1', projectId: 'p2', type: '后续融资机会', at: '2026-07-29 11:05' },
-  { userId: 'u1', projectId: 'p9', type: '深入了解项目', at: '2026-08-02 14:10' },
-];
 export const materialRequests = [
   { userId: 'u1', projectId: 'p3', type: 'bp', note: '', at: '2026-07-28 10:05', status: 'pending', handledBy: '', handledAt: '', handleNote: '' },
   { userId: 'u1', projectId: 'p10', type: 'finance', note: '', at: '2026-08-16 10:30', status: 'pending', handledBy: '', handledAt: '', handleNote: '' },
@@ -845,25 +839,6 @@ export function getViewedProjects(userId = myUid()) {
       return project ? { project, at: r.at } : null;
     })
     .filter(Boolean);
-}
-
-export function getInterest(projectId, userId = myUid()) {
-  return interests.find((r) => r.userId === userId && r.projectId === projectId) || null;
-}
-
-export function addInterest(projectId, type, userId = myUid()) {
-  if (!getLiveProjectById(projectId)) return null;
-  const existing = getInterest(projectId, userId);
-  if (existing) {
-    existing.type = type;
-    existing.at = formatNow();
-    Storage.save();
-    return existing;
-  }
-  const rec = { userId, projectId, type, at: formatNow() };
-  interests.unshift(rec);
-  Storage.save();
-  return rec;
 }
 
 // ── 项目线上认购：读取与状态流转（2026-12-05）─────────────────────────────
@@ -963,6 +938,8 @@ export function upsertProjectOffering(projectId, patch = {}, { operator = '运�
   const minAmount = Number(patch.minAmount);
   const increment = Number(patch.increment);
   const nav = Number(patch.nav);
+  const targetAmount = Number(patch.targetAmount) || 0;
+  if (targetAmount < 0) return { ok: false, error: '总额度不能为负数' };
   if (!(minAmount > 0)) return { ok: false, error: '起投金额必须大于 0' };
   if (!(increment > 0)) return { ok: false, error: '递增金额必须大于 0' };
   if (!(nav > 0)) return { ok: false, error: '认购净值必须大于 0' };
@@ -978,6 +955,7 @@ export function upsertProjectOffering(projectId, patch = {}, { operator = '运�
     minAmount,
     increment,
     nav,
+    targetAmount,
     shareClass: String(patch.shareClass || '').trim(),
     type: String(patch.type || '').trim(),
     structure: String(patch.structure || '').trim(),
@@ -1027,6 +1005,24 @@ export function getProjectOrders(userId = myUid()) {
 }
 
 /** 该项目最近一笔仍有效的订单（已确认 / 已退款 / 已撤销都不算「进行中」）。 */
+
+/** 项目认购进度（2026-12-10）：只算已冻结/已确认/已签约的在途订单，撤销不计。
+    分母是 offering.targetAmount；没有目标额就不显示进度环。 */
+export function getProjectOfferingProgress(projectId) {
+  const offering = getProjectOffering(projectId);
+  const target = Number(offering?.targetAmount) || 0;
+  if (!(target > 0)) return null;
+  const raised = projectOrders
+    .filter((o) => o.projectId === projectId && PROJECT_ORDER_ACTIVE.includes(o.status))
+    .reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+  return {
+    raised,
+    target,
+    pct: Math.max(0, Math.min(100, Math.round((raised / target) * 100))),
+    currency: offering.currency || 'USD',
+  };
+}
+
 export function getActiveProjectOrder(projectId, userId = myUid()) {
   return projectOrders.find((o) => o.userId === userId && o.projectId === projectId
     && PROJECT_ORDER_ACTIVE.includes(o.status)) || null;
@@ -1480,7 +1476,7 @@ export function getMyProjectActivity(userId = myUid()) {
     if (!project) return null;
     let cur = byProject.get(projectId);
     if (!cur) {
-      cur = { project, lastAt: at, interest: null, materials: [], questions: 0, subscription: null };
+      cur = { project, lastAt: at, materials: [], questions: 0, subscription: null };
       byProject.set(projectId, cur);
     }
     if (String(at) > String(cur.lastAt)) cur.lastAt = at;
@@ -1491,11 +1487,6 @@ export function getMyProjectActivity(userId = myUid()) {
     if (s.userId !== userId) return;
     const cur = entry(s.projectId, s.createdAt);
     if (cur) cur.subscription = s;
-  });
-  interests.forEach((r) => {
-    if (r.userId !== userId) return;
-    const cur = entry(r.projectId, r.at);
-    if (cur) cur.interest = r.type;
   });
   materialRequests.forEach((r) => {
     if (r.userId !== userId) return;
@@ -1682,8 +1673,8 @@ function weeksSince(ym) {
 // 自由文本框里多打一个字（「中高风险 」）或换一种说法，英文界面就会整块回退成中文，
 // 而且没有任何报错。枚举是**白名单**，不是建议名单。
 export const FUND_OPTIONS = {
-  // 来源：自营 = HighBlock 管理；代销 = 第三方管理（须披露分销关系）
-  sources: ['self', 'external'],
+  // 来源（2026-12-10）：只做自营私募，代销入口关闭；保留 external 历史值只为旧快照可读。
+  sources: ['self'],
   // 货币市场（2026-12-06）：闲置资金的停泊产品，T+0 确认，与私募产品同列但条款完全不同
   types: ['另类投资', '权益投资', '固定收益', '多策略', '货币市场'],
   // 风险阶梯：APP 只对「高风险」着色，其余为普通文字，档位顺序即风险从低到高
@@ -1714,6 +1705,7 @@ export const funds = [
     source: 'self',
     returnLabel: '目标回报',
     returnValue: '8-10%',
+    returnSort: 8,   // 排序用数值下界：目标回报/预期年化取下限，展示仍用 returnValue
     returnNote: '非保证',
     type: '另类投资',
     riskLevel: '中高风险',
@@ -1757,6 +1749,7 @@ export const funds = [
     source: 'self',
     returnLabel: '目标回报',
     returnValue: '10%+',
+    returnSort: 10,   // 排序用数值下界：目标回报/预期年化取下限，展示仍用 returnValue
     returnNote: '非保证',
     type: '权益投资',
     riskLevel: '高风险',
@@ -1791,162 +1784,6 @@ export const funds = [
     ],
   },
   {
-    id: 'f3',
-    name: '固收类基金（香港资管合作）',
-    source: 'external',
-    returnLabel: '预期年化',
-    returnValue: '约10%',
-    returnNote: '非保证',
-    type: '固定收益',
-    riskLevel: '中低风险',
-    minInvestment: 1000000,
-    status: 'open',
-    currency: ['HKD'],   // 首期仅港币（2026-10-28）：没有任何 USD/CNH 的申购/持仓路径
-    redemptionDays: 10,      // 赎回到账 T+n 的 n
-    redemptionMode: 'manual',   // 处理方式：manual 人工处理 / auto 自动处理
-    lockMonths: 6,        // 锁定期（月）——唯一事实源；「6个月」由页面用 i18n 模板生成
-    minHoldMonths: 3,      // 最低持有期（月）
-    termMonths: 12,        // 存续期（月）
-    inceptionDate: '2025-06',
-    fundSizeYi: 1.2,
-    navSeries: makeNavSeries(303, 10.4, weeksSince('2025-06')),
-    navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
-    economics: { managementFeePct: 0.8, performanceFeePct: 10 },
-    dealing: { openFrequency: 'quarterly-start', confirmDays: 2, redemptionNoticeDays: 15 },
-    parties: { custodian: null, administrator: null, auditor: null },
-    // 只列 KFS + PPM：认购表格与本平台的线上申购流程冲突（纸质表格会让投资人以为要线下签）
-    fundDocuments: [
-      { name: '产品资料概要', type: 'kfs', url: null },
-      { name: '要约备忘录（PPM）', type: 'ppm', url: null },
-    ],
-    manager: 'Harbourline Asset Management',
-    managerNote: '分销披露：本平台为分销机构，产品由第三方管理人管理，平台不承担产品管理责任。',
-    description: '对标 IFC 货币交易等固收类机会，由香港持牌资产管理公司管理。',
-    riskDisclosureRef: 'risk-disclosure',
-    documents: [
-      { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
-      { name: 'HIGHBLOCK 用户协议', type: 'terms-of-use' },
-      { name: '隐私政策', type: 'privacy-policy' },
-    ],
-  },
-  {
-    id: 'f4',
-    name: '环球多策略基金（欧美资管合作）',
-    source: 'external',
-    returnLabel: '目标回报',
-    returnValue: '6-9%',
-    returnNote: '非保证',
-    type: '多策略',
-    riskLevel: '中风险',
-    minInvestment: 1500000,
-    status: 'open',
-    currency: ['HKD'],   // 首期仅港币（2026-10-28）：没有任何 USD/CNH 的申购/持仓路径
-    redemptionDays: 20,      // 赎回到账 T+n 的 n
-    redemptionMode: 'manual',   // 处理方式：manual 人工处理 / auto 自动处理
-    lockMonths: 12,        // 锁定期（月）——唯一事实源；「12个月」由页面用 i18n 模板生成
-    minHoldMonths: 6,      // 最低持有期（月）
-    termMonths: 18,        // 存续期（月）
-    inceptionDate: '2024-11',
-    fundSizeYi: 5.1,
-    navSeries: makeNavSeries(404, 9.8, weeksSince('2024-11')),
-    navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
-    economics: { managementFeePct: 1.5, performanceFeePct: 15 },
-    dealing: { openFrequency: 'quarterly-end', confirmDays: 3, redemptionNoticeDays: 30 },
-    parties: { custodian: null, administrator: null, auditor: null },
-    // 只列 KFS + PPM：认购表格与本平台的线上申购流程冲突（纸质表格会让投资人以为要线下签）
-    fundDocuments: [
-      { name: '产品资料概要', type: 'kfs', url: null },
-      { name: '要约备忘录（PPM）', type: 'ppm', url: null },
-    ],
-    manager: 'Atlas Pacific Asset Management',
-    managerNote: '分销披露：本平台为分销机构，产品由第三方管理人管理，平台不承担产品管理责任。',
-    description: '由欧美资管机构管理的多策略配置机会，具体安排以基金文件及客户经理沟通为准。',
-    riskDisclosureRef: 'risk-disclosure',
-    documents: [
-      { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
-      { name: 'HIGHBLOCK 用户协议', type: 'terms-of-use' },
-      { name: '隐私政策', type: 'privacy-policy' },
-    ],
-  },
-  // —— 非在售态种子（2026-10-29）——
-  // 三态各有数据才验收得到：只有 open 的种子，「草稿不下发」「下架不进列表」两条分支永远没人走过。
-  // APP 列表只认 status==='open'，所以这两只不出现在投资人侧，列表仍是 4 只。
-  {
-    id: 'f5',
-    name: '亚洲基建收益基金（新加坡资管合作）',
-    source: 'external',
-    returnLabel: '预期年化',
-    returnValue: '5-7%',
-    returnNote: '非保证',
-    type: '固定收益',
-    riskLevel: '中风险',
-    minInvestment: 1000000,
-    // 草稿：资料尚未定稿，净值还在管理人手上——这正是「允许空净值建草稿」要覆盖的场景
-    status: 'draft',
-    currency: ['HKD'],
-    redemptionDays: 20,
-    redemptionMode: 'manual',
-    lockMonths: 12,
-    minHoldMonths: 6,
-    termMonths: 24,
-    inceptionDate: '2025-09',
-    fundSizeYi: 0.8,
-    navSeries: [],
-    navMeta: { cadence: 'monthly', currency: 'HKD', lastNavDate: null },
-    economics: { managementFeePct: 1.2, performanceFeePct: 10 },
-    dealing: { openFrequency: 'quarterly-start', confirmDays: 2, redemptionNoticeDays: 20 },
-    parties: { custodian: null, administrator: null, auditor: null },
-    fundDocuments: [{ name: '产品资料概要', type: 'kfs', url: null }],
-    manager: 'Merlion Infrastructure Partners',
-    managerNote: '分销披露：本平台为分销机构，产品由第三方管理人管理，平台不承担产品管理责任。',
-    description: '以东南亚基建与公用事业资产为标的的收益型产品，资料仍在整理，尚未对外发布。',
-    riskDisclosureRef: 'risk-disclosure',
-    documents: [
-      { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
-      { name: 'HIGHBLOCK 用户协议', type: 'terms-of-use' },
-      { name: '隐私政策', type: 'privacy-policy' },
-    ],
-  },
-  {
-    id: 'f6',
-    name: '消费升级主题基金（欧洲资管合作）',
-    source: 'external',
-    returnLabel: '目标回报',
-    returnValue: '7-11%',
-    returnNote: '非保证',
-    type: '权益投资',
-    riskLevel: '高风险',
-    minInvestment: 2000000,
-    // 已下架：不再接受申购，但历史净值/持有人/结单全部保留（下架 ≠ 删除）
-    status: 'closed',
-    currency: ['HKD'],
-    redemptionDays: 15,
-    redemptionMode: 'manual',
-    lockMonths: 18,
-    minHoldMonths: 9,
-    termMonths: 36,
-    inceptionDate: '2023-10',
-    fundSizeYi: 3.2,
-    navSeries: makeNavSeries(606, 13.7, weeksSince('2023-10')),
-    navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
-    economics: { managementFeePct: 1.8, performanceFeePct: 20 },
-    dealing: { openFrequency: 'quarterly-end', confirmDays: 3, redemptionNoticeDays: 30 },
-    parties: { custodian: null, administrator: null, auditor: null },
-    fundDocuments: [
-      { name: '产品资料概要', type: 'kfs', url: null },
-      { name: '要约备忘录（PPM）', type: 'ppm', url: null },
-    ],
-    manager: 'Continental Consumer Partners',
-    managerNote: '分销披露：本平台为分销机构，产品由第三方管理人管理，平台不承担产品管理责任。',
-    description: '聚焦欧洲消费品牌与渠道升级机会，已于 2026 年 9 月 30 日结束募集并下架。',
-    riskDisclosureRef: 'risk-disclosure',
-    documents: [
-      { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
-      { name: 'HIGHBLOCK 用户协议', type: 'terms-of-use' },
-      { name: '隐私政策', type: 'privacy-policy' },
-    ],
-  },
-  {
     // 美元份额（2026-11-03 多币种闭环，产品规则：币种封闭，不做换汇）：
     // 以独立基金实体承载，而不是同一基金的 share class —— 现有引擎是「一只基金一条净值」，
     // 独立实体不需要改 latestNav/估值链路；share class 需要每币种净值，二期再升级。
@@ -1955,6 +1792,7 @@ export const funds = [
     source: 'self',
     returnLabel: '目标回报',
     returnValue: '8-10%',
+    returnSort: 8,   // 排序用数值下界：目标回报/预期年化取下限，展示仍用 returnValue
     returnNote: '非保证',
     type: '另类投资',
     riskLevel: '中高风险',
@@ -1996,6 +1834,7 @@ export const funds = [
     source: 'self',
     returnLabel: '预期年化',
     returnValue: '3.6-4.0%',
+    returnSort: 3.6,   // 排序用数值下界：目标回报/预期年化取下限，展示仍用 returnValue
     returnNote: '非保证',
     type: '货币市场',
     riskLevel: '低风险',
@@ -2043,6 +1882,7 @@ export const funds = [
     source: 'self',
     returnLabel: '目标回报',
     returnValue: '8-10%',
+    returnSort: 8,   // 排序用数值下界：目标回报/预期年化取下限，展示仍用 returnValue
     returnNote: '非保证',
     type: '多策略',
     riskLevel: '中风险',
@@ -2099,36 +1939,7 @@ const TERM_SHEET_SEEDS = {
     stepInvestment: 100000,
     minRedemption: 10000,
   },
-  f3: {
-    underlyingAssets: '货币市场工具及短久期固定收益资产',
-    strategy: '固收增强，以短久期票息收益为主',
-    stepInvestment: 100000,
-    minRedemption: 10000,
-  },
-  f4: {
-    underlyingAssets: '全球多资产类别（股票、债券、另类）配置组合',
-    strategy: '多策略主动配置，分散区域与资产类别',
-    stepInvestment: 100000,
-    minRedemption: 10000,
-  },
-  f5: {
-    underlyingAssets: '东南亚基建与公用事业资产',
-    strategy: '收益型配置，以基建项目现金流分红为主',
-    stepInvestment: 100000,
-    minRedemption: 10000,
-  },
-  f6: {
-    underlyingAssets: '欧洲消费品牌与渠道升级相关权益资产',
-    strategy: '主题投资，聚焦消费升级结构性机会',
-    stepInvestment: 100000,
-    minRedemption: 10000,
-  },
-  'f1-usd': {
-    underlyingAssets: 'AI、数据中心及算力设施',
-    strategy: '主动管理 · AI 产业链配置',
-    stepInvestment: 100000,
-    minRedemption: 10000,
-  },
+
 };
 funds.forEach((f) => { Object.assign(f, TERM_SHEET_SEEDS[f.id] || {}); });
 
@@ -3184,16 +2995,16 @@ export const FUND_SEED_RESULT = { redeemNet: 0, redeemAt: '' };
     const p = n => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   };
-  const fund3 = funds.find(f => f.id === 'f3');
+  const demoFund = funds.find(f => f.id === 'f2');
 
-  if (fund3) {
+  if (demoFund) {
     // 待确认申购：u3 王五（2026-11-24 起 u3 为 PI 未认证体验账号，此单为后台队列演示数据，不校验 PI）
     const subAt = hoursAgoStamp(5);
     fundOrders.push({
       id: 'fo-seed-3',
       type: 'subscribe',
-      fundId: fund3.id,
-      fundName: fund3.name,
+      fundId: demoFund.id,
+      fundName: demoFund.name,
       userId: 'u3',
       currency: 'HKD',
       amount: 1000000,
@@ -3212,8 +3023,8 @@ export const FUND_SEED_RESULT = { redeemNet: 0, redeemAt: '' };
     fundOrders.push({
       id: 'fo-seed-4',
       type: 'subscribe',
-      fundId: fund3.id,
-      fundName: fund3.name,
+      fundId: demoFund.id,
+      fundName: demoFund.name,
       userId: 'u1',
       currency: 'HKD',
       amount: 2000000,
@@ -4070,13 +3881,23 @@ export function getExchangeFrozen(userId = currentUser.id, currency = null) {
 
 // 可用余额 = 账户余额 - 待确认申购冻结 - 在途提现 - 在途换汇（冻结全部实时派生，不落库）
 // 恒等式：可用 + 申购冻结 + 在途提现 + 在途换汇 ≡ 余额；审核通过时余额与在途同减 amount，恒等式保持
+export function getConvertFrozen(userId = currentUser.id, currency = null) {
+  return conversionOrders
+    .filter((o) => o.userId === userId
+      && o.direction === 'fiat_to_crypto'
+      && ['pending_review', 'processing'].includes(o.status)
+      && (!currency || String(o.fiat).toUpperCase() === String(currency).toUpperCase()))
+    .reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+}
+
 export function getAvailableCash(currency, userId = currentUser.id) {
   const acc = walletAccountOf(currency);
   if (!acc) return 0;
   return Math.max(0, acc.balance
     - getFundFrozen(userId, currency)
     - getWithdrawFrozen(userId, currency)
-    - getExchangeFrozen(userId, currency));
+    - getExchangeFrozen(userId, currency)
+    - getConvertFrozen(userId, currency));
 }
 
 // 提交申购（余额冻结式：不扣款，确认时才扣；驳回/撤销只是释放派生冻结）
@@ -5018,6 +4839,7 @@ export const projectOfferings = [
     status: 'open',
     currency: 'USD',
     minAmount: 50000,
+    targetAmount: 5000000,       // 本轮总额度：进度环分母（后台可改）
     increment: 10000,
     nav: 1,                 // 认购成本净值：份额 = 金额 / nav
     shareClass: 'SPV 份额',
@@ -5033,6 +4855,7 @@ export const projectOfferings = [
     status: 'open',
     currency: 'USD',
     minAmount: 100000,
+    targetAmount: 10000000,       // 本轮总额度：进度环分母（后台可改）
     increment: 10000,
     nav: 1,
     shareClass: 'SPV 份额',
@@ -5048,6 +4871,7 @@ export const projectOfferings = [
     status: 'wait',          // 本轮额度已满，仍可登记意向
     currency: 'USD',
     minAmount: 100000,
+    targetAmount: 8000000,       // 本轮总额度：进度环分母（后台可改）
     increment: 10000,
     nav: 1,
     shareClass: 'SPV 份额',
@@ -5063,6 +4887,7 @@ export const projectOfferings = [
     status: 'wait',
     currency: 'USD',
     minAmount: 100000,
+    targetAmount: 6000000,       // 本轮总额度：进度环分母（后台可改）
     increment: 10000,
     nav: 1,
     shareClass: 'SPV 份额',
@@ -5098,6 +4923,16 @@ export const projectOrders = [
     riskLevel: '高风险',
     nav: 1,
   },
+  // 其他客户的在途认购（2026-12-10）：进度环的分母与分子都来自订单，
+  // 只留 u1 一笔 5 万时环永远是 0–1%，看起来像「没做」。
+  // 这些订单不改变 u1 的余额与「我的认购」，只让在售额度有真实进度。
+  { id: 'PO20261118-0002', userId: 'u2', userName: '李四', projectId: 'p2', amount: 1800000, currency: 'USD', status: 'signed', signedAt: '2026-11-18 14:10', frozenAt: '2026-11-18 14:10', confirmedAt: null, refundedAt: null, cancelledAt: null, signature: null, agreementVersion: 'v1.0', riskLevel: '中高风险', nav: 1 },
+  { id: 'PO20261122-0003', userId: 'u3', userName: '王五', projectId: 'p2', amount: 1300000, currency: 'USD', status: 'signed', signedAt: '2026-11-22 09:35', frozenAt: '2026-11-22 09:35', confirmedAt: null, refundedAt: null, cancelledAt: null, signature: null, agreementVersion: 'v1.0', riskLevel: '中高风险', nav: 1 },
+  { id: 'PO20261202-0004', userId: 'u2', userName: '李四', projectId: 'p9', amount: 2500000, currency: 'USD', status: 'signed', signedAt: '2026-12-02 11:05', frozenAt: '2026-12-02 11:05', confirmedAt: null, refundedAt: null, cancelledAt: null, signature: null, agreementVersion: 'v1.0', riskLevel: '高风险', nav: 1 },
+  { id: 'PO20261205-0005', userId: 'u3', userName: '王五', projectId: 'p9', amount: 1000000, currency: 'USD', status: 'signed', signedAt: '2026-12-05 16:40', frozenAt: '2026-12-05 16:40', confirmedAt: null, refundedAt: null, cancelledAt: null, signature: null, agreementVersion: 'v1.0', riskLevel: '高风险', nav: 1 },
+  { id: 'PO20261128-0006', userId: 'u2', userName: '李四', projectId: 'p10', amount: 5000000, currency: 'USD', status: 'signed', signedAt: '2026-11-28 10:15', frozenAt: '2026-11-28 10:15', confirmedAt: null, refundedAt: null, cancelledAt: null, signature: null, agreementVersion: 'v1.0', riskLevel: '高风险', nav: 1 },
+  { id: 'PO20261130-0007', userId: 'u3', userName: '王五', projectId: 'p10', amount: 2950000, currency: 'USD', status: 'signed', signedAt: '2026-11-30 15:20', frozenAt: '2026-11-30 15:20', confirmedAt: null, refundedAt: null, cancelledAt: null, signature: null, agreementVersion: 'v1.0', riskLevel: '高风险', nav: 1 },
+  { id: 'PO20261125-0008', userId: 'u2', userName: '李四', projectId: 'p4', amount: 6000000, currency: 'USD', status: 'signed', signedAt: '2026-11-25 13:50', frozenAt: '2026-11-25 13:50', confirmedAt: null, refundedAt: null, cancelledAt: null, signature: null, agreementVersion: 'v1.0', riskLevel: '高风险', nav: 1 },
 ];
 
 // ── 全景财富（2026-12-05）──────────────────────────────────────────────────
@@ -5195,7 +5030,7 @@ export const subscriptions = [
       { type: 'settled', timestamp: '2026-07-18 14:22:40', actor: 'system', note: '已标记完成', amount: -3000000 },
       { type: 'signed', timestamp: '2026-07-18 14:18:22', actor: 'platform', note: '已标记完成' },
       { type: 'allocated', timestamp: '2026-07-12 11:00:00', actor: 'platform', note: '已转客户经理跟进' },
-      { type: 'submitted', timestamp: '2026-07-10 09:30:15', actor: 'user', note: '提交问卷 · 意向金额 HK$ 300 万' },
+      { type: 'submitted', timestamp: '2026-07-10 09:30:15', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5223,7 +5058,7 @@ export const subscriptions = [
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
       { type: 'allocated', timestamp: '2026-07-28 10:12:47', actor: 'platform', note: '已转客户经理跟进' },
-      { type: 'submitted', timestamp: '2026-07-25 16:40:02', actor: 'user', note: '提交问卷 · 意向金额 HK$ 100 万' },
+      { type: 'submitted', timestamp: '2026-07-25 16:40:02', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5238,7 +5073,7 @@ export const subscriptions = [
     updatedAt: '2026-07-29 11:05:48',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     // AML合规字段（2026-08-26 新增）
@@ -5258,7 +5093,7 @@ export const subscriptions = [
     },
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
-      { type: 'submitted', timestamp: '2026-07-29 11:05:48', actor: 'user', note: '提交问卷 · 意向金额 HK$ 300 万' },
+      { type: 'submitted', timestamp: '2026-07-29 11:05:48', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5273,7 +5108,7 @@ export const subscriptions = [
     updatedAt: '2026-07-05 09:08:31',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '本轮已结束，如有进一步意向可继续提交问卷',
+    notes: '本轮已结束，如有需要可再次咨询',
     shares: null,
     frozenAmount: 0,
     // AML合规字段（2026-08-26 新增）
@@ -5286,7 +5121,7 @@ export const subscriptions = [
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
       { type: 'unallocated', timestamp: '2026-07-05 09:08:31', actor: 'platform', note: '本次提交暂无进一步安排' },
-      { type: 'submitted', timestamp: '2026-06-20 14:22:10', actor: 'user', note: '提交问卷 · 意向金额 HK$ 50 万' },
+      { type: 'submitted', timestamp: '2026-06-20 14:22:10', actor: 'user', note: '提交咨询记录' },
     ],
   },
 
@@ -5303,7 +5138,7 @@ export const subscriptions = [
     updatedAt: '2026-08-01 10:20:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     // AML合规字段（2026-08-26 新增）
@@ -5323,7 +5158,7 @@ export const subscriptions = [
     },
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
-      { type: 'submitted', timestamp: '2026-08-01 10:20:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 500 万' },
+      { type: 'submitted', timestamp: '2026-08-01 10:20:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5338,7 +5173,7 @@ export const subscriptions = [
     updatedAt: '2026-08-02 14:05:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     // AML合规字段（2026-08-26 新增）
@@ -5358,7 +5193,7 @@ export const subscriptions = [
     },
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
-      { type: 'submitted', timestamp: '2026-08-02 14:05:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 300 万' },
+      { type: 'submitted', timestamp: '2026-08-02 14:05:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5373,7 +5208,7 @@ export const subscriptions = [
     updatedAt: '2026-08-03 09:45:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     // AML合规字段（2026-08-26 新增）
@@ -5393,7 +5228,7 @@ export const subscriptions = [
     },
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
-      { type: 'submitted', timestamp: '2026-08-03 09:45:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 1000 万' },
+      { type: 'submitted', timestamp: '2026-08-03 09:45:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
 
@@ -5410,7 +5245,7 @@ export const subscriptions = [
     updatedAt: '2026-08-05 16:30:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     // AML合规字段（2026-08-26 新增）
@@ -5422,7 +5257,7 @@ export const subscriptions = [
     },
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
-      { type: 'submitted', timestamp: '2026-08-05 16:30:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 100 万' },
+      { type: 'submitted', timestamp: '2026-08-05 16:30:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
 
@@ -5452,7 +5287,7 @@ export const subscriptions = [
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
       { type: 'allocated', timestamp: '2026-08-10 10:00:00', actor: 'platform', note: '已转客户经理跟进' },
-      { type: 'submitted', timestamp: '2026-08-08 11:00:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 200 万' },
+      { type: 'submitted', timestamp: '2026-08-08 11:00:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5484,7 +5319,7 @@ export const subscriptions = [
       { type: 'settled', timestamp: '2026-07-26 09:40:00', actor: 'system', note: '已标记完成', amount: -1500000 },
       { type: 'signed', timestamp: '2026-07-26 09:35:00', actor: 'platform', note: '已标记完成' },
       { type: 'allocated', timestamp: '2026-07-22 11:00:00', actor: 'platform', note: '已转客户经理跟进' },
-      { type: 'submitted', timestamp: '2026-07-20 15:10:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 150 万' },
+      { type: 'submitted', timestamp: '2026-07-20 15:10:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5499,7 +5334,7 @@ export const subscriptions = [
     updatedAt: '2026-08-06 09:15:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     // AML合规字段（2026-08-26 新增）
@@ -5519,7 +5354,7 @@ export const subscriptions = [
     },
     documentViewLogs: [],          // 暂无文件查看记录
     history: [
-      { type: 'submitted', timestamp: '2026-08-06 09:15:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 1000 万' },
+      { type: 'submitted', timestamp: '2026-08-06 09:15:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
 
@@ -5536,7 +5371,7 @@ export const subscriptions = [
     updatedAt: '2026-08-04 13:40:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     // AML合规字段（2026-08-26 新增）
@@ -5552,7 +5387,7 @@ export const subscriptions = [
     riskAcknowledgement: { confirmed: true, confirmedAt: '2026-08-04 13:40:00', ipAddress: '10.0.0.57' },
     documentViewLogs: [],
     history: [
-      { type: 'submitted', timestamp: '2026-08-04 13:40:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 800 万' },
+      { type: 'submitted', timestamp: '2026-08-04 13:40:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5567,14 +5402,14 @@ export const subscriptions = [
     updatedAt: '2026-08-05 10:05:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     amlFlags: [],
     riskAcknowledgement: { confirmed: true, confirmedAt: '2026-08-05 10:05:00', ipAddress: '10.0.0.58' },
     documentViewLogs: [],
     history: [
-      { type: 'submitted', timestamp: '2026-08-05 10:05:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 200 万' },
+      { type: 'submitted', timestamp: '2026-08-05 10:05:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5589,7 +5424,7 @@ export const subscriptions = [
     updatedAt: '2026-08-07 09:30:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     frozenAmount: 0,
     amlFlags: [
@@ -5598,7 +5433,7 @@ export const subscriptions = [
     riskAcknowledgement: { confirmed: true, confirmedAt: '2026-08-07 09:30:00', ipAddress: '10.0.0.59' },
     documentViewLogs: [],
     history: [
-      { type: 'submitted', timestamp: '2026-08-07 09:30:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 400 万' },
+      { type: 'submitted', timestamp: '2026-08-07 09:30:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5623,7 +5458,7 @@ export const subscriptions = [
     documentViewLogs: [],
     history: [
       { type: 'allocated', timestamp: '2026-08-10 14:00:00', actor: 'platform', note: '已转客户经理跟进' },
-      { type: 'submitted', timestamp: '2026-08-06 15:20:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 300 万' },
+      { type: 'submitted', timestamp: '2026-08-06 15:20:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5645,7 +5480,7 @@ export const subscriptions = [
       { type: 'settled', timestamp: '2026-07-20 10:00:00', actor: 'system', note: '已标记完成', amount: -3000000 },
       { type: 'signed', timestamp: '2026-07-20 09:55:00', actor: 'platform', note: '已标记完成' },
       { type: 'allocated', timestamp: '2026-07-17 09:00:00', actor: 'platform', note: '已转客户经理跟进' },
-      { type: 'submitted', timestamp: '2026-07-15 11:00:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 300 万' },
+      { type: 'submitted', timestamp: '2026-07-15 11:00:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5660,7 +5495,7 @@ export const subscriptions = [
     updatedAt: '2026-07-28 16:00:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '本轮已结束，如有进一步意向可继续提交问卷',
+    notes: '本轮已结束，如有需要可再次咨询',
     shares: null,
     frozenAmount: 0,
     amlFlags: [],
@@ -5668,7 +5503,7 @@ export const subscriptions = [
     documentViewLogs: [],
     history: [
       { type: 'unallocated', timestamp: '2026-07-28 16:00:00', actor: 'platform', note: '本次提交暂无进一步安排' },
-      { type: 'submitted', timestamp: '2026-07-22 10:00:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 100 万' },
+      { type: 'submitted', timestamp: '2026-07-22 10:00:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5695,7 +5530,7 @@ export const subscriptions = [
       { type: 'settled', timestamp: '2026-07-15 10:30:00', actor: 'system', note: '已标记完成', amount: -2000000 },
       { type: 'signed', timestamp: '2026-07-15 10:25:00', actor: 'platform', note: '已标记完成' },
       { type: 'allocated', timestamp: '2026-07-10 10:00:00', actor: 'platform', note: '已转客户经理跟进' },
-      { type: 'submitted', timestamp: '2026-07-08 14:00:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 200 万' },
+      { type: 'submitted', timestamp: '2026-07-08 14:00:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
   {
@@ -5710,12 +5545,12 @@ export const subscriptions = [
     updatedAt: '2026-07-08 15:00:00',
     allocatedAt: null,
     freezeDeadline: null,
-    notes: '本轮已结束，如有进一步意向可继续提交问卷',
+    notes: '本轮已结束，如有需要可再次咨询',
     shares: null,
     frozenAmount: 0,
     history: [
       { type: 'unallocated', timestamp: '2026-07-08 15:00:00', actor: 'platform', note: '本次提交暂无进一步安排' },
-      { type: 'submitted', timestamp: '2026-06-25 09:30:00', actor: 'user', note: '提交问卷 · 意向金额 HK$ 30 万' },
+      { type: 'submitted', timestamp: '2026-06-25 09:30:00', actor: 'user', note: '提交咨询记录' },
     ],
   },
 ];
@@ -6186,7 +6021,7 @@ export const transactions = [
     reference: 'T2-202607100930',
     // 合规标记（2026-08-26 新增）
     amlFlags: ['large_amount'],
-    amlNote: '大额意向，已完成风险评估',
+    amlNote: '大额咨询，已完成风险评估',
   },
   {
     id: 't3',
@@ -8867,6 +8702,27 @@ export const ADMIN_ROLES = [
   { key: 'advisor', label: '专属客户经理' },
 ];
 
+// 功能开关覆盖层（2026-12-10）：默认值仍在 mock/features.js，后台只写「上线 / 即将开放 / 隐藏」。
+// 单独放一个可变对象，避免把 features.js 的整份元数据搬进快照；旧快照缺这个 key 时按默认值。
+export const featureOverrides = {};
+
+export function setFeatureFlag(key, state, operator = '系统管理员') {
+  if (!key || !['live', 'locked', 'hidden'].includes(state)) {
+    return { ok: false, error: '功能状态不合法' };
+  }
+  featureOverrides[key] = state;
+  logAudit({
+    operator,
+    category: 'config',
+    action: 'update',
+    target: '功能开关',
+    targetId: key,
+    note: `状态改为 ${state}`,
+  });
+  Storage.save();
+  return { ok: true, state };
+}
+
 // 后台菜单清单（key/label/hash/group 数据真源；icon 属 UI 层由 AdminSidebar 映射，AdminRoles 分组勾选共用）
 // 排序 = 业务联动性配对 + 生命周期（详见 AdminSidebar 头注）
 // 2026-11-24 菜单分组重构（用户拍板）：路演/项目/内容三组合并为「资讯业务」——三者同属资讯·咨询
@@ -8880,13 +8736,14 @@ export const ADMIN_MENUS = [
   // 咨询线索（2026-12-06）：立即咨询/项目咨询的留资队列。此前只写不读，提交即黑洞；
   // 线索不是客户账户，不并入用户管理（后者是 KYC/账户视图）。
   { key: 'leads', label: '咨询线索', hash: '#admin/leads', group: '用户' },
+  // 投资移民配套（2026-12-10）：只出交易文件（指定账户结单/成交单据/资金流水）。
+  // 不是案件工作台——入境申请与净资产审查都不在平台内发生。
+  { key: 'cies', label: '投资移民', hash: '#admin/cies', group: '用户' },
   { key: 'events', label: '路演管理', hash: '#admin/events', group: '资讯业务' },
   { key: 'registrations', label: '报名管理', hash: '#admin/registrations', group: '资讯业务' },
   { key: 'projects', label: '项目管理', hash: '#admin/projects', group: '资讯业务' },
-  // 2026-10-16 口径修订：问卷记录（线上收集投资意愿，后台跟进登记）；
-  // 资金/交易监控/投后 10 模块保持摘除（funds/transactions/transaction-monitor/large-tx/
-  // anomaly/str/edd/spvs/dividends/exits）——2026-10-22 RO 整改：SPV 概念整体移除。
-  { key: 'subscriptions', label: '问卷记录', hash: '#admin/subscriptions', group: '资讯业务' },
+  // 2026-12-10：问卷/意向记录下线。线上认购走「项目认购」，咨询由提问与线索承接；
+  // 旧数据保留只读，不再提供工作台入口。
   // 项目认购（2026-12-05 · 项目线上认购）：问卷是意向、认购是订单，两张表两个工作面，
   // 状态与金额口径都不同（问卷没有资金，订单有在途/扣款/退款），不并入问卷记录。
   { key: 'project-orders', label: '项目认购', hash: '#admin/project-orders', group: '资讯业务' },
@@ -8905,6 +8762,7 @@ export const ADMIN_MENUS = [
   // 项目模块未来若下线，删「项目」组即可，基金不受牵连。
   { key: 'fund-products', label: '基金产品', hash: '#admin/fund-products', group: '基金' },
   { key: 'fund-trades', label: '基金交易', hash: '#admin/fund-trades', group: '基金' },
+  { key: 'convert', label: '数法转换', hash: '#admin/convert', group: '基金' },
   // 特殊申购（2026-11-13 会议 §3）：前端不放开降档，例外只在这里留痕并代下单。
   // 2026-11-17 IA 收敛（方案 A）：异常通道与常规交易同域，降级为基金交易第 3 个页签
   //（#admin/fund-trades/special），不再占一级菜单。
@@ -8928,6 +8786,8 @@ export const ADMIN_MENUS = [
   { key: 'audit', label: '审计日志', hash: '#admin/audit', group: '系统' },
   { key: 'roles', label: '角色权限', hash: '#admin/roles', group: '系统' }, // 仅 super 可见可配（见 DEFAULT_ROLE_MENUS.super 锁定）
   { key: 'admins', label: '后台账号', hash: '#admin/admins', group: '系统' },
+  // 功能开关（2026-12-10）：上线 / 即将开放 / 隐藏三态，后台可配；入口、路由、后台菜单统一读。
+  { key: 'features', label: '功能开关', hash: '#admin/features', group: '系统' },
   { key: 'config', label: '系统配置', hash: '#admin/config', group: '系统' },
 ];
 
@@ -8938,8 +8798,8 @@ export const roleMenuKeys = {
   // 超级管理员 = 最高权限：全部菜单（2026-08-15 用户确认"所有页面所有功能都有"——my-clients 原 advisor 专属，补上）；锁定不可编辑
   // 2026-10-16 口径修订：问卷记录恢复（意向收集链），其余资金/交易/投后 10 key 保持摘除
   // 2026-11-17 IA 收敛：mandate-* 四 key + special-subs → mandate / fund-trades
-  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'config', 'project-orders', 'material-requests'],
-  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'config', 'project-orders', 'material-requests'],
+  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders', 'material-requests'],
+  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders', 'material-requests'],
   // 法务 / RO（2026-11-27 本地闭环）：各限审本节点（legal=节点1 审阅、ro=节点2 签发即发布），
   // 审批动作在发布审批页抽屉；提交/撤销/编辑仍归 ops/super
   legal: ['publish'],
@@ -8947,12 +8807,12 @@ export const roleMenuKeys = {
   // 合规角色：KYC审核 + PI认证 + 用户管理 + 问卷记录 + 审计日志（交易监控类 7 key 随资金流下线摘除）
   // 2026-11-13：委托协议归合规（协议档案由合规登记、super 复核）+ 委托账户授权复核（Maker-Checker 的 Checker）
   // 2026-11-17：委托域收成一页（mandate），协议台账在账户签内，合规仍管登记与授权复核
-  compliance: ['kyc', 'pi', 'users', 'subscriptions', 'mandate', 'audit', 'project-orders', 'crypto'],
+  compliance: ['kyc', 'pi', 'users', 'subscriptions', 'mandate', 'audit', 'project-orders', 'crypto', 'cies'],
   // 客服：看问卷 + 客户账户 + 通知触达（主动）+ 客户消息（响应式 1v1 咨询，2026-08-24）；不跟进线索（线索是顾问的职责）
   service: ['subscriptions', 'users', 'broadcast', 'messages'],
   // 财务专员：资金核销（充值到账/提现打款/换汇确认）+ 基金交易确认（2026-10-28 一期闭环恢复）
   // 2026-11-13：委托交易与估值、日结单与月报归财务（估值留痕 + 费用扣减 + 每日快照）→ 2026-11-17 收进 mandate 一页
-  finance: ['funds', 'fund-trades', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'crypto'],
+  finance: ['funds', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'crypto'],
   // 专属客户经理：「我的客户」单一工作视图（2026-08-15 方案 A——顾问工作单元 = 客户而非模块，
   // 名下客户列表 + 跨模块任务聚合 + 客户详情；替代报名管理，线索跟进并入我的客户「跟进」）
   advisor: ['my-clients', 'leads'],
@@ -8970,7 +8830,8 @@ export const roleMenuKeys = {
 // 2026-12-06：key 升 v11（新增咨询线索 leads / 数字资产 crypto / 资料申请 material-requests，同源原因）。
 // 与 v1→v2、v2→v3、v3→v4 同源：getRoleMenuKeys 只做 VALID 过滤、不补默认值，
 // 老浏览器里存过的覆盖表不含新 key，不升版新菜单会整片消失。
-const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v11'; // v11：新增 leads / crypto / material-requests（2026-12-06）
+const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v12'; // v12：新增 cies（2026-12-10）
+// 2026-12-10：key 升 v12（新增投资移民 cies，同源原因：旧覆盖表没有该 key，不升版新菜单整片消失）。
 function getRoleMenuOverrides() {
   try {
     const raw = localStorage.getItem(ROLE_MENUS_KEY);
@@ -11318,9 +11179,6 @@ export function addBankCard({ bank, branch, holder, cardNo, type, currency, acco
   if (!JURISDICTION_CODES.has(region)) return { ok: false, error: '开户国家/地区不在合资格名单内' };
   if (!proofImage) return { ok: false, error: '请上传银行卡照片或开户证明' };
   const cur = String(currency || 'HKD').toUpperCase();
-  if (countActiveCards(cur, currentUser.id) >= CARD_QUOTA_PER_CURRENCY) {
-    return { ok: false, error: `每个币种最多 ${CARD_QUOTA_PER_CURRENCY} 张银行卡，请先停用或删除旧卡` };
-  }
   // 同一张卡不允许重复绑定（2026-11-04）：重复卡会把同一笔钱记到两张卡上，
   // 后台按卡核对首充时无法判断该给哪张加白。已拒绝的卡仍算占用，需先解绑。
   if (bankCards.some(c => c.userId === currentUser.id && String(c.cardNo || '').replace(/\D/g, '') === digits)) {
@@ -11381,14 +11239,6 @@ export function restoreBankCard(cardId, operator = '', reason = '') {
   const card = bankCards.find(c => c.id === cardId);
   if (!card || card.whitelistStatus !== BANK_CARD_STATUS.SUSPENDED) return { ok: false, error: '卡片不存在或未停用' };
   if (!String(reason || '').trim()) return { ok: false, error: '请填写恢复原因' };
-  // 名额校验：停用卡不占名额，期间用户可能已补满该币种 3 张
-  const activeOthers = bankCards.filter(c => c.userId === card.userId
-    && c.currency === card.currency
-    && c.id !== card.id
-    && c.whitelistStatus !== BANK_CARD_STATUS.SUSPENDED).length;
-  if (activeOthers >= CARD_QUOTA_PER_CURRENCY) {
-    return { ok: false, error: `该币种已有 ${CARD_QUOTA_PER_CURRENCY} 张有效卡，请先解绑一张再恢复` };
-  }
   card.whitelistStatus = card.suspendedFrom === BANK_CARD_STATUS.VERIFIED
     ? BANK_CARD_STATUS.VERIFIED
     : BANK_CARD_STATUS.UNVERIFIED;
@@ -11438,9 +11288,6 @@ export function submitKycBankTransfer({ currency, accountType, region, bank, car
   if (num <= 0) return { ok: false, error: '请输入首充金额' };
   if (toHkd(cur, num) < CARD_VERIFY_THRESHOLD_HKD) {
     return { ok: false, error: '首充需 ≥1万 HKD 或等值美元' };
-  }
-  if (countActiveCards(cur, currentUser.id) >= CARD_QUOTA_PER_CURRENCY) {
-    return { ok: false, error: `每个币种最多 ${CARD_QUOTA_PER_CURRENCY} 张银行卡` };
   }
   const card = {
     id: `bc${Date.now()}`,
@@ -13126,7 +12973,7 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
     allocatedAt: null,
     freezeDeadline: null,
     frozenAmount: 0,
-    notes: '意向已登记，客户经理将线下跟进',
+    notes: '咨询已登记，客户经理将跟进',
     shares: null,
     // 合规字段（2026-08-26）：风险确认 + 文件查看追踪 + amlFlags（T9 大额自动触发填充）
     riskAcknowledgement: { confirmed: true, confirmedAt: now, ipAddress: '127.0.0.1' },
@@ -13299,7 +13146,7 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
 // 73→74（2026-12-05）：APP 名称回退 HighBlock（合规裁定：名称须与持牌主体一致，撤销 12-02 的 HKBTC 改名）。
 //     快照 platformBrand.nameZh 回退并删 entityShort；《公司简介》《牌照及监管信息》换 v1.2 新种子。
 //     platformBrand 属快照恢复范围，不升版旧会话继续显示 HKBTC（35 号版本同类教训）。
-const STATE_VERSION = 74;
+const STATE_VERSION = 76;
 
 // ========== 快照迁移（2026-11-05） ==========
 // 机制：load 时按版本逐级跑迁移函数，跑不到 STATE_VERSION 才整体丢弃。
@@ -13308,6 +13155,20 @@ const STATE_VERSION = 74;
 // 边界：只给「结构变化可逆推」的版本补迁移函数；没补的版本仍按旧行为丢弃（安全兜底，
 // 宁可重来也不要用半新半旧的数据）。迁移函数必须是纯数据变换（不读写 localStorage、不 push 通知）。
 const SNAPSHOT_MIGRATIONS = {
+  // 75 → 76（2026-12-10）：新增数法转换配置与订单；旧快照保留原样，缺 key 用种子。
+  75: (data) => data,
+  // 74 → 75（2026-12-10）：新增功能开关覆盖层；基金货架收窄到 5 只自营私募，
+  // 旧快照里 f3–f6（合作代销）的订单/持仓/对账单一并清掉，避免详情页找不到产品。
+  74: (data) => {
+    const removed = new Set(['f3', 'f4', 'f5', 'f6']);
+    ['fundOrders', 'fundHoldings', 'fundStatements'].forEach((key) => {
+      if (Array.isArray(data[key])) {
+        data[key] = data[key].filter((row) => !removed.has(row?.fundId));
+      }
+    });
+    delete data.interests;
+    return data;
+  },
   // 71 → 72：项目模型重建（2026-12-01）。项目由「申购标的」改为「投研档案」，72 条整批替换，
   // p1..p6 的语义已变（旧 QuantumCore 等虚构公司不再存在），旧快照里的项目内容、咨询记录、
   // 项目发布档案与新种子不同源——留着会拼出「旧公司内容 + 新审批单」的混合体。
@@ -13460,7 +13321,7 @@ const SNAPSHOT_MIGRATIONS = {
       ['Pre-IPO 轮投资条款解读', '公司治理与研发规划介绍'],
       ['管理层首次披露上市筹备细节', '管理层分享公司近期经营进展'],
       ['CEO 亲自拆解本轮投资机会与份额分配机制', 'CEO 分享公司技术路线与最新经营进展'],
-      ['意向已登记，等待线下协调额度', '意向已登记，客户经理将线下跟进'],
+      ['意向已登记，等待线下协调额度', '咨询已登记，客户经理将跟进'],
       // p4 highlight（数组条目无法删除，映射为事实性中性句）
       ['已启动港股上市筹备，预计2027年提交A1', '产品量产与客户合作进展持续更新'],
     ]);
@@ -14278,6 +14139,630 @@ export function submitCryptoWithdrawal({ asset, chain, addressId, amount }) {
   return { ok: true, id: row.id, businessNo: row.businessNo };
 }
 
+
+// ========== 数币 ↔ 法币转换（2026-12-10） ==========
+// 口径：转换是独立业务单，不是提币的附属字段。
+//   数币→法币：冻结数币 → 运营复核 → 按成交价卖出 → 法币入认证银行卡；
+//   法币→数币：占用可用法币（派生冻结）→ 运营复核 → 买入 → 转出到白名单地址。
+// 报价 = 参考汇率 × (1 − 点差)；手续费按换得金额计；网络费按资产固定额。
+// 报价只在页面有效 30 秒，提交时按提交时刻重算，不信任客户端传来的数字。
+export const CONVERT_DIRECTION = {
+  CRYPTO_TO_FIAT: 'crypto_to_fiat',
+  FIAT_TO_CRYPTO: 'fiat_to_crypto',
+};
+
+export const CONVERSION_STATUS = {
+  PENDING: 'pending_review',
+  PROCESSING: 'processing',
+  COMPLETED: 'completed',
+  REJECTED: 'rejected',
+};
+
+export const conversionConfig = {
+  enabled: true,
+  assets: ['USDT', 'USDC'],
+  fiats: ['HKD', 'USD'],
+  spreadPct: 0.3,     // 点差（%）
+  feePct: 0.1,        // 转换手续费（%）
+  quoteTtlSec: 30,
+  networkFee: { USDT: 2, USDC: 1.5 },
+  minCrypto: { USDT: 100, USDC: 100 },
+  maxCrypto: { USDT: 100000, USDC: 100000 },
+  minFiat: { HKD: 1000, USD: 100 },
+  maxFiat: { HKD: 800000, USD: 100000 },
+  rates: {
+    'USDT-HKD': 7.78, 'USDC-HKD': 7.78,
+    'USDT-USD': 1, 'USDC-USD': 1,
+  },
+};
+
+function conversionRate(asset, fiat) {
+  return Number(conversionConfig.rates[`${asset}-${fiat}`]) || 0;
+}
+
+/** 报价：amount 在 crypto_to_fiat 时是币数，fiat_to_crypto 时是法币金额。 */
+export function getConversionQuote({ direction, asset, fiat, amount }) {
+  const conf = conversionConfig;
+  const amt = Number(amount);
+  const rate = conversionRate(asset, fiat);
+  if (!conf.enabled) return { ok: false, error: '转换功能暂未开放' };
+  if (![CONVERT_DIRECTION.CRYPTO_TO_FIAT, CONVERT_DIRECTION.FIAT_TO_CRYPTO].includes(direction)) {
+    return { ok: false, error: '转换方向不合法' };
+  }
+  if (!conf.assets.includes(asset)) return { ok: false, error: '该资产暂不支持转换' };
+  if (!conf.fiats.includes(fiat)) return { ok: false, error: '该法币暂不支持转换' };
+  if (!(rate > 0)) return { ok: false, error: '该币对暂无报价' };
+  if (!Number.isFinite(amt) || amt <= 0) return { ok: false, error: '请输入有效金额' };
+
+  const isCryptoIn = direction === CONVERT_DIRECTION.CRYPTO_TO_FIAT;
+  const networkFee = Number(conf.networkFee[asset]) || 0;
+  if (isCryptoIn) {
+    if (amt < conf.minCrypto[asset]) return { ok: false, error: `最小转换额 ${conf.minCrypto[asset]} ${asset}` };
+    if (amt > conf.maxCrypto[asset]) return { ok: false, error: `单笔最大 ${conf.maxCrypto[asset]} ${asset}` };
+    if (amt <= networkFee) return { ok: false, error: '金额不足以覆盖网络费' };
+  } else {
+    if (amt < conf.minFiat[fiat]) return { ok: false, error: `最小转换额 ${conf.minFiat[fiat]} ${fiat}` };
+    if (amt > conf.maxFiat[fiat]) return { ok: false, error: `单笔最大 ${conf.maxFiat[fiat]} ${fiat}` };
+  }
+
+  const effectiveRate = rate * (1 - conf.spreadPct / 100);
+  let feeAmount;
+  let feeUnit;
+  let receive;
+  if (isCryptoIn) {
+    const convertible = amt - networkFee;
+    const gross = convertible * effectiveRate;
+    feeAmount = gross * (conf.feePct / 100);
+    feeUnit = fiat;
+    receive = Math.max(0, gross - feeAmount);
+  } else {
+    const gross = amt / effectiveRate;
+    feeAmount = gross * (conf.feePct / 100);
+    feeUnit = asset;
+    receive = Math.max(0, gross - feeAmount - networkFee);
+  }
+
+  return {
+    ok: true,
+    direction,
+    asset,
+    fiat,
+    amount: amt,
+    rate,
+    effectiveRate,
+    spreadPct: conf.spreadPct,
+    feePct: conf.feePct,
+    feeAmount,
+    feeUnit,
+    networkFee,
+    receive,
+    receiveUnit: isCryptoIn ? fiat : asset,
+    expiresAt: Date.now() + conf.quoteTtlSec * 1000,
+  };
+}
+
+export function conversionOrdersOf(userId = myUid()) {
+  return conversionOrders
+    .filter((o) => o.userId === userId)
+    .slice()
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+export function submitConversionOrder({
+  direction, asset, fiat, amount, cardId = '', addressId = '',
+  userId = myUid(), operator = '',
+}) {
+  const q = getConversionQuote({ direction, asset, fiat, amount });
+  if (!q.ok) return q;
+  const isCryptoIn = direction === CONVERT_DIRECTION.CRYPTO_TO_FIAT;
+  let card = null;
+  let address = null;
+
+  if (isCryptoIn) {
+    card = bankCards.find((c) => c.id === cardId && c.userId === userId);
+    if (!card || card.whitelistStatus !== BANK_CARD_STATUS.VERIFIED) {
+      return { ok: false, error: '请选择已验证的收款银行卡' };
+    }
+    if (String(card.currency).toUpperCase() !== String(fiat).toUpperCase()) {
+      return { ok: false, error: '收款银行卡币种与转换币种不一致' };
+    }
+    const bucket = cryptoBalances[userId] && cryptoBalances[userId][asset];
+    if (!bucket) return { ok: false, error: '该资产暂无可转余额' };
+    const available = Math.max(0, (bucket.total || 0) - (bucket.locked || 0) - (bucket.frozen || 0));
+    if (q.amount > available) return { ok: false, error: '超出可转余额' };
+  } else {
+    address = outboundAddressesOf(userId).find((a) => a.id === addressId);
+    if (!address || address.status !== 'active') return { ok: false, error: '请选择已启用的提币地址' };
+    if (address.whitelist?.[asset] !== 'active') return { ok: false, error: '该地址的资产白名单未启用' };
+    if (q.amount > getAvailableCash(fiat, userId)) return { ok: false, error: '超出可用法币余额' };
+  }
+
+  const now = formatNow();
+  const rec = {
+    id: `cv${Date.now()}`,
+    businessNo: `CV${now.replace(/[-: ]/g, '')}`,
+    userId,
+    direction,
+    asset,
+    fiat,
+    amount: q.amount,
+    receive: q.receive,
+    receiveUnit: q.receiveUnit,
+    rate: q.rate,
+    effectiveRate: q.effectiveRate,
+    spreadPct: q.spreadPct,
+    feePct: q.feePct,
+    feeAmount: q.feeAmount,
+    feeUnit: q.feeUnit,
+    networkFee: q.networkFee,
+    cardId: card ? card.id : '',
+    cardLabel: card ? `${card.bank} · ${String(card.cardNo).slice(-4)}` : '',
+    addressId: address ? address.id : '',
+    addressLabel: address ? address.label : '',
+    addressText: address ? address.address : '',
+    status: CONVERSION_STATUS.PENDING,
+    createdAt: now,
+    updatedAt: now,
+    history: [{ type: 'submitted', timestamp: now, actor: operator || 'user', note: '提交数法转换申请' }],
+  };
+
+  if (isCryptoIn) {
+    const bucket = cryptoBalances[userId][asset];
+    bucket.frozen = Number(bucket.frozen || 0) + q.amount;
+  }
+  conversionOrders.unshift(rec);
+  logAudit({
+    operator: operator || currentUser.name || userId,
+    category: 'crypto',
+    action: 'convert',
+    target: `${asset} ↔ ${fiat}`,
+    targetId: rec.id,
+    note: `${direction} ${q.amount} ${isCryptoIn ? asset : fiat}`,
+  });
+  pushNotification({
+    type: 'wallet',
+    title: '转换申请已提交',
+    body: '{asset} 与 {fiat} 的转换申请已提交，审核通过后执行。',
+    args: { asset, fiat },
+  }, userId);
+  Storage.save();
+  return { ok: true, order: rec };
+}
+
+export function approveConversionOrder(id, { operator = '运营后台' } = {}) {
+  const rec = conversionOrders.find((o) => o.id === id);
+  if (!rec || rec.status !== CONVERSION_STATUS.PENDING) return { ok: false, error: '订单状态不允许通过' };
+  const isCryptoIn = rec.direction === CONVERT_DIRECTION.CRYPTO_TO_FIAT;
+  if (isCryptoIn) {
+    const bucket = cryptoBalances[rec.userId] && cryptoBalances[rec.userId][rec.asset];
+    if (bucket) {
+      bucket.total = Math.max(0, Number(bucket.total || 0) - rec.amount);
+      bucket.frozen = Math.max(0, Number(bucket.frozen || 0) - rec.amount);
+    }
+    applyWalletDelta(rec.userId, rec.fiat, rec.receive);
+  } else {
+    applyWalletDelta(rec.userId, rec.fiat, -rec.amount);
+    if (!cryptoBalances[rec.userId]) cryptoBalances[rec.userId] = {};
+    const bucket = cryptoBalances[rec.userId][rec.asset] || { total: 0, locked: 0, frozen: 0 };
+    bucket.total = Number(bucket.total || 0) + rec.receive;
+    cryptoBalances[rec.userId][rec.asset] = bucket;
+  }
+  rec.status = CONVERSION_STATUS.COMPLETED;
+  rec.updatedAt = formatNow();
+  rec.history.push({ type: 'completed', timestamp: rec.updatedAt, actor: operator, note: '运营复核通过并执行' });
+  logAudit({ operator, category: 'crypto', action: 'convert-approve', target: rec.businessNo, targetId: rec.id, note: '转换执行完成' });
+  pushNotification({
+    type: 'wallet',
+    title: '转换已完成',
+    body: '{asset} 与 {fiat} 的转换已完成。',
+    args: { asset: rec.asset, fiat: rec.fiat },
+  }, rec.userId);
+  Storage.save();
+  return { ok: true, order: rec };
+}
+
+export function rejectConversionOrder(id, { operator = '运营后台', reason = '' } = {}) {
+  const rec = conversionOrders.find((o) => o.id === id);
+  if (!rec || rec.status !== CONVERSION_STATUS.PENDING) return { ok: false, error: '订单状态不允许驳回' };
+  if (rec.direction === CONVERT_DIRECTION.CRYPTO_TO_FIAT) {
+    const bucket = cryptoBalances[rec.userId] && cryptoBalances[rec.userId][rec.asset];
+    if (bucket) bucket.frozen = Math.max(0, Number(bucket.frozen || 0) - rec.amount);
+  }
+  rec.status = CONVERSION_STATUS.REJECTED;
+  rec.rejectReason = String(reason || '').trim() || '复核未通过';
+  rec.updatedAt = formatNow();
+  rec.history.push({ type: 'rejected', timestamp: rec.updatedAt, actor: operator, note: rec.rejectReason });
+  logAudit({ operator, category: 'crypto', action: 'convert-reject', target: rec.businessNo, targetId: rec.id, note: rec.rejectReason });
+  pushNotification({
+    type: 'wallet',
+    title: '转换申请未通过',
+    body: '转换申请未通过：{reason}',
+    args: { reason: rec.rejectReason },
+  }, rec.userId);
+  Storage.save();
+  return { ok: true, order: rec };
+}
+
+export function updateConversionConfig(patch = {}, { operator = '运营后台' } = {}) {
+  const num = (v, min, max) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= min && n <= max ? n : null;
+  };
+  const next = { ...conversionConfig };
+  if (patch.spreadPct !== undefined) {
+    const v = num(patch.spreadPct, 0, 10);
+    if (v === null) return { ok: false, error: '点差需在 0–10% 之间' };
+    next.spreadPct = v;
+  }
+  if (patch.feePct !== undefined) {
+    const v = num(patch.feePct, 0, 10);
+    if (v === null) return { ok: false, error: '手续费需在 0–10% 之间' };
+    next.feePct = v;
+  }
+  if (patch.quoteTtlSec !== undefined) {
+    const v = num(patch.quoteTtlSec, 10, 300);
+    if (v === null) return { ok: false, error: '报价有效期需在 10–300 秒' };
+    next.quoteTtlSec = v;
+  }
+  if (patch.rates && typeof patch.rates === 'object') {
+    next.rates = { ...next.rates, ...patch.rates };
+    for (const [key, value] of Object.entries(next.rates)) {
+      if (!(Number(value) > 0)) return { ok: false, error: `汇率 ${key} 必须大于 0` };
+    }
+  }
+  if (patch.enabled !== undefined) next.enabled = Boolean(patch.enabled);
+  Object.assign(conversionConfig, next);
+  logAudit({ operator, category: 'config', action: 'update', target: '数法转换配置', targetId: 'conversion', note: `点差 ${next.spreadPct}% · 手续费 ${next.feePct}%` });
+  Storage.save();
+  return { ok: true, config: conversionConfig };
+}
+
+// 种子：待复核 / 已完成 / 已驳回各一条，后台打开就有可操作对象。
+(function seedConversionOrders() {
+  const now = formatNow();
+  const card = bankCards.find((c) => c.whitelistStatus === BANK_CARD_STATUS.VERIFIED && c.currency === 'HKD');
+  const addr = outboundAddressesOf('u1').find((a) => a.status === 'active' && a.whitelist?.USDT === 'active');
+  if (card) {
+    const q1 = getConversionQuote({ direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset: 'USDT', fiat: 'HKD', amount: 500 });
+    if (q1.ok) {
+      conversionOrders.push({
+        id: 'cv-seed-1', businessNo: 'CV202612100001', userId: 'u1',
+        direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset: 'USDT', fiat: 'HKD',
+        amount: 500, receive: q1.receive, receiveUnit: 'HKD', rate: q1.rate, effectiveRate: q1.effectiveRate,
+        spreadPct: q1.spreadPct, feePct: q1.feePct, feeAmount: q1.feeAmount, feeUnit: 'HKD', networkFee: q1.networkFee,
+        cardId: card.id, cardLabel: `${card.bank} · ${String(card.cardNo).slice(-4)}`,
+        addressId: '', addressLabel: '', addressText: '',
+        status: CONVERSION_STATUS.PENDING, createdAt: now, updatedAt: now,
+        history: [{ type: 'submitted', timestamp: now, actor: 'user', note: '提交数法转换申请' }],
+      });
+      if (cryptoBalances.u1?.USDT) cryptoBalances.u1.USDT.frozen = Number(cryptoBalances.u1.USDT.frozen || 0) + 500;
+    }
+  }
+  if (addr) {
+    const q2 = getConversionQuote({ direction: CONVERT_DIRECTION.FIAT_TO_CRYPTO, asset: 'USDT', fiat: 'HKD', amount: 10000 });
+    if (q2.ok) {
+      conversionOrders.push({
+        id: 'cv-seed-2', businessNo: 'CV202612090002', userId: 'u1',
+        direction: CONVERT_DIRECTION.FIAT_TO_CRYPTO, asset: 'USDT', fiat: 'HKD',
+        amount: 10000, receive: q2.receive, receiveUnit: 'USDT', rate: q2.rate, effectiveRate: q2.effectiveRate,
+        spreadPct: q2.spreadPct, feePct: q2.feePct, feeAmount: q2.feeAmount, feeUnit: 'USDT', networkFee: q2.networkFee,
+        cardId: '', cardLabel: '', addressId: addr.id, addressLabel: addr.label, addressText: addr.address,
+        status: CONVERSION_STATUS.COMPLETED, createdAt: '2026-12-09 10:20:00', updatedAt: '2026-12-09 11:05:00',
+        history: [
+          { type: 'submitted', timestamp: '2026-12-09 10:20:00', actor: 'user', note: '提交数法转换申请' },
+          { type: 'completed', timestamp: '2026-12-09 11:05:00', actor: '运营后台', note: '运营复核通过并执行' },
+        ],
+      });
+    }
+  }
+  const q3 = getConversionQuote({ direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset: 'USDC', fiat: 'HKD', amount: 300 });
+  if (q3.ok) {
+    conversionOrders.push({
+      id: 'cv-seed-3', businessNo: 'CV202612080003', userId: 'u1',
+      direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset: 'USDC', fiat: 'HKD',
+      amount: 300, receive: q3.receive, receiveUnit: 'HKD', rate: q3.rate, effectiveRate: q3.effectiveRate,
+      spreadPct: q3.spreadPct, feePct: q3.feePct, feeAmount: q3.feeAmount, feeUnit: 'HKD', networkFee: q3.networkFee,
+      cardId: card ? card.id : '', cardLabel: card ? `${card.bank} · ${String(card.cardNo).slice(-4)}` : '',
+      addressId: '', addressLabel: '', addressText: '',
+      status: CONVERSION_STATUS.REJECTED, rejectReason: '收款账户与实名不一致', createdAt: '2026-12-08 15:30:00', updatedAt: '2026-12-08 16:10:00',
+      history: [
+        { type: 'submitted', timestamp: '2026-12-08 15:30:00', actor: 'user', note: '提交数法转换申请' },
+        { type: 'rejected', timestamp: '2026-12-08 16:10:00', actor: '运营后台', note: '收款账户与实名不一致' },
+      ],
+    });
+  }
+})();
+
+// ============================================================================
+// CIES 投資移民配套（2026-12-10）
+// ---------------------------------------------------------------------------
+// 邊界（官方口徑，2026-12-10 確認）：我們只做「投資側」——
+//   受委聘金融中介機構經指定帳戶買入／持有獲許投資資產，並出具交易類文件。
+//   不代辦入境申請、不出淨資產履行規定文件（執業會計師）、不做物業估值、
+//   不承接 HK$300 萬 HKIC 組合的收款認配（由 HKIC 成立及監督）。
+// 官方要的三類文件：指定帳戶結單、成交單據／交易確認、資金流水。
+// 帳戶與額度：淨資產 ≥ 3,000 萬；投資 2,700 萬 + HKIC 300 萬（另計）。
+// 分類上限（可後台配置）：LPF/OFC 1,000 萬、非住宅物業 1,500 萬、
+//   住宅物業 1,000 萬（2025-09-17 起計入，之前的持有不計）。
+// ============================================================================
+
+export const CIES_ACCOUNT_STATUS = {
+  PENDING: 'pending',   // 已委聘，開戶資料審核中
+  OPENED: 'opened',
+};
+
+export const CIES_DOC_STATUS = {
+  PENDING: 'pending',   // 已提交，待簽發
+  ISSUED: 'issued',     // 已簽發，可下載
+  SENT: 'sent',         // 正本已寄出
+  VOID: 'void',         // 作廢（保留痕跡，不刪除）
+};
+
+export const CIES_CATEGORIES = [
+  { key: 'fund', label: '基金 · LPF／OFC' },
+  { key: 'non_residential', label: '非住宅物業' },
+  { key: 'residential', label: '住宅物業' },
+  { key: 'other', label: '股票、債券、存款' },
+];
+
+export const ciesConfig = {
+  netAssetMin: 30000000,
+  investmentRequired: 27000000,
+  hkicAmount: 3000000,
+  residentialEligibleFrom: '2025-09-17',
+  processingDays: '1–2',
+  caps: {
+    fund: 10000000,
+    non_residential: 15000000,
+    residential: 10000000,
+  },
+  // 可出具的文件類型：只放官方投資規定審查用得上的三類。
+  docTypes: [
+    { key: 'statement', label: '指定账户结单', note: '显示期内持仓与市值' },
+    { key: 'contract_note', label: '成交单据／交易确认', note: '每笔获许资产买入' },
+    { key: 'cash_flow', label: '资金流水', note: '入金、股息利息、提取' },
+  ],
+  recipients: ['入境处', '执业会计师', '移民顾问', '本人'],
+  languages: ['zh-HK', 'en'],
+};
+
+// 指定帳戶（以客戶本人名義開立，只持有獲許投資資產）
+export const ciesAccounts = [
+  {
+    id: 'ca-u1', userId: 'u1', status: CIES_ACCOUNT_STATUS.OPENED,
+    accountNo: 'CIES-8821-0417', openedAt: '2026-11-20',
+    appointment: 'notified', appointedAt: '2026-11-20',
+  },
+];
+
+// 指定帳戶持倉（示範：18,500,000 / 27,000,000，尚有 8,500,000 未配置）
+export const ciesPortfolio = [
+  { id: 'cp-u1-1', userId: 'u1', category: 'fund', name: 'HighBlock 亚洲多策略 FOF', amount: 8000000, purchaseDate: '2026-11-25' },
+  { id: 'cp-u1-2', userId: 'u1', category: 'non_residential', name: '中环甲级写字楼 12F 单位', amount: 6500000, purchaseDate: '2026-11-28' },
+  { id: 'cp-u1-3', userId: 'u1', category: 'other', name: '投资级美元债（2030 到期）', amount: 4000000, purchaseDate: '2026-12-02' },
+];
+
+// 證明文件申請單：申請 → 簽發 → 寄送 / 作廢
+export const ciesDocRequests = [
+  {
+    id: 'cdr-seed-1', userId: 'u1', type: 'statement',
+    periodLabel: '截至 2026-12-08', basisDate: '2026-12-08',
+    recipient: '入境处', language: 'zh-HK', delivery: 'download', address: '',
+    status: CIES_DOC_STATUS.ISSUED, docNo: 'CIES-20261208-001',
+    createdAt: '2026-12-08 09:40', issuedAt: '2026-12-08 15:20', issuedBy: '合规 · 陈敏',
+    history: [
+      { type: 'submitted', timestamp: '2026-12-08 09:40', actor: '用户', note: '提交申请' },
+      { type: 'issued', timestamp: '2026-12-08 15:20', actor: '合规 · 陈敏', note: '签发 CIES-20261208-001' },
+    ],
+  },
+  {
+    id: 'cdr-seed-2', userId: 'u1', type: 'contract_note',
+    periodLabel: '2026-11-01 至 2026-12-09', basisDate: '',
+    recipient: '执业会计师', language: 'zh-HK', delivery: 'download', address: '',
+    status: CIES_DOC_STATUS.PENDING, docNo: '',
+    createdAt: '2026-12-09 16:05', issuedAt: '', issuedBy: '',
+    history: [{ type: 'submitted', timestamp: '2026-12-09 16:05', actor: '用户', note: '提交申请' }],
+  },
+];
+
+export function ciesAccountOf(userId = myUid()) {
+  return ciesAccounts.find((a) => a.userId === userId) || null;
+}
+
+export function ciesPortfolioOf(userId = myUid()) {
+  return ciesPortfolio.filter((r) => r.userId === userId);
+}
+
+/** 分類使用量與上限：上限 0 表示該類不設上限。 */
+export function getCiesUsage(userId = myUid()) {
+  const rows = ciesPortfolioOf(userId);
+  const cats = CIES_CATEGORIES.map((c) => {
+    const used = rows.filter((r) => r.category === c.key)
+      .reduce((s, r) => s + Number(r.amount || 0), 0);
+    const cap = Number(ciesConfig.caps[c.key] || 0);
+    return {
+      ...c, cap, used,
+      remaining: cap > 0 ? Math.max(0, cap - used) : null,
+      over: cap > 0 && used > cap,
+    };
+  });
+  const invested = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const required = Number(ciesConfig.investmentRequired || 0);
+  return {
+    rows, cats, invested, required,
+    remaining: Math.max(0, required - invested),
+    hkic: Number(ciesConfig.hkicAmount || 0),
+    netAssetMin: Number(ciesConfig.netAssetMin || 0),
+  };
+}
+
+export function ciesDocRequestsOf(userId = myUid()) {
+  return ciesDocRequests
+    .filter((r) => r.userId === userId)
+    .slice()
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+export function ciesDocTypeOf(key) {
+  return ciesConfig.docTypes.find((d) => d.key === key) || null;
+}
+
+export function submitCiesDocRequest({
+  type, basisDate = '', periodLabel = '', recipient, language, delivery, address = '',
+  userId = myUid(),
+}) {
+  const conf = ciesConfig;
+  if (!conf.docTypes.some((d) => d.key === type)) return { ok: false, error: '该文件类型暂不可出具' };
+  if (!conf.recipients.includes(recipient)) return { ok: false, error: '请选择抬头' };
+  if (!conf.languages.includes(language)) return { ok: false, error: '请选择语言' };
+  if (!['download', 'mail'].includes(delivery)) return { ok: false, error: '请选择交付方式' };
+  if (delivery === 'mail' && !String(address).trim()) return { ok: false, error: '请填写邮寄地址' };
+  if (type === 'statement' && !basisDate) return { ok: false, error: '请选择基准日' };
+  if (type !== 'statement' && !String(periodLabel).trim()) return { ok: false, error: '请填写期间' };
+
+  const account = ciesAccountOf(userId);
+  if (!account || account.status !== CIES_ACCOUNT_STATUS.OPENED) {
+    return { ok: false, error: '指定账户尚未开立，暂无法出具文件' };
+  }
+
+  const now = formatNow();
+  const rec = {
+    id: `cdr${Date.now()}`,
+    userId, type,
+    periodLabel: type === 'statement' ? `截至 ${basisDate}` : periodLabel,
+    basisDate: type === 'statement' ? basisDate : '',
+    recipient, language, delivery, address,
+    status: CIES_DOC_STATUS.PENDING, docNo: '',
+    createdAt: now, issuedAt: '', issuedBy: '',
+    history: [{ type: 'submitted', timestamp: now, actor: '用户', note: '提交申请' }],
+  };
+  ciesDocRequests.unshift(rec);
+  logAudit({ operator: '用户', category: 'cies', action: 'submit', target: rec.id, targetId: rec.id, note: `申请${ciesDocTypeOf(type)?.label || type} · 抬头 ${recipient}` });
+  Storage.save();
+  return { ok: true, request: rec };
+}
+
+export function issueCiesDocRequest(id, { operator = '运营后台' } = {}) {
+  const rec = ciesDocRequests.find((r) => r.id === id);
+  if (!rec || rec.status !== CIES_DOC_STATUS.PENDING) return { ok: false, error: '仅待签发的申请可签发' };
+  const now = formatNow();
+  const seq = String(ciesDocRequests.filter((r) => r.docNo).length + 1).padStart(3, '0');
+  rec.docNo = `CIES-${String(now).slice(0, 10).replace(/-/g, '')}-${seq}`;
+  rec.status = CIES_DOC_STATUS.ISSUED;
+  rec.issuedAt = now;
+  rec.issuedBy = operator;
+  rec.history.push({ type: 'issued', timestamp: now, actor: operator, note: `签发 ${rec.docNo}` });
+  logAudit({ operator, category: 'cies', action: 'issue', target: rec.docNo, targetId: rec.id, note: `签发${ciesDocTypeOf(rec.type)?.label || rec.type}` });
+  Storage.save();
+  return { ok: true, request: rec };
+}
+
+export function sendCiesDocRequest(id, { operator = '运营后台', tracking = '' } = {}) {
+  const rec = ciesDocRequests.find((r) => r.id === id);
+  if (!rec || rec.status !== CIES_DOC_STATUS.ISSUED) return { ok: false, error: '仅已签发的申请可寄送' };
+  const now = formatNow();
+  rec.status = CIES_DOC_STATUS.SENT;
+  rec.mailedAt = now;
+  rec.tracking = tracking;
+  rec.history.push({ type: 'sent', timestamp: now, actor: operator, note: tracking ? `已寄出 · ${tracking}` : '已寄出' });
+  logAudit({ operator, category: 'cies', action: 'send', target: rec.docNo, targetId: rec.id, note: '正本已寄出' });
+  Storage.save();
+  return { ok: true, request: rec };
+}
+
+export function voidCiesDocRequest(id, { operator = '运营后台', reason = '' } = {}) {
+  const rec = ciesDocRequests.find((r) => r.id === id);
+  if (!rec || rec.status === CIES_DOC_STATUS.VOID) return { ok: false, error: '该申请已作废' };
+  if (!String(reason).trim()) return { ok: false, error: '请填写作废原因' };
+  const now = formatNow();
+  rec.status = CIES_DOC_STATUS.VOID;
+  rec.voidReason = reason;
+  rec.voidedAt = now;
+  rec.history.push({ type: 'void', timestamp: now, actor: operator, note: reason });
+  logAudit({ operator, category: 'cies', action: 'void', target: rec.docNo || rec.id, targetId: rec.id, note: `作废：${reason}` });
+  Storage.save();
+  return { ok: true, request: rec };
+}
+
+/** 委聘通報：金融中介機構向 CIES 辦公室通報委聘關係（流程動作，不是給客戶的文件）。 */
+export function notifyCiesAppointment(userId = myUid(), { operator = '运营后台' } = {}) {
+  const account = ciesAccountOf(userId);
+  if (!account) return { ok: false, error: '未找到指定账户' };
+  const now = formatNow();
+  account.appointment = 'notified';
+  account.appointedAt = now;
+  logAudit({ operator, category: 'cies', action: 'notify', target: account.accountNo, targetId: account.id, note: '已向 CIES 办公室通报委聘' });
+  Storage.save();
+  return { ok: true, account };
+}
+
+export function updateCiesConfig(patch = {}, { operator = '运营后台' } = {}) {
+  const next = { ...ciesConfig, ...patch };
+  next.caps = { ...ciesConfig.caps, ...(patch.caps || {}) };
+  if (!(Number(next.netAssetMin) > 0)) return { ok: false, error: '净资产要求必须大于 0' };
+  if (!(Number(next.investmentRequired) > 0)) return { ok: false, error: '投资额必须大于 0' };
+  if (!(Number(next.hkicAmount) >= 0)) return { ok: false, error: 'HKIC 组合金额不能为负' };
+  Object.assign(ciesConfig, next);
+  logAudit({ operator, category: 'config', action: 'update', target: 'CIES 配置', targetId: 'cies', note: `投资额 ${next.investmentRequired} · 上限 ${Object.values(next.caps).join('/')}` });
+  Storage.save();
+  return { ok: true, config: ciesConfig };
+}
+
+// ============================================================================
+// 研究报告交付（2026-12-10 · P4）
+// ---------------------------------------------------------------------------
+// 口径：研究观点是「内容」，不是产品资料——按用户要求发到邮箱。
+//   · 附件上限以内：邮件附 PDF（PDF 内嵌收件人水印）；
+//   · 超过上限：改为网页阅读链接（7 天有效），页面带同一枚水印；
+//     大文件不塞 App、也不塞附件，这是「大文件 Web URL」的唯一用途。
+// 水印内容 = 收件邮箱 + 发送日期：截图外流时能追到人，不需要客户端做防截屏。
+// 演示阶段不真的发信：只记交付单，页面用邮件预览展示发出去的东西。
+// ============================================================================
+
+export const researchDeliveryConfig = {
+  attachMaxMb: 8,
+  linkTtlDays: 7,
+  sender: 'research@highblockhk.com',
+  senderLabel: 'HighBlock 投研',
+};
+
+export const researchDeliveries = [];
+
+export function researchDeliveryOf(token) {
+  return researchDeliveries.find((d) => d.token === token) || null;
+}
+
+export function researchDeliveriesOf(userId = myUid()) {
+  return researchDeliveries.filter((d) => d.userId === userId);
+}
+
+export function sendResearchEmail({
+  insightId, title, pdfSizeMb = 3, email, userId = myUid(),
+}) {
+  const to = String(email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, error: '请输入有效的邮箱地址' };
+  if (!insightId) return { ok: false, error: '缺少文章' };
+  const conf = researchDeliveryConfig;
+  const mode = Number(pdfSizeMb) > conf.attachMaxMb ? 'link' : 'pdf';
+  const now = formatNow();
+  const token = `rd${Date.now().toString(36)}`;
+  const rec = {
+    id: `rd${Date.now()}`,
+    userId, insightId, title: title || '', email: to,
+    mode, pdfSizeMb: Number(pdfSizeMb) || 0,
+    token,
+    status: 'sent',
+    createdAt: now,
+    expiresAt: mode === 'link'
+      ? new Date(Date.now() + conf.linkTtlDays * 86400000).toISOString().slice(0, 10)
+      : '',
+  };
+  researchDeliveries.unshift(rec);
+  logAudit({ operator: '用户', category: 'research', action: 'send', target: insightId, targetId: rec.id, note: `发送${title || insightId}至 ${to}（${mode === 'pdf' ? 'PDF 附件' : '阅读链接'}）` });
+  Storage.save();
+  return { ok: true, delivery: rec };
+}
+
 // 审批（演示：运营一人审批；大额需第二人——本期不建重复审批 UI，依赖托管风控）
 export function approveCryptoWithdrawal(id, { operator = '运营后台' } = {}) {
   const row = cryptoWithdrawals.find(w => w.id === id);
@@ -14511,6 +14996,16 @@ export const Storage = {
         cryptoAddresses: cryptoAddresses,
         cryptoDeposits: cryptoDeposits,
         cryptoWithdrawals: cryptoWithdrawals,
+        conversionOrders: conversionOrders,
+        conversionConfig: conversionConfig,
+        // CIES 投资移民配套（2026-12-10）：全部追加型，旧快照缺 key 时保留代码种子
+        ciesConfig: ciesConfig,
+        ciesAccounts: ciesAccounts,
+        ciesPortfolio: ciesPortfolio,
+        ciesDocRequests: ciesDocRequests,
+        // 研究报告交付（2026-12-10）：追加型，旧快照缺 key 时保留空表
+        researchDeliveries: researchDeliveries,
+        researchDeliveryConfig: researchDeliveryConfig,
         exchangeRequests: exchangeRequests,       // 换汇申请（2026-08-19 人工换汇）
         withdrawalFeeConfig: withdrawalFeeConfig, // 出金费率配置（2026-11-04：后台可配，刷新保留）
         fundFeeConfig: fundFeeConfig,             // 基金申赎费率配置（2026-11-20：后台可配，刷新保留；与 FUND_FEE_RATE 同对象，序列化只落此键）
@@ -14560,7 +15055,6 @@ export const Storage = {
         compareList: compareList,
         // 浏览记录（2026-12-02）：同策略——追加型，缺 key 保留空种子
         projectViews: projectViews,
-        interests: interests,
         materialRequests: materialRequests,
         projectQuestions: projectQuestions,
         // 项目线上认购（2026-12-05）：配置表按 projectId 合并、订单按 id 合并，
@@ -14574,6 +15068,7 @@ export const Storage = {
         taxProfiles: taxProfiles,
         // 立即咨询留资（2026-12-02）：同一追加型策略
         consultLeads: consultLeads,
+        featureOverrides: featureOverrides,
         publishRecords: publishRecords,
         publishApprovals: publishApprovals,
         publishPreviewTokens_arr: Object.entries(previewTokens),
@@ -14602,6 +15097,11 @@ export const Storage = {
       }
       if (v !== STATE_VERSION) return false;
 
+      // 功能开关覆盖层（2026-12-10）：旧快照没有该 key → 保留默认值
+      if (data.featureOverrides && typeof data.featureOverrides === 'object') {
+        Object.assign(featureOverrides, data.featureOverrides);
+      }
+
       // wallet：restore hkd.frozen（其他字段保持 JS 对象引用，mock 数据无需深拷贝）
       if (data.wallet) {
         wallet.hkd.balance = data.wallet.hkd?.balance ?? wallet.hkd.balance;
@@ -14625,6 +15125,38 @@ export const Storage = {
       restoreCryptoArray(cryptoAddresses, data.cryptoAddresses);
       restoreCryptoArray(cryptoDeposits, data.cryptoDeposits);
       restoreCryptoArray(cryptoWithdrawals, data.cryptoWithdrawals);
+      if (Array.isArray(data.conversionOrders)) {
+        conversionOrders.length = 0;
+        data.conversionOrders.forEach((r) => { if (r && r.id) conversionOrders.push(r); });
+      }
+      if (data.conversionConfig && typeof data.conversionConfig === 'object') {
+        Object.assign(conversionConfig, data.conversionConfig);
+      }
+      // CIES 配套（2026-12-10）：追加型实体 + 配置覆盖；旧快照缺 key 时保留种子
+      if (Array.isArray(data.ciesAccounts)) {
+        ciesAccounts.length = 0;
+        data.ciesAccounts.forEach((r) => { if (r && r.id) ciesAccounts.push(r); });
+      }
+      if (Array.isArray(data.ciesPortfolio)) {
+        ciesPortfolio.length = 0;
+        data.ciesPortfolio.forEach((r) => { if (r && r.id) ciesPortfolio.push(r); });
+      }
+      if (Array.isArray(data.ciesDocRequests)) {
+        ciesDocRequests.length = 0;
+        data.ciesDocRequests.forEach((r) => { if (r && r.id) ciesDocRequests.push(r); });
+      }
+      if (data.ciesConfig && typeof data.ciesConfig === 'object') {
+        Object.assign(ciesConfig, data.ciesConfig);
+        ciesConfig.caps = { ...ciesConfig.caps, ...(data.ciesConfig.caps || {}) };
+      }
+      // 研究报告交付（2026-12-10）：追加型
+      if (Array.isArray(data.researchDeliveries)) {
+        researchDeliveries.length = 0;
+        data.researchDeliveries.forEach((r) => { if (r && r.id) researchDeliveries.push(r); });
+      }
+      if (data.researchDeliveryConfig && typeof data.researchDeliveryConfig === 'object') {
+        Object.assign(researchDeliveryConfig, data.researchDeliveryConfig);
+      }
       // assetHistory：restore 最新 total（每月一条记录，mock 数据共 12 条）
       if (Array.isArray(data.assetHistory) && data.assetHistory.length > 0) {
         assetHistory.length = 0;
@@ -14656,7 +15188,6 @@ export const Storage = {
           else { at.set(k, arr.length); arr.push(r); }
         });
       };
-      mergeActionArray(interests, 'interests', (r) => `${r.userId}|${r.projectId}`);
       mergeActionArray(materialRequests, 'materialRequests', (r) => `${r.userId}|${r.projectId}|${r.type}`);
       mergeActionArray(projectQuestions, 'projectQuestions', (r) => r.id);
       // 咨询线索（2026-12-06）：后台工作台上线后改为按 id 叠加——旧快照里是空数组，
@@ -14664,7 +15195,17 @@ export const Storage = {
       mergeActionArray(consultLeads, 'consultLeads', (r) => r.id);
       // 项目线上认购（2026-12-05）：配置按 projectId、订单按 id。
       // 订单没有删除入口，复活已删数据不成问题；同 id 用快照版（用户确权/撤销后的状态）。
-      mergeActionArray(projectOfferings, 'projectOfferings', (r) => r.projectId);
+      // 2026-12-10 修正：offering 改为「种子打底 + 快照覆盖」的字段级合并——
+      // 旧快照里的 offering 是 targetAmount 引入前保存的，整体替换会把该字段抹成 undefined，
+      // 进度环在用户自己的浏览器里会整片消失（本地实测「没看到进度环」即此因）。
+      if (Array.isArray(data.projectOfferings)) {
+        const at = new Map(projectOfferings.map((o, i) => [o.projectId, i]));
+        data.projectOfferings.forEach((r) => {
+          if (!r || !r.projectId) return;
+          if (at.has(r.projectId)) Object.assign(projectOfferings[at.get(r.projectId)], r);
+          else { at.set(r.projectId, projectOfferings.length); projectOfferings.push(r); }
+        });
+      }
       mergeActionArray(projectOrders, 'projectOrders', (r) => r.id);
       mergeActionArray(suitabilityReviews, 'suitabilityReviews', (r) => r.id);
       mergeActionArray(externalAssets, 'externalAssets', (r) => r.id);
@@ -15105,7 +15646,7 @@ export const Storage = {
 // 保留语言、后台登录态、记住的邮箱——重置的是"业务数据"，不该顺手把语言和登录也清掉。
 // 2026-12-02：UI 入口（#demo 演示工具页）已整页删除，唯一调用方是控制台钩子
 // `window.__resetDemo()`（App.jsx），给演示/测试用，不占客户界面。
-const DEMO_KEEP_KEYS = new Set(['zhifu-lang', 'zhifu-admin-login', 'zhifu-remember-email', 'mock-logged-in', 'zhifu-theme']);
+const DEMO_KEEP_KEYS = new Set(['zhifu-lang', 'zhifu-admin-login', 'zhifu-remember-email', 'mock-logged-in', 'zhifu-theme', 'zhifu-last-home']);
 
 export function resetDemoData() {
   try {

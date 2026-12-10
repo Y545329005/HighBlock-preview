@@ -111,12 +111,18 @@ export default function AssetOverview({ navigate }) {
     row: r,
   }));
 
-  // 只有数币有余额时默认落数币；法币为 0 不再先甩一个空弧。
-  const defaultTab = cashTotalHKD === 0 && crypto ? 'crypto' : 'fiat';
+  // 2026-12-10：加「全部」分段，汇总法币 + 数币（都折 HKD）。
+  // 默认落点：两边都有余额 → 全部；只有一边 → 那一边；都没有 → 法币。
+  const cryptoTotalHKD = crypto ? crypto.totalHKD : 0;
+  const allSegments = [...fiatSegments, ...cryptoSegments].filter(s => s.value > 0);
+  const defaultTab = cashTotalHKD > 0 && cryptoTotalHKD > 0
+    ? 'all'
+    : (cashTotalHKD === 0 && crypto ? 'crypto' : 'fiat');
   const tab = tabPref || defaultTab;
+  const isAll = tab === 'all';
   const isCrypto = tab === 'crypto';
-  const segments = isCrypto ? cryptoSegments : fiatSegments;
-  const total = isCrypto ? (crypto ? crypto.totalHKD : 0) : cashTotalHKD;
+  const segments = isAll ? allSegments : isCrypto ? cryptoSegments : fiatSegments;
+  const total = isAll ? cashTotalHKD + cryptoTotalHKD : isCrypto ? cryptoTotalHKD : cashTotalHKD;
 
   // 累计起点用于 strokeDashoffset；百分比保留两位，同 tab 内各段相加到 100%。
   let acc = 0;
@@ -183,7 +189,15 @@ export default function AssetOverview({ navigate }) {
               <button
                 type="button"
                 role="tab"
-                aria-selected={!isCrypto}
+                aria-selected={isAll}
+                onClick={() => setTab('all')}
+              >
+                {t('全部')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isAll && !isCrypto}
                 onClick={() => setTab('fiat')}
               >
                 {t('法币')}
@@ -214,7 +228,7 @@ export default function AssetOverview({ navigate }) {
             <div className="asset-crypto-empty">
               {cryptoLocked ? t('数字资产托管尚未开放') : t('数字资产托管尚未开通')}
             </div>
-          ) : !isCrypto && cashTotalHKD === 0 ? (
+          ) : total === 0 ? (
             <div className="asset-zero">
               <span className="asset-zero-k">{t('还没有资金余额')}</span>
               <span className="asset-zero-p">{t('入金后即可开始配置，资金构成会在这里显示。')}</span>
@@ -244,7 +258,7 @@ export default function AssetOverview({ navigate }) {
                 </svg>
                 <div className="asset-arc-c">
                   <span className="asset-arc-lbl">
-                    {t(isCrypto ? '数币总额（折合 HKD）' : '资金总额（折合 HKD）')}
+                    {t(isAll ? '总资产（折合 HKD）' : isCrypto ? '数币总额（折合 HKD）' : '资金总额（折合 HKD）')}
                   </span>
                   <span className="asset-arc-v">{hidden ? mask : formatMoney(total)}</span>
                 </div>
@@ -274,19 +288,53 @@ export default function AssetOverview({ navigate }) {
                   </div>
                 )
               ) : (
-                cashSplit.length > 0 && (
-                  <div className="asset-cur">
-                    {hidden
-                      ? mask
-                      : cashSplit.map(c => `${CASH_SIGN[c.currency] || c.currency} ${formatMoney(c.available)}`).join(' · ')}
-                  </div>
-                )
+                <>
+                  {cashSplit.length > 0 && (
+                    <div className="asset-cur">
+                      {hidden
+                        ? mask
+                        : cashSplit.map(c => `${CASH_SIGN[c.currency] || c.currency} ${formatMoney(c.available)}`).join(' · ')}
+                    </div>
+                  )}
+                  {isAll && cryptoRows.length > 0 && (
+                    <div className="asset-cur asset-cur--sub">
+                      {hidden
+                        ? mask
+                        : cryptoRows.map(r => `${r.code} ${fmtCryptoExact(r.code, r.total)}`).join(' · ')}
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
         </section>
 
-        {isCrypto ? (
+        {isAll ? (
+          <>
+            <div className="hb-btnrow asset-cta">
+              <HbButton onClick={() => navigate('#fund-operation/deposit')}>{t('入金')}</HbButton>
+              <HbButton
+                variant="outline"
+                disabled={cashTotalHKD === 0}
+                onClick={() => navigate('#fund-operation/withdraw')}
+              >
+                {t('出金')}
+              </HbButton>
+            </div>
+            {crypto ? (
+              <div className="hb-btnrow asset-cta asset-cta--sub">
+                <HbButton variant="outline" onClick={() => navigate('#crypto-deposit')}>{t('充币')}</HbButton>
+                <HbButton
+                  variant="outline"
+                  disabled={crypto.totalHKD === 0}
+                  onClick={() => navigate('#crypto-withdraw')}
+                >
+                  {t('提币')}
+                </HbButton>
+              </div>
+            ) : null}
+          </>
+        ) : isCrypto ? (
           crypto ? (
             <div className="hb-btnrow asset-cta">
               <HbButton onClick={() => navigate('#crypto-deposit')}>{t('充币')}</HbButton>

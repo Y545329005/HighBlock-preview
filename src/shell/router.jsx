@@ -52,6 +52,7 @@ const UiKit = lazy(() => import('../pages/UiKit'));
 const PortfolioHealth = lazy(() => import('../pages/PortfolioHealth'));
 const ManageCalendar = lazy(() => import('../pages/ManageCalendar'));
 const DocumentCenter = lazy(() => import('../pages/DocumentCenter'));
+const Cies = lazy(() => import('../pages/Cies'));
 const AdvisorPage = lazy(() => import('../pages/Advisor'));
 const AnnualReview = lazy(() => import('../pages/AnnualReview'));
 const FeeCalculator = lazy(() => import('../pages/FeeCalculator'));
@@ -135,6 +136,8 @@ const CryptoDeposit = lazy(() => import('../pages/CryptoDeposit'));
 const CryptoWithdraw = lazy(() => import('../pages/CryptoWithdraw'));
 const CryptoAddresses = lazy(() => import('../pages/CryptoAddresses'));
 const CryptoRecords = lazy(() => import('../pages/CryptoRecords'));
+const Convert = lazy(() => import('../pages/Convert'));
+const ConvertRecords = lazy(() => import('../pages/ConvertRecords'));
 
 // 渲染 APP 端页面（门控放行后调用）。
 // ctx: { navigate, goBack, setToast, isLoggedIn, setIsLoggedIn, embed }
@@ -157,6 +160,7 @@ const SCREEN_GUARD_PATHS = new Set([
 // 数字资产服务的全部入口路径（2026-12-03）：确认页对整组生效，不只挡首页
 const DIGITAL_ASSET_PATHS = new Set([
   'crypto', 'crypto-deposit', 'crypto-withdraw', 'crypto-addresses', 'crypto-records', 'crypto-map',
+  'convert', 'convert-records',
 ]);
 
 // 锁态透出（2026-12-06）：已建好的功能把真页面垫在磨砂层下，锁态文案浮在卡片里。
@@ -257,7 +261,7 @@ function renderAppPageInner(path, param, ctx) {
     // 一期基金
     case 'funds':
       // replaceNavigate：两签切换是同一页的视图切换，不压导航栈（返回键恒定回上一级，2026-12-06）
-      return <Funds tab={param} navigate={navigate} replaceNavigate={replaceNavigate} goBack={goBack} setToast={setToast} />;
+      return <Funds tab={param} navigate={navigate} replaceNavigate={replaceNavigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'fund':
       return <FundDetail id={param} navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'fund-subscribe':
@@ -347,6 +351,10 @@ function renderAppPageInner(path, param, ctx) {
       return <CryptoAddresses navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'crypto-records':
       return <CryptoRecords navigate={navigate} goBack={goBack} />;
+    case 'convert':
+      return <Convert navigate={navigate} goBack={goBack} setToast={setToast} />;
+    case 'convert-records':
+      return <ConvertRecords navigate={navigate} goBack={goBack} />;
     // CryptoMap 内部演示页已移出投资人路由（2026-11-13 阶段 2，文件保留）：
     // 旧深链按 fund-requests 的先例重定向到数字资产记录，不落 404
     case 'crypto-map':
@@ -390,6 +398,8 @@ function renderAppPageInner(path, param, ctx) {
       return <PortfolioHealth navigate={navigate} goBack={goBack} />;
     case 'calendar':
       return <ManageCalendar view={param} from={param2} goBack={goBack} />;
+    case 'cies':
+      return <Cies navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'documents':
       return <DocumentCenter navigate={navigate} goBack={goBack} />;
     case 'advisor':
@@ -402,7 +412,7 @@ function renderAppPageInner(path, param, ctx) {
     case 'insights':
       return <Insights navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'insight':
-      return <InsightDetail key={param} id={param} navigate={navigate} goBack={goBack} />;
+      return <InsightDetail key={param} id={param} navigate={navigate} goBack={goBack} link={param2 === 'link'} token={param3} isLoggedIn={isLoggedIn} />;
     case 'sector':
       return <SectorDetail key={param} id={param} from={param2} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'holding':

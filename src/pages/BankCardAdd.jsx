@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ArrowLeft, Check, Upload, ShieldCheck, ChevronDown } from 'lucide-react';
 import {
-  BANK_OPTIONS, CARD_QUOTA_PER_CURRENCY,
-  JURISDICTIONS, jurisdictionLabel, countActiveCards,
+  BANK_OPTIONS,
+  JURISDICTIONS, jurisdictionLabel,
   currentUser, addBankCard, recordAgreement, getFreezeState,
 } from '../mock/data';
 import { useLang } from '../i18n';
@@ -24,13 +24,10 @@ const CURRENCIES = [
 
 export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
   const { t, lang } = useLang();
-  const quotaOf = (cur) => countActiveCards(cur, currentUser.id);
-  const firstOpen = CURRENCIES.find(c => quotaOf(c.key) < CARD_QUOTA_PER_CURRENCY);
-
   const [form, setForm] = useState({
     bank: BANK_OPTIONS[0],
-    // 入口带币种（从银行卡页当前页签传进来）；该币种已满则落到还有名额的币种
-    currency: (currency && quotaOf(currency) < CARD_QUOTA_PER_CURRENCY) ? currency : (firstOpen ? firstOpen.key : 'HKD'),
+    // 入口带币种（从银行卡页当前页签传进来）
+    currency: currency || 'HKD',
     region: 'HK',
     cardNo: '',
   });
@@ -40,7 +37,6 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
   const [error, setError] = useState('');
   const [picker, setPicker] = useState(null);   // 'bank' | 'region' | 'currency'
 
-  const allFull = CURRENCIES.every(c => quotaOf(c.key) >= CARD_QUOTA_PER_CURRENCY);
   const frozen = getFreezeState().frozen;
 
   const submit = () => {
@@ -232,16 +228,10 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
         open={picker === 'currency'}
         title={t('账户币种')}
         value={form.currency}
-        options={CURRENCIES.map(cur => {
-          const used = quotaOf(cur.key);
-          const full = used >= CARD_QUOTA_PER_CURRENCY;
-          return {
-            value: cur.key,
-            label: cur.label,
-            sub: full ? t('已达上限') : `${used}/${CARD_QUOTA_PER_CURRENCY}`,
-            disabled: full,
-          };
-        })}
+        options={CURRENCIES.map(cur => ({
+          value: cur.key,
+          label: cur.label,
+        }))}
         onSelect={v => { setForm(f => ({ ...f, currency: v })); setError(''); }}
         onClose={() => setPicker(null)}
       />

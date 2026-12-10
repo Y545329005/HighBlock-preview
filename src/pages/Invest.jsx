@@ -343,16 +343,8 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                   {/* 有页签时页签下沿已是分隔线，段头不再叠一条 border-top。 */}
                   <div className={`hb-invest-sec${showTabs ? ' is-tabbed' : ''}`}>
                     <h2>{t('基金持仓')}</h2>
-                    {piOk ? (
-                      <button
-                        type="button"
-                        className="hb-invest-sec-link"
-                        onClick={() => navigate('#funds/products')}
-                      >
-                        {t('基金产品')}
-                        <ChevronRight size={13} aria-hidden="true" />
-                      </button>
-                    ) : (
+                    {/* 2026-12-10：产品列表移到探索第四段，财富只回答「已投的」。 */}
+                    {!piOk ? (
                       <button
                         type="button"
                         className="hb-invest-sec-link"
@@ -361,7 +353,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                         {t('了解专业投资者服务')}
                         <ChevronRight size={13} aria-hidden="true" />
                       </button>
-                    )}
+                    ) : null}
                   </div>
                   <div>
                     {flagshipRows.map((row) => {
@@ -455,9 +447,9 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                     <button
                       type="button"
                       className="hb-invest-sec-link"
-                      onClick={() => navigate('#funds/products')}
+                      onClick={() => navigate('#funds')}
                     >
-                      {t('基金产品')}
+                      {t('去探索看基金')}
                       <ChevronRight size={13} aria-hidden="true" />
                     </button>
                   </div>

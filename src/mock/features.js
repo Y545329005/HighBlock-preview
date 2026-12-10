@@ -8,6 +8,8 @@
 // 纪律：一处定义，入口、路由、详情都读这里。页面里不要再写死布尔，
 // 否则同一功能会在「入口 / 详情 / 后台」三处出现不同状态。
 // 依据：docs/decisions/会议纪要-2026-12-03.md 第五节 P2。
+import { featureOverrides } from './data';
+
 export const FEATURE_STATE = {
   LIVE: 'live',
   LOCKED: 'locked',
@@ -106,6 +108,21 @@ export const FEATURES = {
     appPaths: ['tasks'],
     redirectTo: 'profile',
   },
+  // 数法转换（2026-12-10）：数币 ↔ 法币双向通道；后台可切「即将开放 / 隐藏」。
+  convert: {
+    state: FEATURE_STATE.LIVE,
+    title: '数法转换',
+    note: '双向报价、冻结、复核、执行与回执。',
+  },
+  // 投资移民配套（2026-12-10）：只做投资侧与交易文件出具（受委聘金融中介机构 +
+  // 指定账户结单/成交单据/资金流水），不代辦入境申请、不出净资产履行规定文件。
+  cies: {
+    state: FEATURE_STATE.LIVE,
+    title: '投资移民配套',
+    note: '指定账户、获许资产核对与交易文件出具。',
+    appPaths: ['cies'],
+    adminMenus: ['cies'],
+  },
   // 质押额度（2026-12-05 锁态）：形态属 SFC 第 8 类「证券保证金融资」，
   // 1/4/9 类不含。页面与数据保留，等牌照或持牌合作方确定后再开。
   pledge: {
@@ -131,6 +148,11 @@ function cryptoDemoOpen() {
 }
 
 export function featureState(key) {
+  // 后台覆盖优先（2026-12-10）：管理员显式改过的状态，不能被本地演示开关顶掉。
+  const override = featureOverrides[key];
+  if (override === FEATURE_STATE.LIVE || override === FEATURE_STATE.LOCKED || override === FEATURE_STATE.HIDDEN) {
+    return override;
+  }
   if (key === 'crypto' && cryptoDemoOpen()) return FEATURE_STATE.LIVE;
   return FEATURES[key]?.state || FEATURE_STATE.HIDDEN;
 }
@@ -154,8 +176,8 @@ export function isFeatureHidden(key) {
 // 按入口反查隐藏功能：调用方只传路径/菜单 key，不必知道它属于哪个功能。
 // 只匹配 state === hidden——locked 功能仍保留入口（见 crypto）。
 function hiddenFeatureBy(field, value) {
-  const hit = Object.entries(FEATURES).find(([, f]) =>
-    f.state === FEATURE_STATE.HIDDEN && Array.isArray(f[field]) && f[field].includes(value)
+  const hit = Object.entries(FEATURES).find(([key, f]) =>
+    featureState(key) === FEATURE_STATE.HIDDEN && Array.isArray(f[field]) && f[field].includes(value)
   );
   return hit ? hit[0] : null;
 }

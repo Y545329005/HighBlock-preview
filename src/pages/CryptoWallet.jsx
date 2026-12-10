@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BookUser, History } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, BookUser, History } from 'lucide-react';
 import {
   KYC_STATUS, cryptoModuleEnabled, cryptoPortfolioOf, cryptoChains, cryptoLockedUntil,
   currentUser, sweepCryptoUnlocks, formatExactAmount, cryptoTimeLeft,
@@ -112,6 +112,9 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
         <div className="hb-btnrow hb-cw-chips">
           <button className="hb-cw-chip" onClick={() => navigate('#crypto-addresses')} disabled={!kycOk}>
             <BookUser size={14} aria-hidden="true" />{t('地址簿')}
+          </button>
+          <button className="hb-cw-chip" onClick={() => navigate('#convert')}>
+            <ArrowLeftRight size={14} aria-hidden="true" />{t('数币兑换')}
           </button>
           <button className="hb-cw-chip" onClick={() => navigate('#crypto-records')}>
             <History size={14} aria-hidden="true" />{t('记录')}
