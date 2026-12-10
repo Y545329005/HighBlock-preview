@@ -9,7 +9,7 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 import {
-  HbButton, HbEmpty, HbList, HbNote, HbPill, HbRow, HbSheet, HbTabs,
+  HbButton, HbEmpty, HbList, HbNote, HbPill, HbRow, HbSheet,
 } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -20,11 +20,10 @@ import '../ui/modules.css';
 //
 // 基金不占底栏，但它是独立域：从财富页「基金产品 ›」或资金页「基金产品」进入，
 // 左上返回财富（栈返回优先），底栏隐藏。
-// 这一页只回答四件事：我持有多少 / 我能买什么 / 订单到哪 / 怎么对账。
-// 两个签承载前两件，订单与对账合并成一个低频入口（弹层）。
-//
-// 页签状态写进 hash（#funds/holdings、#funds/products），从产品详情返回时
-// 能回到原签；#funds 默认按有无持仓落点。
+// 探索段的「基金」= 货架（能投的），账户视图在 #funds/holdings（已投的）。
+// 2026-12-10 撤掉「持仓 / 产品」两页签：探索里出现资产卡与持仓，与三段分工相矛盾；
+// 货架顶部保留一行「持仓 N 只基金 ›」作为账户视图的唯一入口。
+// 订单与对账仍是账户视图里的一个低频弹层。
 const HIGH_RISK = '高风险';
 const sign = (v) => (v < 0 ? '−' : '+');
 const formatNav = (v) => (Number.isFinite(Number(v)) ? Number(v).toFixed(4) : '—');
@@ -79,7 +78,7 @@ function statusOf(row, t) {
   return { label: t('持有中'), tone: 'plain' };
 }
 
-export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack, isLoggedIn = true }) {
+export default function Funds({ tab: tabProp, navigate, isLoggedIn = true }) {
   const { t, lang } = useLang();
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -101,26 +100,13 @@ export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack,
   const pendingRedeemHKD = p.pendingRedeemHKD || 0;
   const statements = isLoggedIn ? myFundStatements() : [];
 
-  // 非 PI / 过期 PI（2026-12-06）：产品页签不出现，只保留持仓服务面。
-  // 没有持仓时连页签都不排，直接给一张「专业投资者服务」入口卡。
-  const defaultTab = !piOk || hasHoldings ? 'holdings' : 'products';
-  const tab = tabProp === 'holdings' || tabProp === 'products'
-    ? (piOk ? tabProp : 'holdings')
-    : defaultTab;
-  const tabItems = piOk
-    ? [
-      { key: 'holdings', label: t('持仓') },
-      { key: 'products', label: t('产品') },
-    ]
-    : (hasHoldings ? [{ key: 'holdings', label: t('持仓') }] : []);
-  const onTab = (key) => {
-    if (key === tab) return;
-    if (!piOk && key === 'products') return;
-    // 页签是同一页的视图切换：走 replace，不压导航栈，返回键才恒定回上一级
-    const to = key === 'products' ? '#funds/products' : '#funds/holdings';
-    if (typeof replaceNavigate === 'function') replaceNavigate(to);
-    else navigate(to);
-  };
+  // 两个视图（2026-12-10 标注）：
+  //   #funds / #funds/products → 探索段的**货架**：只有可认购产品，没有资产卡、没有持仓签；
+  //   #funds/holdings          → 账户视图：基金资产 + 交易与对账 + 持有基金。
+  // 原来那对「持仓 / 产品」页签撤掉：它让「探索 = 能投的」这一段里同时出现「已投的」资产卡，
+  // 与三段分工（探索能投的 / 财富已投的 / 资金剩下的钱）相矛盾。
+  // 非 PI / 过期 PI（2026-12-06）：货架只给服务说明与认证入口，持仓服务面照常。
+  const accountView = tabProp === 'holdings';
 
   const pnlPct = p.costHKD > 0 ? (p.pnlHKD / p.costHKD) * 100 : 0;
   const pnlDown = p.pnlHKD < 0;
@@ -131,129 +117,136 @@ export default function Funds({ tab: tabProp, navigate, replaceNavigate, goBack,
         <DiscoverHeader
           navigate={navigate}
           current="funds"
-          count={piOk ? funds.length : null}
-          countLabel={t('只产品')}
+          count={accountView ? (p.rows.length || null) : (piOk ? funds.length : null)}
+          countLabel={accountView ? t('只基金') : t('只产品')}
           isLoggedIn={isLoggedIn}
         />
 
         <div className="hb-body">
-          <section className="hb-pfolio hb-fund-hero" aria-label={t('基金资产（HKD）')}>
-            <div className="hb-pfolio-k">{t('基金资产（HKD）')}</div>
-            <div className="hb-pfolio-v">{formatExactAmount(p.marketValueHKD)}</div>
-            <div className={`hb-pfolio-pnl${pnlDown ? ' is-down' : ''}`}>
-              <strong className={pnlDown ? 'hb-amount-neg' : 'hb-amount-pos'}>
-                {sign(p.pnlHKD)}{formatExactAmount(Math.abs(p.pnlHKD))}
-              </strong>
-              <span>{t('累计收益')} · {sign(pnlPct)}{Math.abs(pnlPct).toFixed(2)}%</span>
-            </div>
-            <div className="hb-fund-navdate">
-              {p.latestNavDate ? (
-                <>
-                  <span>{t('净值更新至')} {String(p.latestNavDate).slice(0, 10)}</span>
-                  <span>{t('以各基金公布为准')}</span>
-                </>
-              ) : t('净值待公布')}
-            </div>
-          </section>
-
-          <div className="hb-fund-quick">
-            <div className="hb-fund-quick-cell">
-              <span className="hb-fund-quick-k">{t('买入待确认')}</span>
-              <b className="hb-fund-quick-v">{formatExactAmount(pendingSubscribeHKD)}</b>
-            </div>
-            <div className="hb-fund-quick-cell">
-              <span className="hb-fund-quick-k">{t('赎回中')}</span>
-              <b className="hb-fund-quick-v">{formatExactAmount(pendingRedeemHKD)}</b>
-            </div>
-            <button type="button" className="hb-fund-quick-cell is-action" onClick={() => setSheetOpen(true)}>
-              <span className="hb-fund-quick-k">{t('交易与对账')}</span>
-              <b className="hb-fund-quick-go">{t('订单')} · {t('对账单')} ›</b>
-            </button>
-          </div>
-
-          {/* 资产总览属于账户级事实，两签都要看得到，因此放在页签上方（2026-12-06 标注）；
-              页签自身吸顶在 detailbar 下沿，滚动列表时仍可切换。 */}
-          {tabItems.length > 0 ? (
-            <div className="hb-fund-tabbar">
-              <HbTabs items={tabItems} value={tab} onChange={onTab} ariaLabel={t('基金视图')} />
-            </div>
-          ) : null}
-
-          {tab === 'holdings' ? (
-            p.rows.length > 0 ? (
-              <>
-                {!piOk ? (
-                  <HbNote>
-                    {t('产品页与申购已暂停；持仓、对账单与赎回不受影响。')}
-                  </HbNote>
-                ) : null}
-                <h2 className="hb-h2 hb-sec-h">{t('持有基金')}<em>{p.rows.length}</em></h2>
-                <div className="hb-pholdlist">
-                  {p.rows.map((row) => {
-                    const st = statusOf(row, t);
-                    const rowPct = row.costAmount > 0 ? (row.pnl / row.costAmount) * 100 : 0;
-                    // 非 PI / 过期：不能进产品详情（营销面），直接去赎回页（服务面）。
-                    const open = () => navigate(piOk ? `#fund/${row.fundId}` : `#fund-redeem/${row.id}`);
-                    return (
-                      <div
-                        key={row.id}
-                        className="hb-phold"
-                        role="button"
-                        tabIndex={0}
-                        onClick={open}
-                        onKeyDown={(ev) => {
-                          if (ev.key === 'Enter' || ev.key === ' ') {
-                            ev.preventDefault();
-                            open();
-                          }
-                        }}
-                        aria-label={`${t(row.fundName)} ${t('查看详情')}`}
-                      >
-                        <div className="hb-phold-top">
-                          <span className="hb-phold-name">{t(row.fundName)}</span>
-                          <span className="hb-phold-shares">{formatShares(row.shares)} {t('份')}</span>
-                        </div>
-                        <div className="hb-phold-row">
-                          <span className="hb-phold-value">{formatExactAmount(row.marketValue)}</span>
-                          <span className={`hb-phold-pnl${row.pnl < 0 ? ' is-down' : ''}`}>
-                            {sign(row.pnl)}{formatExactAmount(Math.abs(row.pnl))}
-                            {' '}({sign(rowPct)}{Math.abs(rowPct).toFixed(2)}%)
-                          </span>
-                        </div>
-                        <div className="hb-phold-note">
-                          <span>
-                            {t('净值')} {formatNav(row.nav)} · {row.navDate ? String(row.navDate).slice(5) : t('待公布')}
-                          </span>
-                          <span className="hb-fund-status"><HbPill tone={st.tone}>{st.label}</HbPill></span>
-                        </div>
-                      </div>
-                    );
-                  })}
+          {accountView ? (
+            <>
+              <section className="hb-pfolio hb-fund-hero" aria-label={t('基金资产（HKD）')}>
+                <div className="hb-pfolio-k">{t('基金资产（HKD）')}</div>
+                <div className="hb-pfolio-v">{formatExactAmount(p.marketValueHKD)}</div>
+                <div className={`hb-pfolio-pnl${pnlDown ? ' is-down' : ''}`}>
+                  <strong className={pnlDown ? 'hb-amount-neg' : 'hb-amount-pos'}>
+                    {sign(p.pnlHKD)}{formatExactAmount(Math.abs(p.pnlHKD))}
+                  </strong>
+                  <span>{t('累计收益')} · {sign(pnlPct)}{Math.abs(pnlPct).toFixed(2)}%</span>
                 </div>
-              </>
-            ) : !piOk ? (
-              /* 非 PI / 过期且无持仓：不摆空持仓卡，直接给服务说明与认证入口。
-                 产品名称、净值与费率都不出现在公开层。 */
-              <div className="hb-fund-pi">
-                <HbNote>
-                  {t('基金产品、净值、费率与申购仅向已确认的专业投资者提供。')}
-                </HbNote>
-                <HbButton variant="outline" onClick={() => navigate('#pi-services')}>
-                  {t('了解专业投资者服务')}
-                </HbButton>
+                <div className="hb-fund-navdate">
+                  {p.latestNavDate ? (
+                    <>
+                      <span>{t('净值更新至')} {String(p.latestNavDate).slice(0, 10)}</span>
+                      <span>{t('以各基金公布为准')}</span>
+                    </>
+                  ) : t('净值待公布')}
+                </div>
+              </section>
+
+              <div className="hb-fund-quick">
+                <div className="hb-fund-quick-cell">
+                  <span className="hb-fund-quick-k">{t('买入待确认')}</span>
+                  <b className="hb-fund-quick-v">{formatExactAmount(pendingSubscribeHKD)}</b>
+                </div>
+                <div className="hb-fund-quick-cell">
+                  <span className="hb-fund-quick-k">{t('赎回中')}</span>
+                  <b className="hb-fund-quick-v">{formatExactAmount(pendingRedeemHKD)}</b>
+                </div>
+                <button type="button" className="hb-fund-quick-cell is-action" onClick={() => setSheetOpen(true)}>
+                  <span className="hb-fund-quick-k">{t('交易与对账')}</span>
+                  <b className="hb-fund-quick-go">{t('订单')} · {t('对账单')} ›</b>
+                </button>
               </div>
-            ) : (
-              <HbEmpty
-                title={t('暂无基金持仓')}
-                hint={t('完成一笔申购并经财务确认后，份额会显示在这里')}
-              >
-                <HbButton variant="outline" onClick={() => onTab('products')}>
-                  {t('去看产品')}
-                </HbButton>
-              </HbEmpty>
-            )
+
+              {p.rows.length > 0 ? (
+                <>
+                  {!piOk ? (
+                    <HbNote>
+                      {t('产品页与申购已暂停；持仓、对账单与赎回不受影响。')}
+                    </HbNote>
+                  ) : null}
+                  <h2 className="hb-h2 hb-sec-h">{t('持有基金')}<em>{p.rows.length}</em></h2>
+                  <div className="hb-pholdlist">
+                    {p.rows.map((row) => {
+                      const st = statusOf(row, t);
+                      const rowPct = row.costAmount > 0 ? (row.pnl / row.costAmount) * 100 : 0;
+                      // 非 PI / 过期：不能进产品详情（营销面），直接去赎回页（服务面）。
+                      const open = () => navigate(piOk ? `#fund/${row.fundId}` : `#fund-redeem/${row.id}`);
+                      return (
+                        <div
+                          key={row.id}
+                          className="hb-phold"
+                          role="button"
+                          tabIndex={0}
+                          onClick={open}
+                          onKeyDown={(ev) => {
+                            if (ev.key === 'Enter' || ev.key === ' ') {
+                              ev.preventDefault();
+                              open();
+                            }
+                          }}
+                          aria-label={`${t(row.fundName)} ${t('查看详情')}`}
+                        >
+                          <div className="hb-phold-top">
+                            <span className="hb-phold-name">{t(row.fundName)}</span>
+                            <span className="hb-phold-shares">{formatShares(row.shares)} {t('份')}</span>
+                          </div>
+                          <div className="hb-phold-row">
+                            <span className="hb-phold-value">{formatExactAmount(row.marketValue)}</span>
+                            <span className={`hb-phold-pnl${row.pnl < 0 ? ' is-down' : ''}`}>
+                              {sign(row.pnl)}{formatExactAmount(Math.abs(row.pnl))}
+                              {' '}({sign(rowPct)}{Math.abs(rowPct).toFixed(2)}%)
+                            </span>
+                          </div>
+                          <div className="hb-phold-note">
+                            <span>
+                              {t('净值')} {formatNav(row.nav)} · {row.navDate ? String(row.navDate).slice(5) : t('待公布')}
+                            </span>
+                            <span className="hb-fund-status"><HbPill tone={st.tone}>{st.label}</HbPill></span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : !piOk ? (
+                /* 非 PI / 过期且无持仓：不摆空持仓卡，直接给服务说明与认证入口。
+                   产品名称、净值与费率都不出现在公开层。 */
+                <div className="hb-fund-pi">
+                  <HbNote>
+                    {t('基金产品、净值、费率与申购仅向已确认的专业投资者提供。')}
+                  </HbNote>
+                  <HbButton variant="outline" onClick={() => navigate('#pi-services')}>
+                    {t('了解专业投资者服务')}
+                  </HbButton>
+                </div>
+              ) : (
+                <HbEmpty
+                  title={t('暂无基金持仓')}
+                  hint={t('完成一笔申购并经财务确认后，份额会显示在这里')}
+                >
+                  <HbButton variant="outline" onClick={() => navigate('#funds/products')}>
+                    {t('去看产品')}
+                  </HbButton>
+                </HbEmpty>
+              )}
+            </>
           ) : (
             <div className="hb-fund-products">
+              {/* 非 PI / 过期 PI 也要有这一行：账户视图是服务面（持仓、对账、赎回），
+                  PI 过期不该把人锁在自己的基金外面（2026-12-06 口径）。 */}
+              {hasHoldings ? (
+                <button
+                  type="button"
+                  className="hb-fund-myhold"
+                  onClick={() => navigate('#funds/holdings')}
+                >
+                  <span className="hb-fund-myhold-k">{t('持仓')}</span>
+                  <span className="hb-fund-myhold-v">{p.rows.length} {t('只基金')}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              ) : null}
               {!piOk ? (
                 <div className="hb-fund-pi">
                   <HbNote>{t('需完成专业投资者（PI）认证后方可查看并申购基金产品')}</HbNote>

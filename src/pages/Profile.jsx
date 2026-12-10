@@ -1,11 +1,11 @@
-import { Settings, Info, Copy, User, HelpCircle, ArrowLeft, Star, CalendarDays, ArrowLeftRight, FolderOpen, Footprints, MessageCircle, Landmark } from 'lucide-react';
-import { currentUser, getInvestorNo, getRiskAssessment } from '../mock/data';
+import { Settings, Info, Copy, User, HelpCircle, ArrowLeft, Star, CalendarDays, ArrowLeftRight, FolderOpen, Footprints, MessageCircle, Landmark, Bell } from 'lucide-react';
+import { currentUser, getInvestorNo, getRiskAssessment, notifications } from '../mock/data';
 import { kycMetaOf, piMetaOf, piStateOf } from '../lib/accountStatus';
 import AccountManager from '../components/AccountManager';
 import { maskEmail, copyText } from '../lib';
 import { useLang } from '../i18n';
 import { featureEntry } from '../mock/features';
-import { HbList, HbRow } from '../ui/components';
+import { HbList, HbPill, HbRow } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
@@ -42,7 +42,7 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
   // 73px 的顶栏本来是 44px 返回键 + 留白撑起来的，删标题省不了它；并进来才是真省。
   // 320 下邮箱会省略号收尾（.hb-profile-email 已是 nowrap + ellipsis），不折行。
   const backButton = (
-    <button className="hb-back hb-profile-back" aria-label={t('返回')} onClick={() => goBack('#projects')}>
+    <button className="hb-back hb-profile-back" aria-label={t('返回')} onClick={() => goBack('#events')}>
       <ArrowLeft size={20} />
     </button>
   );
@@ -100,6 +100,10 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
   ];
 
   const investorNo = getInvestorNo(currentUser.id);
+  // 站内信（2026-12-10）：入口从探索页头搬到这里，未读口径沿用原实现——
+  // 全员通知 + 发给当前用户、且未读。这条口径只有一处，改的时候不要各算一遍。
+  const unread = notifications
+    .filter((n) => (!n.toUserId || n.toUserId === currentUser.id) && !n.read).length;
   const handleCopyInvestorNo = () => {
     copyText(investorNo);
     setToast(t('已复制'));
@@ -208,6 +212,16 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
             chevron
             onClick={() => navigate('#personal-info')}
             ariaLabel={t('个人信息')}
+          />
+          {/* 站内信（2026-12-10 标注）：消息属于账户域，不是每次打开都要看的东西。
+              从探索页头右端降到「我的」列表一行，行尾只挂未读数，不再占工具位。 */}
+          <HbRow
+            icon={<Bell size={16} aria-hidden="true" />}
+            label={t('消息通知')}
+            value={unread > 0 ? <HbPill tone="gold">{unread}</HbPill> : null}
+            chevron
+            onClick={() => navigate('#notifications')}
+            ariaLabel={t('消息通知')}
           />
           {/* 客户经理（2026-12-02 二次反馈）：从独立区块降为普通一行——
               它是「找人」不是第二主功能；位置与文字保留，重量交给同构行式 */}

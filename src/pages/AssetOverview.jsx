@@ -112,15 +112,24 @@ export default function AssetOverview({ navigate }) {
   }));
 
   // 2026-12-10：加「全部」分段，汇总法币 + 数币（都折 HKD）。
-  // 默认落点：两边都有余额 → 全部；只有一边 → 那一边；都没有 → 法币。
+  // 2026-12-10 修正：没有数币余额时不排「全部」——它与「法币」读的是同一份数据，
+  // 点下去弧线、图例、总额全都不变，会被读成「点了没反应」（用户标注）。
   const cryptoTotalHKD = crypto ? crypto.totalHKD : 0;
+  const hasCryptoBalance = cryptoTotalHKD > 0;
   const allSegments = [...fiatSegments, ...cryptoSegments].filter(s => s.value > 0);
-  const defaultTab = cashTotalHKD > 0 && cryptoTotalHKD > 0
+  const defaultTab = cashTotalHKD > 0 && hasCryptoBalance
     ? 'all'
     : (cashTotalHKD === 0 && crypto ? 'crypto' : 'fiat');
-  const tab = tabPref || defaultTab;
+  // 选过「全部」但数币已清零（卖光 / 未签协议）时回落默认签：
+  // 否则三枚只剩两枚，没有任何一枚是选中态。
+  const tab = !tabPref || (tabPref === 'all' && !hasCryptoBalance) ? defaultTab : tabPref;
   const isAll = tab === 'all';
   const isCrypto = tab === 'crypto';
+  const assetTabs = [
+    ...(hasCryptoBalance ? [{ key: 'all', label: t('全部') }] : []),
+    { key: 'fiat', label: t('法币') },
+    { key: 'crypto', label: t('数币') },
+  ];
   const segments = isAll ? allSegments : isCrypto ? cryptoSegments : fiatSegments;
   const total = isAll ? cashTotalHKD + cryptoTotalHKD : isCrypto ? cryptoTotalHKD : cashTotalHKD;
 
@@ -187,31 +196,18 @@ export default function AssetOverview({ navigate }) {
 
         <section className="asset-bal">
           <div className="asset-tools">
-            <div className="asset-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isAll}
-                onClick={() => setTab('all')}
-              >
-                {t('全部')}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!isAll && !isCrypto}
-                onClick={() => setTab('fiat')}
-              >
-                {t('法币')}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isCrypto}
-                onClick={() => setTab('crypto')}
-              >
-                {t('数币')}
-              </button>
+            <div className={`asset-tabs asset-tabs--${assetTabs.length}`} role="tablist">
+              {assetTabs.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.key}
+                  onClick={() => setTab(item.key)}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
             {total > 0 ? (
               <button
@@ -232,8 +228,10 @@ export default function AssetOverview({ navigate }) {
             </div>
           ) : total === 0 ? (
             <div className="asset-zero">
-              <span className="asset-zero-k">{t('还没有资金余额')}</span>
-              <span className="asset-zero-p">{t('入金后即可开始配置，资金构成会在这里显示。')}</span>
+              <span className="asset-zero-k">{t(isCrypto ? '还没有数币余额' : '还没有资金余额')}</span>
+              <span className="asset-zero-p">
+                {t(isCrypto ? '充值后即可显示余额与估值。' : '入金后即可开始配置，资金构成会在这里显示。')}
+              </span>
             </div>
           ) : (
             <>

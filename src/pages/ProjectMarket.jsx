@@ -14,7 +14,6 @@ import { ArrowLeft, ChevronDown, Search, X } from 'lucide-react';
 import {
   getLiveProjects,
   getFavoriteProjects,
-  projectStatusOf,
   getPiStatusForUser,
   PI_STATUS,
   currentUser,
@@ -25,6 +24,7 @@ import { useLang } from '../i18n';
 import { takeSectorFilter } from '../lib/sectorFilter';
 import DiscoverHeader from '../components/DiscoverHeader';
 import ProjectCard from '../components/ProjectCard';
+import { orderProjectList } from '../lib/projectOrder';
 import { HbEmpty, HbSheet } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -76,16 +76,8 @@ export default function ProjectMarket({ navigate, embed = false, goBack, setToas
   // 2026-12-06 内容分级：非 PI 不按「可认购优先」排序——那本身就是可行动性暗示。
   // 公开层回到 rank / 编辑顺序；只有已确认 PI 才把可认购的排到前面。
   const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
-  const statusOrder = { open: 0, wait: 1, ended: 2 };
-  const featured = base.filter((p) => p.featured);
-  const list = browseAll
-    ? [
-      ...(piOk
-        ? featured.sort((a, b) => statusOrder[projectStatusOf(a.id)] - statusOrder[projectStatusOf(b.id)])
-        : featured),
-      ...base.filter((p) => !p.featured),
-    ]
-    : base;
+  // 顺序口径抽到 lib/projectOrder（2026-12-10）：探索路演段尾的项目预告共用同一份。
+  const list = browseAll ? orderProjectList(base, piOk) : base;
   const wideFirst = browseAll ? 2 : 0;
 
   // 面板里的数量：始终按全部档案算，不受当前搜索/关注影响。

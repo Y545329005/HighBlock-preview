@@ -1,6 +1,8 @@
-import { ArrowLeft } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import {
   getLiveEvents,
+  getLiveProjects,
   isEventRegistered,
   isEventLive,
   getPiStatusForUser,
@@ -9,6 +11,8 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 import DiscoverHeader from '../components/DiscoverHeader';
+import ProjectCard from '../components/ProjectCard';
+import { orderProjectList } from '../lib/projectOrder';
 import { HbCover, HbEmpty, HbNote, HbPill } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -51,7 +55,12 @@ function hasEnded(e) {
 
 const startKey = (e) => `${e.date || ''} ${String(e.time || '').split('-')[0]}`;
 
-export default function Events({ navigate, embed = false, goBack, isLoggedIn = true }) {
+// 段尾项目预告（2026-12-10 老板口径）：路演是探索第一屏，滑完自动接项目档案。
+// 首屏 6 张（2 宽 + 4 窄），哨兵进入视口前 200px 再追加 12 张，直到 72 条全出；
+// 顺序与项目档案页共用 lib/projectOrder，同一个项目不会在两页排两个位次。
+const PROJECT_PREVIEW = 6;
+const PROJECT_STEP = 12;
+export default function Events({ navigate, embed = false, goBack, isLoggedIn = true, setToast }) {
   const { t, lang } = useLang();
 
   const liveEvents = getLiveEvents();
@@ -60,6 +69,25 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
   // 时间 + 形式）不构成招揽；详情与报名仍是 PI 门（EventDetail 的 PiPageLock）。
   // 预告卡形态见 renderEvent 内的 piOk 分支。
   const piOk = isLoggedIn && getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
+  // 段尾的项目档案：首屏 6 张，往下自动追加（2026-12-10）。
+  const projectAll = orderProjectList(getLiveProjects(), piOk);
+  const [shown, setShown] = useState(PROJECT_PREVIEW);
+  // 星标住在卡片内部，页面不重渲染时它会留在原地（2026-12-02 实测同一坑）。
+  const [, setFavTick] = useState(0);
+  const moreRef = useRef(null);
+  const hasMore = shown < projectAll.length;
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !hasMore) return undefined;
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        setShown((n) => Math.min(n + PROJECT_STEP, projectAll.length));
+      }
+    }, { rootMargin: '200px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, projectAll.length]);
   const visibleEvents = liveEvents;
 
   // 两组方向相反：还没到的按「最近在前」排（越近越该先看到），
@@ -169,13 +197,39 @@ export default function Events({ navigate, embed = false, goBack, isLoggedIn = t
           </HbNote>
 
           {list.length > 0 ? (
-            <>
-              <div className="hb-cardlist">{list.map(renderEvent)}</div>
-              <div className="hb-listend">— {t('到底了')} —</div>
-            </>
+            <div className="hb-cardlist">{list.map(renderEvent)}</div>
           ) : (
             <HbEmpty title={t('暂无路演')} />
           )}
+          {projectAll.length > 0 ? (
+            <section className="hb-ev-projects" aria-label={t('过往项目')}>
+              <div className="hb-ev-projects-head">
+                <h2>{t('过往项目')}</h2>
+                <button type="button" onClick={() => navigate('#projects')}>
+                  {t('查看全部')}
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="hb-wall">
+                {projectAll.slice(0, shown).map((p, i) => (
+                  <ProjectCard
+                    key={p.id}
+                    project={p}
+                    wide={i < 2}
+                    navigate={navigate}
+                    setToast={setToast}
+                    onToggle={() => setFavTick((n) => n + 1)}
+                    isLoggedIn={isLoggedIn}
+                  />
+                ))}
+              </div>
+              {hasMore ? (
+                <div className="hb-ev-sentinel" ref={moreRef} aria-hidden="true" />
+              ) : (
+                <div className="hb-listend">— {t('到底了')} —</div>
+              )}
+            </section>
+          ) : null}
         </div>
       </div>
     </div>

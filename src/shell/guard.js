@@ -9,7 +9,7 @@ import { PI_ROUTES } from '../lib/contentTier';
 // hash 解析：#path/param/param2/param3?query（与 App.jsx 原实现逐字等价）
 export function parseHash(hash) {
   // hash 里可能带 query string（如 #project/p3?reset=1），先剥离 ? 及后面的内容
-  const h = (hash.replace(/^#/, '').split('?')[0]) || 'projects';
+  const h = (hash.replace(/^#/, '').split('?')[0]) || 'events';
   const parts = h.split('/');
   const path = parts[0];
   const param = parts[1] || null;
@@ -59,7 +59,7 @@ export const COMPLIANCE_PATHS = new Set([
 // ③ PI 层（新增，2026-10-16 拍板）：KYC 通过但 PI 非「已认证且未过期」→ 引导认证；
 //    判定与 Profile badge 同源（getPiStatusForUser 含过期派生），审核中→pi-submitted 看状态，
 //    未申报/被拒/过期→kyc-pi（REJECTED/EXPIRED 可重新提交，幂等检查在 data 层）
-// ④ KYC 已通过重访 KYC 流程页 → 落 #projects（2026-10-16 摘除 #assets；2026-12-02 换序后落档案；
+// ④ KYC 已通过重访 KYC 流程页 → 落 #events（2026-10-16 摘除 #assets；2026-12-10 路演排第一后落路演；
 //    #kyc-submitted 例外，允许重访查看「认证已通过」结果）
 // 返回：{ type:'login' } | { type:'redirect', to } | null（放行）
 // user 必须传 data.js 模块级 currentUser（submitKyc 直接 mutate 它，永远是最新值，2026-09-18）
@@ -156,13 +156,13 @@ export function resolveGate({ path, isLoggedIn, user }) {
     }
   }
   if (KYC_PATHS.has(path) && path !== 'kyc-submitted') {
-    return { type: 'redirect', to: 'projects' };
+    return { type: 'redirect', to: 'events' };
   }
   // 已登录访问 auth 页（2026-12-02 实测）：renderAppPage 没有 login/register 等 case，
   // 放行会落到 default 渲染资讯页——表现为「地址栏是 #login，页面却是探索列表、底部菜单还消失」。
   // 登录态没有理由停在 auth 页，统一回探索；KYC/PI 未过的用户由下一轮判定接走。
   if (isLoggedIn && AUTH_PATHS.has(path)) {
-    return { type: 'redirect', to: 'projects' };
+    return { type: 'redirect', to: 'events' };
   }
   return null;
 }

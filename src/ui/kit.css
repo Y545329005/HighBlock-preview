@@ -1748,15 +1748,6 @@
   outline-offset: 2px;
 }
 
-.hb-headbtn-dot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--hb-gold);
-}
 
 /* 「我的」入口（2026-12-04 四格底栏；同日按竞品改浅色小头像）：
    深蓝实心 32px 在白底页头里是整页最重的一块颜色，读起来像按钮或品牌徽标；
@@ -3740,6 +3731,42 @@
    两列网格一屏 6 条；精选头两张跨两列（附件 feature-wall 的做法）。
    卡片四层：顶行（状态 / HIGHBLOCK）→ 品牌字标 → 大标题 → 底行（赛道代码 + 赛道示意），
    封面下再一行「项目名 / 赛道 · 已结束 / 星标」。 */
+/* 路演段尾的项目预告（2026-12-10）：段头 + 项目墙，滑到底自动追加 12 张。
+   段间给一条线——它是「换了一个话题」的边界；卡片间距沿用 .hb-wall。 */
+.hb-ev-projects {
+  margin-top: var(--hb-s7);
+  padding-top: var(--hb-s4);
+  border-top: 1px solid var(--hb-line);
+}
+.hb-ev-projects-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+  margin-bottom: var(--hb-s3);
+}
+.hb-ev-projects-head h2 {
+  margin: 0;
+  font-size: var(--hb-text-3xl);
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+.hb-ev-projects-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hb-gold-text);
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+}
+.hb-ev-projects-head button svg { color: var(--hb-gold); }
+.hb-ev-sentinel { height: 1px; }
+
 .hb-wall {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

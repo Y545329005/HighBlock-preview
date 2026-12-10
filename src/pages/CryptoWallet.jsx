@@ -79,7 +79,7 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
         <div className="hb-envhead">
           <EnvSwitch
             active="web3"
-            onInvest={() => goBack('#projects')}
+            onInvest={() => goBack('#events')}
             onWeb3={() => {}}
           />
         </div>

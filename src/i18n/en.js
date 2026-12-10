@@ -1698,6 +1698,8 @@ export const en = {
   '基金列表': 'Funds',
   '还没有资金余额': 'No cash balance yet',
   '入金后即可开始配置，资金构成会在这里显示。': 'Deposit to start; the cash breakdown will appear here.',
+  '还没有数币余额': 'No crypto balance yet',
+  '充值后即可显示余额与估值。': 'Deposit to see your balance and valuation.',
   '基金不存在': 'Fund not found',
   '该基金暂不开放申购': 'This fund is not open for subscription',
   '该基金不支持此币种': 'This currency is not supported',
@@ -3099,6 +3101,7 @@ export const en = {
   '已取消关注': 'Removed from saved',
   '取消关注': 'Remove from saved',
   '个过往项目': 'past projects',
+  '过往项目': 'Past projects',
   '项目档案': 'Projects',
   // Project sector sheet (2026-12-05)
   '选择赛道': 'Choose a sector',

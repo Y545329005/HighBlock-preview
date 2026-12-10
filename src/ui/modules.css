@@ -815,16 +815,34 @@
   flex: none;
 }
 .hb-fund-products { padding-top: var(--hb-s3); }
-/* 页签吸顶：贴在 detailbar 下沿（--hb-fund-head 由页面 ResizeObserver 实测写入）。
-   左右出血与 .hb-sticky 同款，否则列表会从两侧 24px 的缝里穿过去。 */
-.hb-fund-tabbar {
-  position: sticky;
-  top: var(--hb-sticky-h, 147px);
-  z-index: 10;
-  margin: 0 calc(-1 * var(--hb-s6));
-  padding: 0 var(--hb-s6);
+/* 货架上唯一的账户视图入口（2026-12-10）：「持仓 4 只基金 ›」。
+   一行、白底描边，不占页签位；数字是只数，不是金额。 */
+.hb-fund-myhold {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  margin-bottom: var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
   background: var(--hb-bg);
+  color: var(--hb-text);
+  font: inherit;
+  text-align: left;
 }
+.hb-fund-myhold-k {
+  font-size: var(--hb-text-lg);
+  font-weight: 700;
+}
+.hb-fund-myhold-v {
+  margin-left: auto;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+.hb-fund-myhold svg { color: var(--hb-gold-text); }
+
 /* 产品分组（2026-12-06）：组头只给名字与只数，与「持有基金 2」同构；
    第一组紧接页签，不再加 24px 上距。
    字号收到 15px：三段分组是「同类归纳」，不是章节标题，19px 会让一屏出现三个大标题。 */
@@ -833,11 +851,6 @@
   font-size: var(--hb-text-lg);
 }
 .hb-fund-group:first-child .hb-sec-h { margin-top: 0; }
-/* 持仓签的段头紧接页签，与产品签的第一组头同一档：15px、只数在右端 */
-.hb-fund-tabbar + .hb-h2 {
-  margin-top: var(--hb-s3);
-  font-size: var(--hb-text-lg);
-}
 /* 末行不再自带底线：页脚那条上边线已经承担分隔，两条线只隔 20px 会读成表格画歪 */
 .hb-pholdlist .hb-phold:last-child { border-bottom: 0; }
 .hb-fund-pi {
@@ -1568,13 +1581,19 @@
   justify-content: space-between;
   gap: var(--hb-s2);
 }
+/* 枚数由 JSX 决定（2026-12-10）：三枚写死两列会掉第二行。
+   --2 = 原来 132px 的观感；--3 等分 200px，390 / 320 下都在一行内。 */
 .asset-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 132px;
   padding: 2.5px;
   border-radius: 9px;
   background: var(--hb-panel);
+}
+.asset-tabs--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 200px;
 }
 .asset-tabs button {
   position: relative;

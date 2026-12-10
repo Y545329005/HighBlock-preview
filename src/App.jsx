@@ -114,8 +114,8 @@ export default function App() {
     // 放行会渲染资讯页——表现为「URL 是 #login，页面却是探索列表、底部菜单还没了」。
     // 首帧用 replaceState 落到探索（不产生历史条目），渲染期不再触发 hash 跳转。
     if (getInitialLoggedIn() && AUTH_PATHS.has(h.path)) {
-      history.replaceState(null, '', '#projects');
-      return parseHash('#projects');
+      history.replaceState(null, '', '#events');
+      return parseHash('#events');
     }
     // 赛道地图下线（2026-12-06）：旧深链首帧落回项目列表，不闪空白页。
     if (h.path === 'sector-map') {
@@ -216,7 +216,7 @@ export default function App() {
     };
     window.addEventListener('hashchange', onHashChange);
     if (!window.location.hash || window.location.hash === '#') {
-      window.location.hash = 'projects';
+      window.location.hash = 'events';
     }
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
@@ -363,7 +363,7 @@ export default function App() {
         // 公开研究对所有身份开放；未确认 PI 的用户在项目交易层看到锁定卡，
         // 点基金等 PI 路由时由路由层落 #pi-services。演示账号 u3（KYC 已过、PI 未认证）
         // 因此能直接看到「研究公开 / 交易锁定」的真实形态，而不是被甩去认证流程页。
-        navigate('projects');
+        navigate('events');
       } else if (submittedStatuses.includes(account.kyc_status)) {
         navigate('kyc-submitted');
       } else {

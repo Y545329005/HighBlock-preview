@@ -20,13 +20,12 @@
 // 那行只有一枚图标时是「多出来的一行」，有两件事时才是真正的工具条。
 
 import { useEffect, useRef } from 'react';
-import { Bell, Headphones, MessageCircle, UserRound } from 'lucide-react';
+import { Headphones, MessageCircle, UserRound } from 'lucide-react';
 import EnvSwitch from './EnvSwitch';
 import AuthNudge from './AuthNudge';
 import { HbTabs } from '../ui/components';
 import { useLang } from '../i18n';
 import { setDiscoverSegment } from '../shell/discover';
-import { notifications, currentUser } from '../mock/data';
 // 右上角动作（2026-12-04 再调整）：登录态的消息铃铛移到「我的」页右上角，
 // 探索页不再保留动作行——标题与内容整体上移 32px。
 // 游客态的「立即咨询」胶囊留在原位：它是游客唯一的转化入口，挪到「我的」等于把线索藏起来。
@@ -51,12 +50,8 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
   const { t } = useLang();
   const headRef = useRef(null);
 
-  // 未读角标（2026-12-04 铃铛回到探索页头）：口径与「我的」页原实现一致——
-  // 全员通知 + 发给当前用户、且未读。只有登录态才读 currentUser。
-  const unread = isLoggedIn
-    ? notifications.filter((n) => (!n.toUserId || n.toUserId === currentUser.id) && !n.read).length
-    : 0;
-
+  // 站内信入口已移出探索页（2026-12-10 标注）：铃铛与未读口径整体搬到
+  // 「我的」列表一行「消息通知」。探索页头右端只保留在线客服与游客咨询胶囊。
   // 进入某一段即记为「上次停留」
   useEffect(() => {
     setDiscoverSegment(current);
@@ -104,7 +99,7 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
               Web3 指向数字资产托管账户；线上与本地一致可用（features.crypto = LIVE）。 */}
           <EnvSwitch
             active="invest"
-            onInvest={() => navigate('#projects')}
+            onInvest={() => navigate('#events')}
             onWeb3={() => navigate('#crypto')}
             onWeb3Intent={() => { import('../pages/CryptoWallet'); }}
           />
@@ -120,18 +115,6 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
                 aria-label={t('在线客服')}
               >
                 <Headphones size={18} strokeWidth={1.8} aria-hidden="true" />
-              </button>
-            ) : null}
-            {/* 消息铃铛：游客态不渲染（通知属于账户功能）；embed 由宿主自带，showMe=false 时一并消失。 */}
-            {showMe && isLoggedIn && !right ? (
-              <button
-                type="button"
-                className="hb-headbtn hb-disc-bell"
-                onClick={() => navigate('#notifications')}
-                aria-label={t('消息通知')}
-              >
-                <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
-                {unread > 0 ? <i className="hb-headbtn-dot" aria-hidden="true" /> : null}
               </button>
             ) : null}
           </div>
@@ -157,9 +140,9 @@ export default function DiscoverHeader({ navigate, current, count, countLabel, r
           value={current}
           onChange={(key) => navigate(`#${key}`)}
           items={[
-            // 页签文案与「路演」对齐用两个字：项目 / 路演 / 研究
-            { key: 'projects', label: t('项目档案') },
+            // 页签文案与「路演」对齐用两个字：路演 / 项目 / 研究（2026-12-10 路演排第一）
             { key: 'events', label: t('路演') },
+            { key: 'projects', label: t('项目档案') },
             { key: 'insights', label: t('研究') },
             // 2026-12-10：基金产品属于「能投的」，从财富页移到探索第四段；财富只留持仓。
             // 游客不显示：基金产品只向已登录用户开放，未确认 PI 的登录用户进页面只看服务说明。
