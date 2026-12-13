@@ -188,8 +188,8 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
       <div className="kyc-actions">
         <button
           className="kyc-btn kyc-btn-primary"
-          disabled={!agreed || allFull || frozen}
-          style={{ opacity: (agreed && !allFull && !frozen) ? 1 : 0.45 }}
+          disabled={!agreed || frozen}
+          style={{ opacity: (agreed && !frozen) ? 1 : 0.45 }}
           onClick={submit}
         >
           {t('确认添加')}
