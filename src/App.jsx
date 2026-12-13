@@ -60,6 +60,7 @@ const PublishPreview = lazy(() => import('./pages/PublishPreview'));
 
 import { KYC_STATUS, testAccounts, approveKyc, setMockCurrentUser, restoreKycStatus, currentUser as currentUserData, initState, resetSubscriptionForDemo, getRoleMenuKeys, termsState, resetUserSecurityDemo, resetDemoData, hasAgreedOnboarding } from './mock/data';
 import { hiddenRedirectForAppPath, hiddenFeatureForAdminMenu } from './mock/features';
+import { setWalletEntry } from './shell/walletEntry';
 
 // 管理员登录落地（2026-08-20：独立欢迎首页；无 param 的 #admin 与旧链接 #admin/dashboard 均落 #admin/home）
 const ADMIN_HOME = 'home';
@@ -190,6 +191,10 @@ export default function App() {
       const newHash = parseHash(window.location.hash);
       const newFull = newHash.full || 'projects';
       const prevFull = lastHashRef.current;
+      // 钱包环境来路（2026-12-13）：胶囊「投资」回进入前那一页，深链落探索。
+      if (!String(prevFull).startsWith('wallet') && String(newFull).startsWith('wallet')) {
+        setWalletEntry(prevFull ? `#${prevFull}` : '#projects');
+      }
       // 赛道地图下线（2026-12-06）：运行期旧深链同样落回项目列表。
       // replaceState 不触发 hashchange，所以这里手动 setHash。
       if (newHash.path === 'sector-map') {

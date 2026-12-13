@@ -256,6 +256,24 @@ export function unlockByPassword(pwd) {
 // 只校验不改变锁定状态：查看助记词这类敏感动作要单独验一次
 export function checkPin(pin) { return String(pin) === state.pin; }
 
+// 演示私钥：按钱包 id + 助记词派生稳定假值，不落盘、不出网络（真实产品由 keystore 解出）
+export function privateKeyOf(walletId = state.activeWalletId) {
+  const w = walletOf(walletId);
+  if (!w) return '';
+  const seedStr = `${w.id}|${(w.words || []).join(' ')}|${w.name}`;
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i += 1) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  let out = '';
+  for (let i = 0; i < 64; i += 1) {
+    h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+    out += (h >>> 28).toString(16);
+  }
+  return `0x${out}`;
+}
+
 export function toggleProtection(key) {
   if (!(key in state.protection)) return;
   state.protection[key] = !state.protection[key];

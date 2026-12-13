@@ -7,11 +7,12 @@ import {
 } from 'lucide-react';
 import { useLang } from '../../i18n';
 import EnvSwitch from '../../components/EnvSwitch';
+import { walletEntry } from '../../shell/walletEntry';
 import {
   COINS, useWallet, activeWallet, activeAccount, totalUSD, accountCoins, accountTxs,
   amlOf, setActive, lockWallet, unlockWallet, unlockByBiometric, unlockByPassword, checkPin,
   toggleProtection, setBiometric, setAutoLock, addBook, markHandled, addAddress, setDefaultAddress,
-  sendTx, registerBackup, createWallet, importWallet, deleteWallet, resetWalletDemo,
+  sendTx, registerBackup, createWallet, importWallet, deleteWallet, resetWalletDemo, privateKeyOf,
   setPassword, feeOf, inBook, isAddrLike, shortAddr, toggleFavorite, isFavorite,
   setPendingRecipient, pendingRecipientOf, setPendingReceive, pendingReceiveOf, HKD_PER_USD,
 } from '../../mock/wallet';
@@ -36,10 +37,10 @@ const money2 = (n) => `US$ ${Number(n || 0).toLocaleString('en-US', { minimumFra
 const qty = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 6 });
 const hkd = (usdAmount) => `≈ HK$ ${Number((Number(usdAmount) || 0) * HKD_PER_USD).toLocaleString('en-HK', { maximumFractionDigits: 0 })}`;
 
-function EnvPill({ goBack }) {
+function EnvPill({ onInvest }) {
   return (
     <div className="w-pillrow">
-      <EnvSwitch active="web3" onInvest={() => goBack('#projects')} onWeb3={() => {}} />
+      <EnvSwitch active="web3" onInvest={onInvest} onWeb3={() => {}} />
     </div>
   );
 }
@@ -226,7 +227,7 @@ export default function WalletApp({ view = 'home', arg, navigate, goBack, setToa
 
   switch (view) {
     case 'setup':
-      return <Setup navigate={navigate} goBack={goBack} initial={arg} />;
+      return <Setup navigate={navigate} goBack={goBack} initial={arg} setToast={setToast} />;
     case 'unlock':
       return <Unlock navigate={navigate} />;
     case 'coin':
@@ -254,11 +255,11 @@ export default function WalletApp({ view = 'home', arg, navigate, goBack, setToa
     case 'settings':
       return <Settings navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'market':
-      return <Market navigate={navigate} />;
+      return <Market navigate={navigate} goBack={goBack} />;
     case 'market-detail':
       return <MarketDetail code={arg} goBack={goBack} />;
     case 'discover':
-      return <Discover navigate={navigate} />;
+      return <Discover navigate={navigate} goBack={goBack} />;
     default:
       return <Home navigate={navigate} goBack={goBack} />;
   }
@@ -269,7 +270,7 @@ function EmptyWallet({ navigate, goBack }) {
   return (
     <div className="hb-app w-app w-no-nav">
       <div className="w-page">
-        <EnvPill goBack={goBack} />
+        <EnvPill onInvest={() => navigate(walletEntry())} />
         <h1 className="w-display">{t('钱包')}</h1>
         <p className="w-lead">{t('资产在链上，助记词只存这台设备。')}</p>
         <div className="w-center" style={{ paddingTop: 70 }}>
@@ -312,7 +313,7 @@ function Home({ navigate, goBack }) {
   return (
     <div className="hb-app w-app">
       <div className="w-page">
-        <EnvPill goBack={goBack} />
+        <EnvPill onInvest={() => navigate(walletEntry())} />
         <button type="button" className="w-acct" onClick={() => setSheet(true)}>
           {nm(wallet.name)} · {nm(account.name)}
           <ChevronDown />
@@ -485,7 +486,7 @@ function Unlock({ navigate }) {
   );
 }
 
-function Setup({ navigate, goBack, initial }) {
+function Setup({ navigate, goBack, initial, setToast }) {
   const { t } = useLang();
   const [step, setStep] = useState(initial === 'import' ? 'import' : initial === 'backup' ? 'backup' : 'start');
   const [words, setWords] = useState(12);
@@ -502,19 +503,45 @@ function Setup({ navigate, goBack, initial }) {
   const [importChain, setImportChain] = useState('EVM');
   const [pass, setPass] = useState(false);
   const [created, setCreated] = useState(null);
+  const [quiz, setQuiz] = useState(null);
 
   const wallet = activeWallet();
   const pwdOk = password.length >= 12 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password) && /[^A-Za-z0-9]/.test(password) && password === confirm;
 
+  // 抽题：位置随机、干扰项取自本钱包词表，不再固定 0/3/6 与固定候选池
+  const buildQuiz = () => {
+    const list = activeWallet()?.words || [];
+    if (list.length < 4) return { idx: [], opts: {} };
+    const idx = [];
+    while (idx.length < 3) {
+      const i = Math.floor(Math.random() * list.length);
+      if (!idx.includes(i)) idx.push(i);
+    }
+    idx.sort((a, b) => a - b);
+    const opts = {};
+    idx.forEach((i) => {
+      const right = list[i];
+      const pool = [...new Set(list)].filter((x) => x !== right);
+      const distract = [];
+      while (distract.length < 2 && pool.length) {
+        const k = Math.floor(Math.random() * pool.length);
+        distract.push(pool.splice(k, 1)[0]);
+      }
+      opts[i] = [right, ...distract].sort(() => Math.random() - 0.5);
+    });
+    return { idx, opts };
+  };
   const doCreate = () => {
     setStep('creating');
     const id = createWallet({ words, passphrase, password, hint });
     setCreated(id);
+    setToast?.(t('已创建并切换到新钱包'));
     setTimeout(() => setStep('backup'), 1200);
   };
   const doImport = () => {
     const id = importWallet({ kind: importKey ? 'key' : 'words', words: importText, key: importKey, chain: importChain, password, hint });
     setCreated(id);
+    setToast?.(t('已导入并切换到新钱包'));
     navigate('#wallet');
   };
 
@@ -685,7 +712,7 @@ function Setup({ navigate, goBack, initial }) {
             </button>
           )}
           <div style={{ marginTop: 18 }}>
-            <button type="button" className="w-btn w-btn--block" disabled={!reveal} onClick={() => { setVerify({}); setStep('verify'); }}>{t('我已抄写，去验证')}</button>
+            <button type="button" className="w-btn w-btn--block" disabled={!reveal} onClick={() => { setVerify({}); setQuiz(buildQuiz()); setStep('verify'); }}>{t('我已抄写，去验证')}</button>
           </div>
         </div>
       </div>
@@ -694,13 +721,9 @@ function Setup({ navigate, goBack, initial }) {
 
   if (step === 'verify') {
     const list = wallet?.words || [];
-    const idx = [0, 3, 6].filter((i) => list[i]);
-    const options = (i) => {
-      const right = list[i];
-      const pool = ['orbit', 'canvas', 'honey', 'ridge', 'violet', 'north', 'amber', 'tunnel']
-        .filter((x) => x !== right).slice(0, 2);
-      return [right, ...pool].sort();
-    };
+    const q = quiz || { idx: [], opts: {} };
+    const idx = q.idx.filter((i) => list[i]);
+    const options = (i) => q.opts[i] || (list[i] ? [list[i]] : []);
     const ready = idx.every((i) => verify[i] === list[i]);
     const bad = idx.some((i) => verify[i] && verify[i] !== list[i]);
     return (
@@ -1366,6 +1389,42 @@ function Password({ goBack, setToast }) {
   );
 }
 
+function PinSheet({ title, note, onPass, onClose }) {
+  const { t } = useLang();
+  const [pin, setPin] = useState('');
+  const [bad, setBad] = useState(false);
+  return (
+    <div className="w-masklayer" onClick={onClose}>
+      <div className="w-sheet" onClick={(e) => e.stopPropagation()}>
+        <h3>{title}</h3>
+        {note ? <p className="w-note">{note}</p> : null}
+        <label className="w-field">
+          <span className="w-label">{t('PIN')}</span>
+          <input
+            type="password"
+            inputMode="numeric"
+            value={pin}
+            onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setBad(false); }}
+            placeholder={t('6 位数字')}
+          />
+        </label>
+        {bad ? <p className="w-note" style={{ color: 'var(--hb-danger)' }}>{t('PIN 不正确')}</p> : null}
+        <div style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            className="w-btn w-btn--block"
+            disabled={pin.length !== 6}
+            onClick={() => { if (checkPin(pin)) { setBad(false); onPass(); } else { setBad(true); } }}
+          >
+            {t('确认')}
+          </button>
+        </div>
+        <button type="button" className="w-btn w-btn--ghost w-btn--block" style={{ marginTop: 8 }} onClick={onClose}>{t('取消')}</button>
+      </div>
+    </div>
+  );
+}
+
 function Settings({ navigate, goBack, setToast }) {
   const { t } = useLang();
   const nm = useName();
@@ -1373,12 +1432,19 @@ function Settings({ navigate, goBack, setToast }) {
   const wallet = activeWallet();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [resetArm, setResetArm] = useState(false);
-  const [pinSheet, setPinSheet] = useState(false);
-  const [pin, setPin] = useState('');
-  const [pinBad, setPinBad] = useState(false);
-  const [wordsShown, setWordsShown] = useState(false);
+  const [gate, setGate] = useState(null);            // 'backup' | 'delete' | 'reset'
+  const [backupMode, setBackupMode] = useState('words');
+  const [revealed, setRevealed] = useState(false);
   const [about, setAbout] = useState(false);
-  const closePin = () => { setPinSheet(false); setPin(''); setPinBad(false); setWordsShown(false); };
+
+  const closeGate = () => { setGate(null); setRevealed(false); };
+  const openBackup = (mode) => { setBackupMode(mode); setRevealed(false); setGate('backup'); };
+  const copy = async (text, ok) => {
+    if (!navigator.clipboard) { setToast?.(t('无法访问剪贴板，请长按复制。')); return; }
+    try { await navigator.clipboard.writeText(text); setToast?.(ok); }
+    catch { setToast?.(t('无法访问剪贴板，请长按复制。')); }
+  };
+
   return (
     <div className="hb-app w-app">
       <div className="w-page">
@@ -1388,8 +1454,11 @@ function Settings({ navigate, goBack, setToast }) {
           <button type="button" className="w-rowlink" onClick={() => navigate('#wallet/password')}>
             <span className="t">{t('修改钱包密码')}<i>{t('至少 12 位，可用来解锁钱包')}</i></span><ChevronRight className="go" />
           </button>
-          <button type="button" className="w-rowlink" onClick={() => setPinSheet(true)}>
+          <button type="button" className="w-rowlink" onClick={() => openBackup('words')}>
             <span className="t">{t('查看助记词')}<i>{t('需要 PIN 验证；助记词是找回钱包的唯一方式')}</i></span><ChevronRight className="go" />
+          </button>
+          <button type="button" className="w-rowlink" onClick={() => openBackup('key')}>
+            <span className="t">{t('导出私钥')}<i>{t('只用于导入到其他钱包；需要 PIN 验证')}</i></span><ChevronRight className="go" />
           </button>
           <div className="w-switchrow">
             <span className="t">{t('生物识别与 PIN')}<i>{w.biometric ? t('可用指纹或面容解锁') : t('已关闭，只能用 PIN 或钱包密码解锁')}</i></span>
@@ -1420,8 +1489,8 @@ function Settings({ navigate, goBack, setToast }) {
               <b style={{ fontSize: 14 }}>{t('确认重置数据？')}</b>
               <p>{t('所有钱包、账户与记录会恢复初始状态，这个操作不可撤销。')}</p>
               <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                <button type="button" className="w-btn w-btn--danger" style={{ flex: 1, minHeight: 40, fontSize: 13 }} onClick={() => { resetWalletDemo(); setResetArm(false); setToast?.(t('已重置')); navigate('#wallet'); }}>{t('确认重置')}</button>
-                <button type="button" className="w-btn w-btn--panel" style={{ flex: 1, minHeight: 40, fontSize: 13 }} onClick={() => setResetArm(false)}>{t('取消')}</button>
+                <button type="button" className="w-btn w-btn--danger" style={{ flex: 1, minHeight: 44, fontSize: 13 }} onClick={() => { setGate('reset'); }}>{t('确认重置')}</button>
+                <button type="button" className="w-btn w-btn--panel" style={{ flex: 1, minHeight: 44, fontSize: 13 }} onClick={() => setResetArm(false)}>{t('取消')}</button>
               </div>
             </div>
           ) : (
@@ -1432,7 +1501,7 @@ function Settings({ navigate, goBack, setToast }) {
         </div>
         <div style={{ marginTop: 18 }}>
           {confirmDelete ? (
-            <button type="button" className="w-btn w-btn--danger w-btn--block" onClick={() => { deleteWallet(); setConfirmDelete(false); setToast?.(t('钱包已删除')); navigate('#wallet'); }}>
+            <button type="button" className="w-btn w-btn--danger w-btn--block" onClick={() => setGate('delete')}>
               {t('再点一次，确认删除')} {nm(wallet.name)}
             </button>
           ) : (
@@ -1442,32 +1511,53 @@ function Settings({ navigate, goBack, setToast }) {
         </div>
       </div>
 
-      {pinSheet ? (
-        <div className="w-masklayer" onClick={closePin}>
-          <div className="w-sheet" onClick={(e) => e.stopPropagation()}>
-            <h3>{t('查看助记词')}</h3>
-            <p className="w-note">{t('先验证 6 位 PIN。助记词只在这次验证后显示，关闭即隐藏。')}</p>
-            {wordsShown ? (
-              <div className="w-words">
-                {(wallet.words || []).map((word, i) => (
-                  <span key={`${word}-${i}`} className="w-word"><i>{i + 1}</i><b>{word}</b></span>
-                ))}
-              </div>
-            ) : (
-              <>
-                <label className="w-field">
-                  <span className="w-label">{t('PIN')}</span>
-                  <input type="password" inputMode="numeric" value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setPinBad(false); }} placeholder={t('6 位数字')} />
-                </label>
-                {pinBad ? <p className="w-note" style={{ color: 'var(--hb-danger)' }}>{t('PIN 不正确')}</p> : null}
-                <div style={{ marginTop: 12 }}>
-                  <button type="button" className="w-btn w-btn--block" disabled={pin.length !== 6} onClick={() => { if (checkPin(pin)) { setWordsShown(true); setPinBad(false); } else { setPinBad(true); } }}>{t('验证并显示')}</button>
+      {gate === 'backup' ? (
+        revealed ? (
+          <div className="w-masklayer" onClick={closeGate}>
+            <div className="w-sheet" onClick={(e) => e.stopPropagation()}>
+              <h3>{backupMode === 'words' ? t('查看助记词') : t('导出私钥')}</h3>
+              <p className="w-note">{backupMode === 'words' ? t('助记词只在这次验证后显示，关闭即隐藏。') : t('私钥只在这次验证后显示，关闭即隐藏。')}</p>
+              {backupMode === 'words' ? (
+                <div className="w-words">
+                  {(wallet.words || []).map((word, i) => (
+                    <span key={`${word}-${i}`} className="w-word"><i>{i + 1}</i><b>{word}</b></span>
+                  ))}
                 </div>
-              </>
-            )}
-            <button type="button" className="w-btn w-btn--ghost w-btn--block" style={{ marginTop: 8 }} onClick={closePin}>{t('关闭')}</button>
+              ) : (
+                <>
+                  <div className="w-secret">{privateKeyOf(wallet.id)}</div>
+                  <button type="button" className="w-btn w-btn--ghost w-btn--block" style={{ marginTop: 8 }} onClick={() => copy(privateKeyOf(wallet.id), t('私钥已复制'))}>{t('复制私钥')}</button>
+                </>
+              )}
+              <button type="button" className="w-btn w-btn--block" style={{ marginTop: 8 }} onClick={closeGate}>{t('关闭')}</button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <PinSheet
+            title={backupMode === 'words' ? t('查看助记词') : t('导出私钥')}
+            note={t('先验证 6 位 PIN。内容只在这次验证后显示，关闭即隐藏。')}
+            onPass={() => setRevealed(true)}
+            onClose={closeGate}
+          />
+        )
+      ) : null}
+
+      {gate === 'delete' ? (
+        <PinSheet
+          title={t('删除钱包')}
+          note={t('删除前需要验证 PIN。未备份的钱包删除后无法找回。')}
+          onPass={() => { deleteWallet(); closeGate(); setConfirmDelete(false); setToast?.(t('钱包已删除')); navigate('#wallet'); }}
+          onClose={() => setGate(null)}
+        />
+      ) : null}
+
+      {gate === 'reset' ? (
+        <PinSheet
+          title={t('确认重置数据？')}
+          note={t('重置会恢复初始钱包与记录，验证 PIN 后执行。')}
+          onPass={() => { resetWalletDemo(); closeGate(); setResetArm(false); setToast?.(t('已重置')); navigate('#wallet'); }}
+          onClose={() => setGate(null)}
+        />
       ) : null}
 
       {about ? (
@@ -1486,27 +1576,7 @@ function Settings({ navigate, goBack, setToast }) {
   );
 }
 
-// K 线按币种与周期派生，避免所有币共用同一张图
-const CANDLE_BASE = { BTC: 11, ETH: 23, USDT: 5, POL: 17, BNB: 7 };
-const candlesOf = (code, tier) => {
-  const step = { '1 时': 7, '1 日': 13, '1 周': 17, '1 月': 23 }[tier] || 13;
-  const base = CANDLE_BASE[code] || 11;
-  return Array.from({ length: 14 }).map((_, i) => {
-    const y = 8 + ((base * (i + 3) * step) % 40);
-    const h = 8 + ((base + i * 5) % 18);
-    return [y, h, (base + i * step) % 3 !== 0 ? 1 : 0];
-  });
-};
-// 市值 / 24h 成交 / 流通量：每个币自己一组，不再所有币共用一组数字
-const STATS = {
-  BTC: ['US$ 1.32T', 'US$ 40.2B', '19.8M BTC'],
-  ETH: ['US$ 385.6B', 'US$ 16.8B', '120.4M ETH'],
-  USDT: ['US$ 141.2B', 'US$ 61.2B', '141.2B USDT'],
-  POL: ['US$ 4.8B', 'US$ 190M', '10.4B POL'],
-  BNB: ['US$ 90.2B', 'US$ 2.1B', '146.2M BNB'],
-};
-
-function Market({ navigate }) {
+function Market({ navigate, goBack }) {
   const { t } = useLang();
   const w = useWallet();
   const [filter, setFilter] = useState('all');
@@ -1516,7 +1586,7 @@ function Market({ navigate }) {
   return (
     <div className="hb-app w-app">
       <div className="w-page">
-        <EnvPill goBack={() => navigate('#projects')} />
+        <EnvPill onInvest={() => navigate(walletEntry())} />
         <h1 className="w-display">{t('行情')}</h1>
         <div className="w-chips" style={{ marginTop: 10 }}>
           {[['all', t('全部')], ['fav', t('自选')], ['up', t('涨幅')]].map(([k, label]) => (
@@ -1597,7 +1667,7 @@ function MarketDetail({ code, goBack }) {
   );
 }
 
-function Discover({ navigate }) {
+function Discover({ navigate, goBack }) {
   const { t } = useLang();
   const w = useWallet();
   const [pick, setPick] = useState(null);
@@ -1606,7 +1676,7 @@ function Discover({ navigate }) {
   return (
     <div className="hb-app w-app">
       <div className="w-page">
-        <EnvPill goBack={() => navigate('#projects')} />
+        <EnvPill onInvest={() => navigate(walletEntry())} />
         <h1 className="w-display">{t('发现')}</h1>
         <div className="w-chips" style={{ marginTop: 10 }}>
           {['全部', 'DeFi', 'NFT'].map((c) => (

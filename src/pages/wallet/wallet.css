@@ -281,6 +281,13 @@
 .w-topbar-right { min-height: 44px; padding: 0 4px; }
 .w-linkbtn { min-height: 40px; padding: 10px 0; }
 
+.w-secret {
+  font-family: var(--hb-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px; line-height: 1.7; letter-spacing: .02em;
+  word-break: break-all; background: var(--hb-panel); color: var(--hb-text);
+  border-radius: var(--hb-r1); padding: 12px; margin-top: 10px;
+}
+
 @media (max-width: 360px) {
   .w-page { padding-left: 12px; padding-right: 12px; }
   .w-keypad { grid-template-columns: repeat(3, 58px); gap: 10px; }
