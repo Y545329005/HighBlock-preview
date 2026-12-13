@@ -106,7 +106,8 @@ function WalletNav({ current, navigate, hasWallet }) {
   );
 }
 
-function Spark({ data, up }) {
+function Spark({ data = [], up }) {
+  if (!data.length) return null;
   const max = Math.max(...data);
   const min = Math.min(...data);
   const pts = data.map((v, i) => {
@@ -1581,7 +1582,7 @@ function Market({ navigate, goBack }) {
   const w = useWallet();
   const [filter, setFilter] = useState('all');
   const list = filter === 'up' ? COINS.filter((c) => c.change > 0)
-    : filter === 'fav' ? COINS.filter((c) => w.favorites.includes(c.code))
+    : filter === 'fav' ? COINS.filter((c) => (w.favorites || []).includes(c.code))
       : COINS;
   return (
     <div className="hb-app w-app">

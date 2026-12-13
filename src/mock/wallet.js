@@ -216,12 +216,14 @@ export function feeOf(code = 'BTC', tier = 'std', payStable = false) {
 }
 
 // 行情自选：本地收藏，刷新回种子
+// 旧模块实例 / 旧热更新状态可能没有 favorites：缺字段时按空处理，不让页面崩
+const favoritesOf = () => (Array.isArray(state.favorites) ? state.favorites : []);
 export function toggleFavorite(code) {
-  const has = state.favorites.includes(code);
-  state.favorites = has ? state.favorites.filter((c) => c !== code) : [...state.favorites, code];
+  const list = favoritesOf();
+  state.favorites = list.includes(code) ? list.filter((c) => c !== code) : [...list, code];
   emit();
 }
-export const isFavorite = (code) => state.favorites.includes(code);
+export const isFavorite = (code) => favoritesOf().includes(code);
 
 // 地址簿 / 地址列表 → 发送 / 收款的一次性交接（不写 localStorage）
 let pendingRecipient = '';
