@@ -1577,6 +1577,26 @@ function Settings({ navigate, goBack, setToast }) {
   );
 }
 
+// K 线按币种与周期派生，避免所有币共用同一张图
+const CANDLE_BASE = { BTC: 11, ETH: 23, USDT: 5, POL: 17, BNB: 7 };
+const candlesOf = (code, tier) => {
+  const step = { '1 时': 7, '1 日': 13, '1 周': 17, '1 月': 23 }[tier] || 13;
+  const base = CANDLE_BASE[code] || 11;
+  return Array.from({ length: 14 }).map((_, i) => {
+    const y = 8 + ((base * (i + 3) * step) % 40);
+    const h = 8 + ((base + i * 5) % 18);
+    return [y, h, (base + i * step) % 3 !== 0 ? 1 : 0];
+  });
+};
+// 市值 / 24h 成交 / 流通量：每个币自己一组，不再所有币共用一组数字
+const STATS = {
+  BTC: ['US$ 1.32T', 'US$ 40.2B', '19.8M BTC'],
+  ETH: ['US$ 385.6B', 'US$ 16.8B', '120.4M ETH'],
+  USDT: ['US$ 141.2B', 'US$ 61.2B', '141.2B USDT'],
+  POL: ['US$ 4.8B', 'US$ 190M', '10.4B POL'],
+  BNB: ['US$ 90.2B', 'US$ 2.1B', '146.2M BNB'],
+};
+
 function Market({ navigate, goBack }) {
   const { t } = useLang();
   const w = useWallet();
