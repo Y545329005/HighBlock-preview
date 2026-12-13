@@ -4323,4 +4323,8 @@ export const en = {
   '重置会恢复初始钱包与记录，验证 PIN 后执行。': 'Resetting restores the initial wallets and records; it runs after the PIN check.',
   '已创建并切换到新钱包': 'Wallet created and switched to',
   '已导入并切换到新钱包': 'Wallet imported and switched to',
+  '还没有这条链的地址': 'No address on this network yet',
+  '这个账户还没有这条链的地址，先创建一个再收款。': 'This account has no address on this network yet. Create one before receiving.',
+  '还没有这条链的地址。': 'No address on this network yet.',
+  '这个钱包由私钥导入，没有助记词。': 'This wallet was imported with a private key, so it has no recovery phrase.',
 };

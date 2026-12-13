@@ -133,6 +133,7 @@ const SPARK = {
 
 function Qr({ text }) {
   const { t } = useLang();
+  // 先算 cells 再早退：早退放在 hook 之前会破坏 hook 顺序（text 由空变非空时 React 直接报错）
   const cells = useMemo(() => {
     const n = 25;
     const bits = [];
@@ -147,6 +148,7 @@ function Qr({ text }) {
     }
     return bits;
   }, [text]);
+  if (!text) return null;
   return (
     <div className="w-qr" aria-label={t('收款二维码')}>
       {cells.map((on, i) => <i key={i} className={on ? 'on' : ''} />)}
@@ -853,6 +855,7 @@ function CoinDetail({ code, navigate, goBack }) {
           <button type="button" className="w-btn w-btn--ghost" onClick={() => { setPendingRecipient(''); navigate(`#wallet/send/${coin.code}`); }}>{t('发送')}</button>
         </div>
         <div className="w-label" style={{ marginTop: 18 }}>{t('地址')}</div>
+        {addrs.length === 0 ? <p className="w-note">{t('还没有这条链的地址。')}</p> : null}
         {addrs.map((a) => (
           <button key={a.id} type="button" className="w-rowlink" onClick={() => navigate(`#wallet/receive/${coin.code}`)}>
             <span className="t">{an(a.label)}{a.isDefault ? <span className="w-badge w-badge--gold" style={{ marginLeft: 6 }}>{t('默认')}</span> : null}<i>{a.address}</i></span>
@@ -950,12 +953,22 @@ function Receive({ code, navigate, goBack, setToast }) {
           ))}
           <button type="button" className="w-chip" onClick={() => navigate(`#wallet/addresses/${chainKey}`)}>{t('+ 新建')}</button>
         </div>
-        <Qr text={addr?.address || ''} />
-        <div className="w-card" style={{ textAlign: 'center' }}>
-          <div className="w-addr">{addr?.address}</div>
-          <p style={{ marginTop: 6 }}>{netNote}</p>
-        </div>
-        <div className="w-copyrow">
+        {!addr ? (
+          <div className="w-card">
+            <b style={{ fontSize: 14 }}>{t('还没有这条链的地址')}</b>
+            <p>{t('这个账户还没有这条链的地址，先创建一个再收款。')}</p>
+            <button type="button" className="w-btn" style={{ marginTop: 10, minHeight: 44 }} onClick={() => navigate(`#wallet/addresses/${chainKey}`)}>{t('新建地址')}</button>
+          </div>
+        ) : (
+          <>
+            <Qr text={addr.address} />
+            <div className="w-card" style={{ textAlign: 'center' }}>
+              <div className="w-addr">{addr.address}</div>
+              <p style={{ marginTop: 6 }}>{netNote}</p>
+            </div>
+          </>
+        )}
+        {addr ? <div className="w-copyrow">
           <button
             type="button"
             className="w-btn w-btn--ghost"
@@ -973,7 +986,7 @@ function Receive({ code, navigate, goBack, setToast }) {
             {t('复制地址')}
           </button>
           <button type="button" className="w-btn w-btn--ghost" onClick={() => navigate(`#wallet/coin/${coin.code}`)}>{t('币种详情')}</button>
-        </div>
+        </div> : null}
       </div>
     </div>
   );
@@ -1455,9 +1468,11 @@ function Settings({ navigate, goBack, setToast }) {
           <button type="button" className="w-rowlink" onClick={() => navigate('#wallet/password')}>
             <span className="t">{t('修改钱包密码')}<i>{t('至少 12 位，可用来解锁钱包')}</i></span><ChevronRight className="go" />
           </button>
-          <button type="button" className="w-rowlink" onClick={() => openBackup('words')}>
-            <span className="t">{t('查看助记词')}<i>{t('需要 PIN 验证；助记词是找回钱包的唯一方式')}</i></span><ChevronRight className="go" />
-          </button>
+          {(wallet.words || []).length ? (
+            <button type="button" className="w-rowlink" onClick={() => openBackup('words')}>
+              <span className="t">{t('查看助记词')}<i>{t('需要 PIN 验证；助记词是找回钱包的唯一方式')}</i></span><ChevronRight className="go" />
+            </button>
+          ) : null}
           <button type="button" className="w-rowlink" onClick={() => openBackup('key')}>
             <span className="t">{t('导出私钥')}<i>{t('只用于导入到其他钱包；需要 PIN 验证')}</i></span><ChevronRight className="go" />
           </button>
@@ -1518,7 +1533,9 @@ function Settings({ navigate, goBack, setToast }) {
             <div className="w-sheet" onClick={(e) => e.stopPropagation()}>
               <h3>{backupMode === 'words' ? t('查看助记词') : t('导出私钥')}</h3>
               <p className="w-note">{backupMode === 'words' ? t('助记词只在这次验证后显示，关闭即隐藏。') : t('私钥只在这次验证后显示，关闭即隐藏。')}</p>
-              {backupMode === 'words' ? (
+              {backupMode === 'words' && !(wallet.words || []).length ? (
+                <p className="w-note">{t('这个钱包由私钥导入，没有助记词。')}</p>
+              ) : backupMode === 'words' ? (
                 <div className="w-words">
                   {(wallet.words || []).map((word, i) => (
                     <span key={`${word}-${i}`} className="w-word"><i>{i + 1}</i><b>{word}</b></span>
