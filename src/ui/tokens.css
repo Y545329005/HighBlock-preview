@@ -48,6 +48,11 @@
   --hb-success-text: #0f7a3d;
   --hb-warning-text: #b23c08;
   --hb-gold-text: #7a5f2c;
+  /* 浅底档（2026-12-13）：状态徽标 / 警示卡的底色与描边，原先散落 #fdeaea / #fdf3f3 等裸值，收为 token。 */
+  --hb-danger-soft: #fdf3f3;
+  --hb-danger-line: #f5dede;
+  --hb-warning-soft: #fdf1e8;
+  --hb-success-soft: #f1f9f4;
   /* 大字金（2026-12-07）：24px 以上只做计数/大数字。白底 3.55:1、panel 3.13:1，
      过 WCAG 大字 3:1；≤23px 文字仍用 --hb-gold-text（4.5 档）。
      #7A5F2C 在 24px 上偏棕，这一档专门把最大的金色数字提回金感。 */
@@ -88,6 +93,8 @@
   --hb-display-sm: 29px;
   --hb-display-md: 33px;
   --hb-display-lg: 37px;
+  /* 内页标题（2026-12-10）：19 与 29 之间缺一档，钱包内页用 24 与 OKX 对齐 */
+  --hb-title: 24px;
 
   /* 稿件 display 字距 -.07em：CJK 下会挤字，收敛到 -.04em（Latin 与数字不受影响） */
   --hb-tracking-display: -0.04em;

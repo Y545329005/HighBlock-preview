@@ -2,7 +2,7 @@
 // path→页面渲染映射。独立原型壳（App.jsx）与嵌入壳（embed/EmbedApp.jsx）共用——
 // 新增页面只改这里，双壳自动同步（原 App.jsx renderPage switch 等价搬入，props 逐项未动）。
 
-import { lazy } from 'react';
+import { lazy, useEffect } from 'react';
 import ScreenGuard from '../components/ScreenGuard';
 import ComingSoon from '../components/ComingSoon';
 import { DigitalAssetBoundary } from '../components/ServiceGate';
@@ -117,6 +117,16 @@ const DailyStatement = lazy(() => import('../pages/DailyStatement'));
 // 2026-11-02 资金审查收尾：#wallet 摘除——资金域归属地为 #asset，#wallet 全仓无正向入口
 // （仅子页返回兜底引用，正常点击路径到不了），Wallet.jsx 文件保留不删，二期随资金域重估再定
 const AssetOverview = lazy(() => import('../pages/AssetOverview'));
+// 自托管钱包（2026-12-10）：Web3 环境的落点；不接外部系统，全部本地演示数据。
+const WalletApp = lazy(() => import('../pages/wallet/WalletApp'));
+
+// 旧路径重定向（2026-12-10）：托管根页退场，深链落到资金页数币签。
+function Redirect({ to, navigate, replaceNavigate }) {
+  useEffect(() => {
+    (replaceNavigate || navigate)(to);
+  }, [to, navigate, replaceNavigate]);
+  return null;
+}
 // 资产走势（2026-11-02 接回）：文件与样式一直在，首期裁剪只摘了入口；
 // hero 迷你走势是它的唯一入口，点进去不能落回资讯页。
 const AssetTrend = lazy(() => import('../pages/AssetTrend'));
@@ -348,6 +358,17 @@ function renderAppPageInner(path, param, ctx) {
       return <AssetOverview navigate={navigate} goBack={goBack} />;
     case 'asset-trend':
       return <AssetTrend navigate={navigate} goBack={goBack} />;
+    // 自托管钱包（2026-12-10）：Web3 环境的落点。param = 视图，param2 = 币种/编号。
+    case 'wallet':
+      return (
+        <WalletApp
+          view={param || 'home'}
+          arg={param2}
+          navigate={navigate}
+          goBack={goBack}
+          setToast={setToast}
+        />
+      );
     // case 'wallet' 2026-11-02 摘除（死页：全仓无正向入口，仅子页返回兜底引用——兜底已改 #asset），
     // #wallet 深链落 default 资讯页。二期恢复 = lazy 清单 + 本 case + Wallet.jsx 头注释三处同步
     // 2026-10-28：APP 侧收口——银行卡（白名单验证 + eDDA 授权）、交易流水接回。
@@ -368,7 +389,7 @@ function renderAppPageInner(path, param, ctx) {
     // 数字资产（2026-11-04）：全部挂在 #crypto/* 命名空间，入口在资产页；
     // 将来收敛成外链时，删掉本组 case + Crypto* 六个文件 + 入口卡即可，不动核心页面。
     case 'crypto':
-      return <CryptoWallet navigate={navigate} goBack={goBack} />;
+      return <Redirect to="#asset/crypto" navigate={navigate} replaceNavigate={replaceNavigate} />;
     case 'crypto-deposit':
       return <CryptoDeposit param={param} navigate={navigate} goBack={goBack} />;
     case 'crypto-withdraw':
