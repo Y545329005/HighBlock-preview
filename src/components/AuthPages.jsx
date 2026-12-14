@@ -112,12 +112,13 @@ export function LoginPage({ navigate, setIsLoggedIn, setUser, setToast, goBack }
     // ② 登录页是被门控顶替出来的（hash 仍停在被拦的那个页面，如 #asset / #funds / #profile）
     //    → 回那一页。底栏四格里有三格要登录，不回原页就得让用户重新点一次 Tab；
     // ③ 直接打开 #login 等认证页 → 落探索（原行为）。
+    // ③ 直接打开 #login 等认证页 → 落首页（2026-12-14 四格底栏后首页是默认落点）。
     const m = String(window.location.hash).match(/[?&]from=([^&]+)/);
     const here = String(window.location.hash).replace(/^#/, '').split('?')[0];
     const AUTH_PAGES = ['login', 'register', 'forgot-password', 'reset-password'];
     const target = m
       ? decodeURIComponent(m[1]).replace(/^#/, '')
-      : (here && !AUTH_PAGES.includes(here) ? here : 'projects');
+      : (here && !AUTH_PAGES.includes(here) ? here : 'home');
     // 认证直达（2026-12-07）：目标页会被资格门拦下时，直接落最终页（kyc-submitted /
     // kyc-start / pi-services），消除「回原页一帧 → 再被 replace 弹走」的两跳观感。
     // 判定复用 resolveGate 单一事实源，不在登录页重写第二套拦截规则。

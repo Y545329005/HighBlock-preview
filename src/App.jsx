@@ -70,7 +70,7 @@ const ADMIN_HOME = 'home';
 // 登录记忆（2026-12-10 · P4）：只记一级页，不记详情与弹层——详情下次多半已失效。
 // 重新打开（地址栏无 hash）时回到这里；带 hash 的深链与刷新一律尊重 URL。
 const LAST_HOME_KEY = 'zhifu-last-home';
-const HOME_TRACK = new Set(['projects', 'events', 'insights', 'funds', 'invest', 'asset', 'crypto']);
+const HOME_TRACK = new Set(['home', 'projects', 'events', 'insights', 'funds', 'invest', 'asset', 'crypto']);
 
 // 平板截图面（2026-12-07）：`?surface=tablet` 显式开启 iPad 版式，只给上架截图用。
 // 桌面默认一律手机宽度（styles.css 的 html[data-surface='tablet'] 段），
@@ -115,10 +115,10 @@ export default function App() {
     const h = parseHash(window.location.hash);
     // 登录态直接打开认证页（2026-12-02）：renderAppPage 没有 login/register 等 case，
     // 放行会渲染资讯页——表现为「URL 是 #login，页面却是探索列表、底部菜单还没了」。
-    // 首帧用 replaceState 落到探索（不产生历史条目），渲染期不再触发 hash 跳转。
+    // 首帧用 replaceState 落到首页（2026-12-14 四格底栏后默认落点），渲染期不再触发 hash 跳转。
     if (getInitialLoggedIn() && AUTH_PATHS.has(h.path)) {
-      history.replaceState(null, '', '#events');
-      return parseHash('#events');
+      history.replaceState(null, '', '#home');
+      return parseHash('#home');
     }
     // 赛道地图下线（2026-12-06）：旧深链首帧落回项目列表，不闪空白页。
     if (h.path === 'sector-map') {
@@ -143,6 +143,9 @@ export default function App() {
           return parseHash(`#${last}`);
         }
       } catch (e) { /* SSR / 隐私模式 */ }
+      // 没有登录记忆（首次打开 / 游客）：默认落首页（2026-12-14 四格底栏）。
+      history.replaceState(null, '', '#home');
+      return parseHash('#home');
     }
     return h;
   });
@@ -615,7 +618,7 @@ export default function App() {
 
   // 2026-12-05 三格：探索（项目/路演/研究）/ 投资 / 资产。
   // 基金撤出底栏，收进资产页「基金持仓」卡；#funds 降为二级页（隐藏底栏、左上返回资产）。
-  const TOP_LEVEL_PAGES = ['events', 'projects', 'insights', 'funds', 'invest', 'asset'];
+  const TOP_LEVEL_PAGES = ['home', 'events', 'projects', 'insights', 'funds', 'invest', 'asset'];
   // 2026-12-14：探索四段都是一级页；唯一例外是基金账户视图 #funds/holdings——
   // 它是财富页「持仓明细」的二级页，带返回、不挂底栏。
   const isTopLevel = TOP_LEVEL_PAGES.includes(hash.path)

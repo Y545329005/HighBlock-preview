@@ -2805,3 +2805,284 @@
 @media print {
   .doc-reader { display: none !important; }
 }
+
+/* ============================================================================
+   首页（2026-12-14 · 双格运营位）
+   ---------------------------------------------------------------------------
+   资产卡沿用 .hb-pfolio（深蓝），双格是「图片 4:3 + 卡下 meta」。
+   两条纪律：
+   1. 运营位不得复用资产卡的深蓝渐变——有图 vs 纯色，一眼区分（2026-12-14 反馈）；
+   2. 双格只排两列、只有一格时整宽 16:9，不硬凑第二格。
+   ========================================================================== */
+.hb-home-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  padding-top: var(--hb-s4);
+}
+.hb-home-hi {
+  margin: 0;
+  font-size: var(--hb-display-sm);
+  font-weight: 700;
+  letter-spacing: var(--hb-tracking-display);
+  color: var(--hb-text);
+}
+.hb-home-date {
+  margin: 6px 0 0;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+
+.hb-home-hero {
+  position: relative;
+  overflow: hidden;
+  margin: var(--hb-s4) 0 0;
+  border-radius: var(--hb-r4);
+  padding-top: 20px;
+}
+.hb-home-hero-rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--hb-gold) 50%, transparent);
+}
+.hb-home-hero .hb-pfolio-v {
+  font-size: var(--hb-display-md);
+  letter-spacing: var(--hb-tracking-display);
+}
+.hb-home-pnl {
+  margin-top: 6px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-on-dark-pos);
+}
+.hb-home-pnl.is-down { color: var(--hb-on-dark-neg); }
+.hb-home-hero-sub {
+  margin-top: 7px;
+  font-size: var(--hb-text-xs);
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+}
+.hb-home-hero-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+  margin-top: 14px;
+  font-size: var(--hb-text-xs);
+  color: rgba(255, 255, 255, 0.66);
+}
+.hb-home-hero-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -12px 0;
+  padding: 12px 0 12px 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.hb-home-ops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: var(--hb-s4);
+}
+.hb-home-ops.is-single { grid-template-columns: 1fr; }
+.hb-ops-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.hb-ops-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--hb-r1);
+  background: linear-gradient(135deg, #1b2f5c, #0b1f42);
+}
+.hb-home-ops.is-single .hb-ops-media { aspect-ratio: 16 / 9; }
+.hb-ops-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hb-ops-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 20, 42, 0.04) 34%, rgba(8, 20, 42, 0.82));
+}
+.hb-ops-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.82);
+}
+.hb-ops-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--hb-gold);
+  color: #1b2f5c;
+  font-size: var(--hb-text-2xs);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.hb-ops-name {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 8px;
+  z-index: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #fff;
+  font-size: var(--hb-text-base);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.hb-ops-meta {
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb-home-pending {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  font: inherit;
+  color: var(--hb-text);
+  text-align: left;
+}
+.hb-home-pending:active { background: var(--hb-line); }
+.hb-home-pending-main { flex: 1; min-width: 0; }
+.hb-home-pending-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+}
+.hb-home-pending-pill {
+  padding: 1px 7px;
+  border-radius: var(--hb-r-pill);
+  background: rgba(234, 88, 12, 0.12);
+  color: var(--hb-warning-text);
+  font-size: var(--hb-text-2xs);
+  font-weight: 700;
+}
+.hb-home-pending-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-home-pending-amt {
+  flex: none;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hb-home-quick { margin-top: var(--hb-s4); }
+
+.hb-home-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: var(--hb-s4);
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  color: var(--hb-text);
+  text-align: left;
+}
+.hb-home-all span {
+  margin-left: auto;
+  color: var(--hb-muted);
+  font-size: var(--hb-text-sm);
+  font-weight: 500;
+}
+
+.hb-home-guest { margin-top: var(--hb-s5); }
+.hb-home-guest h2 {
+  margin: 0;
+  font-size: var(--hb-display-sm);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: var(--hb-tracking-display);
+  color: var(--hb-text);
+}
+.hb-home-guest p {
+  margin: 10px 0 0;
+  font-size: var(--hb-text-md);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+.hb-home-guest-cta {
+  display: flex;
+  gap: 10px;
+  margin-top: var(--hb-s5);
+}
+.hb-home-guest-cta a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  border-radius: var(--hb-r-pill);
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  text-decoration: none;
+}
+.hb-home-guest-cta .is-primary {
+  background: var(--hb-action);
+  color: var(--hb-action-text);
+}
+.hb-home-guest-cta .is-ghost {
+  border: 1px solid var(--hb-line);
+  color: var(--hb-text);
+}
+.hb-home-disc {
+  margin: var(--hb-s6) 0 0;
+  font-size: var(--hb-text-xs);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+

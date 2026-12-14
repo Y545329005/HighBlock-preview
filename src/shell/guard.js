@@ -77,6 +77,7 @@ export const PI_BROWSE_SOFT_GATE = false;
 // 资讯面放行集合（探索两段 + 投资 + 我的可达页）。
 // 判定判据：内容全部是公开研究或用户自有数据，无资金动作、无份额条款。
 export const BROWSE_PATHS = new Set([
+  'home',
   'events', 'event',
   'projects', 'project', 'favorites', 'compare', 'history', 'my-events',
   'search', 'invest', 'my-subscription',
@@ -96,6 +97,7 @@ export function isSoftGateOpen() {
 // 判定与 PI 软门的 BROWSE_PATHS 不同：这里放的是「无身份也能读」的页面，
 // profile / invest 为「放行 + 页内两态」（游客版我的、空态投资），不是整页公开。
 export const PUBLIC_PATHS = new Set([
+  'home',
   'events', 'event', 'projects', 'project', 'about',
   'profile', 'invest', 'settings',
   // 研究（2026-12-05）：赛道简报与观点是公开研究内容，游客可读；动作层仍由详情页拦截

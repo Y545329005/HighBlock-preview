@@ -1,6 +1,12 @@
 // English dictionary — key is the Simplified Chinese source text
 export const en = {
   // Bottom nav
+  '首页': 'Home',
+  '您好': 'Hello',
+  '兑换': 'Convert',
+  '专业投资者的私募市场档案': 'Private markets for professional investors',
+  '投资研究档案、路演与研究观点；份额与条款仅向已认证的专业投资者展示。': 'Investment research, roadshows and research views. Subscription terms are shown to verified professional investors only.',
+  '完成身份认证后，即可查看资产与认购。': 'Complete identity verification to view your assets and subscriptions.',
   '项目市场': 'Projects',
   '路演活动': 'Events',
   '我的': 'Me',

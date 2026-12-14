@@ -16,11 +16,13 @@ import { isFeatureLocked } from '../mock/features';
 // 首屏后预取（2026-12-02 P0-1）：三个一级页 + 两个详情模板。
 // lazy 与预取必须共用同一个 loader —— 各写一次 import() 会被 Vite 打成两份 chunk。
 const loadDiscoverFeed = () => import('../pages/DiscoverFeed');
+const loadHome = () => import('../pages/Home');
 const loadProjectDetail = () => import('../pages/ProjectDetail');
 const loadEventDetail = () => import('../pages/EventDetail');
 const loadProfile = () => import('../pages/Profile');
 const loadInquiries = () => import('../pages/Inquiries');
 const DiscoverFeed = lazy(loadDiscoverFeed);
+const HomePage = lazy(loadHome);
 const RiskAssessment = lazy(() => import('../pages/RiskAssessment'));
 const HelpCenter = lazy(() => import('../pages/HelpCenter'));
 const Inquiries = lazy(loadInquiries);
@@ -190,6 +192,7 @@ function lockedPreview(key, path) {
 // 首屏渲染完成后的空闲预取清单（App.jsx 消费）。顺序 = 用户最可能先点的顺序：
 // 默认落点 #projects → 路演段 → 我的 → 两个详情模板。
 export const PAGE_PREFETCH = [
+  loadHome,
   loadDiscoverFeed,
   loadProfile,
   loadProjectDetail,
@@ -258,6 +261,11 @@ function renderAppPageInner(path, param, ctx) {
   switch (path) {
     case 'search':
       return <SearchPage navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
+    // 首页（2026-12-14）：资产 + 双格运营位 + 待确权 + 快捷。
+    // 游客与 KYC 未过用户走页内公开层分支，不在这里重定向——首页是默认落点，
+    // 一进门就被甩去认证页会让「这个 App 有什么」无从回答。
+    case 'home':
+      return <HomePage navigate={navigate} isLoggedIn={isLoggedIn} />;
     case 'events':
     case 'projects':
     case 'insights':
