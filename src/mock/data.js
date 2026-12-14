@@ -14374,9 +14374,10 @@ export function submitCryptoWithdrawal({ asset, chain, addressId, amount }) {
 
 
 // ========== 数币 ↔ 法币转换（2026-12-10） ==========
-// 口径：转换是独立业务单，不是提币的附属字段。
-//   数币→法币：冻结数币 → 运营复核 → 按成交价卖出 → 法币入认证银行卡；
-//   法币→数币：占用可用法币（派生冻结）→ 运营复核 → 买入 → 转出到白名单地址。
+// 口径（2026-12-14 收敛）：转换是独立业务单，不是提币的附属字段。
+//   数币→法币：冻结数币 → 运营复核 → 按成交价卖出 → 法币入平台法币钱包；
+//   法币→数币：占用可用法币 → 运营复核 → 买入 → 转出到白名单地址。
+// 卖出的法币腿落在平台钱包（不是银行户口）：要出金走资金页提现，两个动作不合并。
 // 报价 = 参考汇率 × (1 − 点差)；手续费按换得金额计；网络费按资产固定额。
 // 报价只在页面有效 30 秒，提交时按提交时刻重算，不信任客户端传来的数字。
 export const CONVERT_DIRECTION = {
@@ -14482,23 +14483,15 @@ export function conversionOrdersOf(userId = myUid()) {
 }
 
 export function submitConversionOrder({
-  direction, asset, fiat, amount, cardId = '', addressId = '',
+  direction, asset, fiat, amount, addressId = '',
   userId = myUid(), operator = '',
 }) {
   const q = getConversionQuote({ direction, asset, fiat, amount });
   if (!q.ok) return q;
   const isCryptoIn = direction === CONVERT_DIRECTION.CRYPTO_TO_FIAT;
-  let card = null;
   let address = null;
 
   if (isCryptoIn) {
-    card = bankCards.find((c) => c.id === cardId && c.userId === userId);
-    if (!card || card.whitelistStatus !== BANK_CARD_STATUS.VERIFIED) {
-      return { ok: false, error: '请选择已验证的收款银行卡' };
-    }
-    if (String(card.currency).toUpperCase() !== String(fiat).toUpperCase()) {
-      return { ok: false, error: '收款银行卡币种与转换币种不一致' };
-    }
     const bucket = cryptoBalances[userId] && cryptoBalances[userId][asset];
     if (!bucket) return { ok: false, error: '该资产暂无可转余额' };
     const available = Math.max(0, (bucket.total || 0) - (bucket.locked || 0) - (bucket.frozen || 0));
@@ -14695,12 +14688,28 @@ export function updateConversionConfig(patch = {}, { operator = '运营后台' }
       direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset: 'USDC', fiat: 'HKD',
       amount: 300, receive: q3.receive, receiveUnit: 'HKD', rate: q3.rate, effectiveRate: q3.effectiveRate,
       spreadPct: q3.spreadPct, feePct: q3.feePct, feeAmount: q3.feeAmount, feeUnit: 'HKD', networkFee: q3.networkFee,
-      cardId: card ? card.id : '', cardLabel: card ? `${card.bank} · ${String(card.cardNo).slice(-4)}` : '',
+      cardId: '', cardLabel: '',
       addressId: '', addressLabel: '', addressText: '',
-      status: CONVERSION_STATUS.REJECTED, rejectReason: '收款账户与实名不一致', createdAt: '2026-12-08 15:30:00', updatedAt: '2026-12-08 16:10:00',
+      status: CONVERSION_STATUS.REJECTED, rejectReason: '資金來源核驗未通過', createdAt: '2026-12-08 15:30:00', updatedAt: '2026-12-08 16:10:00',
       history: [
         { type: 'submitted', timestamp: '2026-12-08 15:30:00', actor: 'user', note: '提交数法转换申请' },
-        { type: 'rejected', timestamp: '2026-12-08 16:10:00', actor: '运营后台', note: '收款账户与实名不一致' },
+        { type: 'rejected', timestamp: '2026-12-08 16:10:00', actor: '运营后台', note: '資金來源核驗未通過' },
+      ],
+    });
+  }
+  const q4 = getConversionQuote({ direction: CONVERT_DIRECTION.FIAT_TO_CRYPTO, asset: 'USDC', fiat: 'HKD', amount: 4000 });
+  if (q4.ok) {
+    conversionOrders.push({
+      id: 'cv-seed-4', businessNo: 'CV202612110004', userId: 'u1',
+      direction: CONVERT_DIRECTION.FIAT_TO_CRYPTO, asset: 'USDC', fiat: 'HKD',
+      amount: 4000, receive: q4.receive, receiveUnit: 'USDC', rate: q4.rate, effectiveRate: q4.effectiveRate,
+      spreadPct: q4.spreadPct, feePct: q4.feePct, feeAmount: q4.feeAmount, feeUnit: 'USDC', networkFee: q4.networkFee,
+      cardId: '', cardLabel: '',
+      addressId: addr ? addr.id : '', addressLabel: addr ? addr.label : '', addressText: addr ? addr.address : '',
+      status: CONVERSION_STATUS.PROCESSING, createdAt: '2026-12-11 09:40:00', updatedAt: '2026-12-11 10:15:00',
+      history: [
+        { type: 'submitted', timestamp: '2026-12-11 09:40:00', actor: 'user', note: '提交数法转换申请' },
+        { type: 'processing', timestamp: '2026-12-11 10:15:00', actor: '运营后台', note: '复核通过，执行中' },
       ],
     });
   }

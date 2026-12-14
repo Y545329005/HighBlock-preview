@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowLeftRight, BookUser, History } from 'lucide-react';
+import { ArrowLeft, Bitcoin, BookUser, History } from 'lucide-react';
 import {
   KYC_STATUS, cryptoModuleEnabled, cryptoPortfolioOf, cryptoChains, cryptoLockedUntil,
   currentUser, sweepCryptoUnlocks, formatExactAmount, cryptoTimeLeft,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { CryptoAssetIcon, fmtCryptoExact, fmtTimeLeft } from '../components/CryptoBits';
-import EnvSwitch from '../components/EnvSwitch';
 import { providerName } from '../mock/services';
 import { featureEntry } from '../mock/features';
 import { HbButton, HbEmpty } from '../ui/components';
@@ -117,7 +116,7 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
           </button>
           {convertEntry ? (
             <button className="hb-cw-chip" onClick={() => navigate(convertEntry.hash)}>
-              <ArrowLeftRight size={14} aria-hidden="true" />{t('数币兑换')}
+              <Bitcoin size={14} aria-hidden="true" />{t('数币兑换')}
             </button>
           ) : null}
           <button className="hb-cw-chip" onClick={() => navigate('#crypto-records')}>

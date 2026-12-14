@@ -101,7 +101,7 @@ export default function AdminConvert({ admin }) {
                 <span>{DIR_LABEL[r.direction]}</span>
                 <span className="admin-num">{r.direction === 'crypto_to_fiat' ? `${fmt(r.amount)} ${r.asset}` : `${fmt(r.amount)} ${r.fiat}`}</span>
                 <span className="admin-num">{r.direction === 'crypto_to_fiat' ? `${fmt(r.receive)} ${r.fiat}` : `${fmt(r.receive)} ${r.asset}`}</span>
-                <span>{r.cardLabel || r.addressLabel || '—'}</span>
+                <span>{r.cardLabel || r.addressLabel || (r.direction === 'crypto_to_fiat' ? `平台钱包 · ${r.fiat}` : '—')}</span>
                 <span><span className={`status-badge ${meta.cls}`}>{meta.label}</span></span>
                 <span>
                   {r.status === CONVERSION_STATUS.PENDING ? (
@@ -153,7 +153,7 @@ export default function AdminConvert({ admin }) {
           <div className="admin-form-section-body">
             <div className="form-group">
               <label className="form-label">原因（会通知客户）</label>
-              <input className="form-input" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="例如：收款账户与实名不一致" />
+              <input className="form-input" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="例如：资金来源核验未通过" />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn btn-md btn-primary" onClick={reject}><X size={15} /> 确认驳回</button>

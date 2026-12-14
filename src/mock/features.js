@@ -123,7 +123,7 @@ export const FEATURES = {
     title: '数法转换',
     note: '双向报价、冻结、复核、执行与回执。',
     // 2026-12-10 自查补：原来只有状态没有出入口清单，后台切「隐藏」既不收菜单也不拦深链。
-    appPaths: ['convert', 'convert-records'],
+    appPaths: ['convert', 'convert-records', 'convert-detail'],
     adminMenus: ['convert'],
   },
   // 投资移民配套（2026-12-10）：只做投资侧与交易文件出具（受委聘金融中介机构 +

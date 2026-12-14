@@ -212,7 +212,7 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
         <span className="convert-entry-ico"><Landmark size={18} /></span>
         <span className="convert-entry-main">
           <strong>{t('提到银行账户')}</strong>
-          <span>{t('数币兑法币，到账后进入已认证银行卡')}</span>
+          <span>{t('数币兑法币，到账后进入平台法币钱包')}</span>
         </span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>

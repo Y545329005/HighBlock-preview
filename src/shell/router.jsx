@@ -146,7 +146,7 @@ const CryptoWithdraw = lazy(() => import('../pages/CryptoWithdraw'));
 const CryptoAddresses = lazy(() => import('../pages/CryptoAddresses'));
 const CryptoRecords = lazy(() => import('../pages/CryptoRecords'));
 const Convert = lazy(() => import('../pages/Convert'));
-const ConvertRecords = lazy(() => import('../pages/ConvertRecords'));
+const ConvertDetail = lazy(() => import('../pages/ConvertDetail'));
 
 // 渲染 APP 端页面（门控放行后调用）。
 // ctx: { navigate, goBack, setToast, isLoggedIn, setIsLoggedIn, embed }
@@ -171,7 +171,7 @@ const SCREEN_GUARD_PATHS = new Set([
 // 数字资产服务的全部入口路径（2026-12-03）：确认页对整组生效，不只挡首页
 const DIGITAL_ASSET_PATHS = new Set([
   'crypto', 'crypto-deposit', 'crypto-withdraw', 'crypto-addresses', 'crypto-records', 'crypto-map',
-  'convert', 'convert-records',
+  'convert', 'convert-records', 'convert-detail',
 ]);
 
 // 锁态透出（2026-12-06）：已建好的功能把真页面垫在磨砂层下，锁态文案浮在卡片里。
@@ -201,7 +201,7 @@ export function renderAppPage(path, param, ctx) {
   // 本分支只在把 state 改回 locked 时生效；锁住的服务不该再让用户签一份开通确认。
   // 数法转换 / CIES 的锁态（2026-12-10 自查补）：入口仍在，点进来是统一说明页，
   // 与质押、数字资产同一套 ComingSoon，不另造空壳。
-  if (isFeatureLocked('convert') && (path === 'convert' || path === 'convert-records')) {
+  if (isFeatureLocked('convert') && (path === 'convert' || path === 'convert-records' || path === 'convert-detail')) {
     return (
       <ComingSoon
         feature="convert"
@@ -407,7 +407,10 @@ function renderAppPageInner(path, param, ctx) {
     case 'convert':
       return <Convert navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'convert-records':
-      return <ConvertRecords navigate={navigate} goBack={goBack} />;
+      // 2026-12-14：兑换记录并入资金明细第五签（与货币兑换同构），旧深链落到同一页
+      return <Transactions navigate={navigate} replaceNavigate={replaceNavigate} goBack={goBack} param="convert" />;
+    case 'convert-detail':
+      return <ConvertDetail id={param} goBack={goBack} />;
     // CryptoMap 内部演示页已移出投资人路由（2026-11-13 阶段 2，文件保留）：
     // 旧深链按 fund-requests 的先例重定向到数字资产记录，不落 404
     case 'crypto-map':

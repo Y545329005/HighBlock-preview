@@ -162,6 +162,30 @@
   color: var(--hb-text);
 }
 
+/* 状态签的语义色（2026-12-14）：桥接层的 .tag 是 0,2,0，会把 .tag-warning / .tag-gold
+   这些单类名（0,1,0）压成同一个灰底——四槽状态色就没了。这里按状态补同特异度规则：
+   金=等待、橙=进行中、红=需处理、绿=完成、灰=受限/结束。 */
+:is(.hb-app, .hb-gate) .tag.tag-gold {
+  background: var(--hb-gold-soft);
+  color: var(--hb-gold-text);
+}
+:is(.hb-app, .hb-gate) .tag.tag-warning {
+  background: var(--hb-warning-soft);
+  color: var(--hb-warning-text);
+}
+:is(.hb-app, .hb-gate) .tag.tag-danger {
+  background: var(--hb-danger-soft);
+  color: var(--hb-danger);
+}
+:is(.hb-app, .hb-gate) .tag.tag-success {
+  background: var(--hb-success-soft);
+  color: var(--hb-success-text);
+}
+:is(.hb-app, .hb-gate) .tag.tag-neutral {
+  background: var(--hb-panel);
+  color: var(--hb-muted);
+}
+
 /* --------------------------------- 空态 ---------------------------------- */
 :is(.hb-app, .hb-gate) .empty-state {
   padding: var(--hb-s10) 0;

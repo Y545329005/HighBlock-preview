@@ -5694,7 +5694,7 @@ input, select, textarea {
 .transaction-type.deposit { color: var(--success-text); }
 .transaction-type.withdraw { color: var(--danger); }
 .transaction-type.subscription { color: var(--warning); }
-.transaction-type.exchange, .transaction-type.exit { color: var(--primary); }
+.transaction-type.exchange, .transaction-type.exit, .transaction-type.convert { color: var(--primary); }
 .transaction-type.dividend { color: var(--primary); }
 
 /* ===== 交易记录页 #transactions（2026-08-18 钱包独立成页） ===== */
@@ -7128,6 +7128,8 @@ input, select, textarea {
 
 /* ---- 前台钱包：资金申请（审核制） ---- */
 .tag-warning { background: var(--warning-light); color: var(--warning-text); } /* 同上（2026-11-17 audit） */
+/* 金色状态签（2026-12-14）：等待态（数币兑换待复核）——金只做底色与深金字，不用亮金写字 */
+.tag-gold { background: var(--hb-gold-soft, rgba(196,164,101,.14)); color: var(--hb-gold-text, #7a5f2c); }
 .tag-danger { background: var(--compliance); color: #fff; }
 /* 资金申请列表 chevron（FundRequests 行式列表右侧箭头，2026-08-19） */
 .wallet-request-chevron {
@@ -9952,13 +9954,19 @@ input, select, textarea {
 /* 交易记录类型筛选（8 类）：窄屏超出可视宽度，末位「分红」点不到 → 横向滚动 */
 .segmented-control.transaction-tabs {
   justify-content: flex-start;
-  gap: var(--space-4);
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
   padding-bottom: 1px;
 }
 .segmented-control.transaction-tabs::-webkit-scrollbar { display: none; }
-.segmented-control.transaction-tabs button { white-space: nowrap; }
+/* 2026-12-14 第五签（数币兑换）：签文字收一档、内距压小，繁中 320 五签全部可见；
+   英文 390 也放得下（Currency Exchange 最长），320 与原来一样横滚（不是新机制）。 */
+.segmented-control.transaction-tabs button {
+  white-space: nowrap;
+  padding: 6px 4px;
+  font-size: 13px;
+}
 
 
 /* 净值序列不足（新发布产品、或草稿还没有净值）：给一句说明，而不是画一个单点图。

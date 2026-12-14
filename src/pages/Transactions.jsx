@@ -3,8 +3,12 @@ import { ArrowLeft, Clock, ChevronRight, ChevronDown } from 'lucide-react';
 import { clickable } from '../lib';
 import BottomPicker from '../components/BottomPicker';
 import {
-  transactions, depositRequests, withdrawRequests, exchangeRequests, walletAccountOf, formatExactAmount, currentUser,
+  transactions, depositRequests, withdrawRequests, exchangeRequests, conversionOrdersOf, CONVERSION_STATUS,
+  walletAccountOf, formatExactAmount, currentUser,
+  cryptoModuleEnabled, hasAgreedDigitalAssets,
 } from '../mock/data';
+import { isFeatureHidden, isFeatureLocked } from '../mock/features';
+import { fmtCrypto } from '../components/CryptoBits';
 import { useLang } from '../i18n';
 
 import '../ui/tokens.css';
@@ -62,11 +66,28 @@ const STATUS_META = {
   cancelled: { labelKey: '已撤销', cls: 'tag-neutral' },
 };
 
-export default function Transactions({ navigate, goBack, param }) {
+// 数币兑换的行内状态（2026-12-14 同构）：与换汇同一套位置与颜色，
+// 但保留「待复核 / 执行中」两段——那是业务真实阶段，合并掉就看不到它了。
+const CONVERT_META = {
+  [CONVERSION_STATUS.PENDING]: { labelKey: '待复核', cls: 'tag-gold' },
+  [CONVERSION_STATUS.PROCESSING]: { labelKey: '执行中', cls: 'tag-warning' },
+  [CONVERSION_STATUS.REJECTED]: { labelKey: '未通过', cls: 'tag-neutral' },
+};
+
+export default function Transactions({ navigate, replaceNavigate, goBack, param }) {
   const { t } = useLang();
-  // 换汇页「记录」入口带 param 进来（#transactions/exchange）：直接落在换汇筛选，
-  // 不让用户到了明细再自己找一次筛选。
-  const [kind, setKind] = useState(param === 'exchange' ? 'exchange' : 'all');
+  // 换汇页「记录」入口带 param 进来（#transactions/exchange）：直接落在换汇筛选；
+  // 数币兑换页的「兑换记录」走 #transactions/convert，落第五个签。
+  const convertAvailable = cryptoModuleEnabled
+    && hasAgreedDigitalAssets()
+    && !isFeatureLocked('convert')
+    && !isFeatureHidden('convert');
+  const kinds = convertAvailable
+    ? [...KIND_FILTERS, { key: 'convert', labelKey: '数币兑换' }]
+    : KIND_FILTERS;
+  const [kind, setKind] = useState(
+    kinds.some(k => k.key === param) ? param : 'all',
+  );
   const [status, setStatus] = useState('all');
   const [range, setRange] = useState('all');
   const [picker, setPicker] = useState(null);
@@ -119,7 +140,29 @@ export default function Transactions({ navigate, goBack, param }) {
     return d >= cutoff;
   };
 
-  const rows = [...reqRows, ...txRows]
+  // 数币兑换（2026-12-14 同构）：作为与换汇并列的一类进资金明细，四态都出列。
+  // 金额规则与换汇一致——未完成 / 未通过显示卖出侧（−500 USDT），已完成显示法币腿（+HK$ / −HK$）。
+  const convertRows = conversionOrdersOf(currentUser.id).map((o) => {
+    const cryptoIn = o.direction === 'crypto_to_fiat';
+    const done = o.status === CONVERSION_STATUS.COMPLETED;
+    const rejected = o.status === CONVERSION_STATUS.REJECTED;
+    return {
+      key: `conv-${o.id}`,
+      kind: 'convert',
+      // 筛选桶：待复核与执行中都算「处理中」，不与换汇的筛选词打架
+      status: done ? 'completed' : rejected ? 'rejected' : 'pending',
+      convertStatus: o.status,
+      amount: done ? (cryptoIn ? o.receive : o.amount) : o.amount,
+      currency: done ? o.fiat : (cryptoIn ? o.asset : o.fiat),
+      isCrypto: !done && cryptoIn,
+      positive: done ? cryptoIn : false,
+      time: done ? (o.updatedAt || o.createdAt) : o.createdAt,
+      extra: cryptoIn ? `${o.asset} → ${o.fiat}` : `${o.fiat} → ${o.asset}`,
+      convertId: o.id,
+    };
+  });
+
+  const rows = [...reqRows, ...txRows, ...convertRows]
     .filter(row => (kind === 'all' || row.kind === kind))
     .filter(row => (status === 'all' || row.status === status))
     .filter(inRange)
@@ -168,11 +211,17 @@ export default function Transactions({ navigate, goBack, param }) {
         </div>
 
         <div className="segmented-control transaction-tabs">
-          {KIND_FILTERS.map(f => (
+          {kinds.map(f => (
             <button
               key={f.key}
               className={kind === f.key ? 'active' : ''}
-              onClick={() => { setKind(f.key); resetPaging(); }}
+              onClick={() => {
+                setKind(f.key);
+                resetPaging();
+                // 签进 hash（replace，不压栈）：从某一行点进详情再返回时，签不会丢回「全部」。
+                const next = f.key === 'all' ? '#transactions' : `#transactions/${f.key}`;
+                (replaceNavigate || navigate)(next);
+              }}
             >
               {t(f.labelKey)}
             </button>
@@ -230,19 +279,29 @@ export default function Transactions({ navigate, goBack, param }) {
           <div key={g.date} className="transaction-group">
             <div className="transaction-group-title">{g.date}</div>
             {g.items.map(row => {
-              const meta = STATUS_META[row.status];
+              // 数币兑换行用自己那张状态表（待复核 / 执行中 / 未通过），已完成与换汇一样不挂签；
+              // 其余类型沿用 STATUS_META。
+              const meta = row.kind === 'convert'
+                ? (row.status === 'completed' ? null : CONVERT_META[row.convertStatus])
+                : STATUS_META[row.status];
               // 委托账户划入是入账方向（2026-11-16）：与充值同号「+」；
               // 换汇看 state：在途申请是卖出（−），已记账流水是到账（+）。
-              const positive = row.kind === 'deposit'
-                || row.kind === 'mandate_transfer_in'
-                || (row.kind === 'exchange' && row.status === 'completed');
+              // 数币兑换同样：未完成显示卖出（−），已完成显示法币腿（数币→法币 +，法币→数币 −）。
+              const positive = row.positive != null
+                ? row.positive
+                : row.kind === 'deposit'
+                  || row.kind === 'mandate_transfer_in'
+                  || (row.kind === 'exchange' && row.status === 'completed');
               const sign = positive ? '+' : '−';
               const typeLabel = row.kind === 'deposit' ? '充值'
                 : row.kind === 'mandate_transfer_in' ? '委托账户划入'
-                  : row.kind === 'exchange' ? '换汇' : '提现';
+                  : row.kind === 'exchange' ? '换汇'
+                    : row.kind === 'convert' ? '数币兑换' : '提现';
               const symbol = walletAccountOf(row.currency)?.symbol || '';
-              // 两路统一跳详情（2026-11-02 定稿）：申请单行带 reqId → 申请详情；流水行带 id → 交易详情
-              const href = row.reqId ? `#fund-request/${row.reqId}` : `#transaction/${row.id}`;
+              // 两路统一跳详情（2026-11-02 定稿）：申请单行带 reqId → 申请详情；流水行带 id → 交易详情；
+              // 数币兑换行（含在途与未通过）统一进转换详情。
+              const href = row.convertId ? `#convert-detail/${row.convertId}`
+                : row.reqId ? `#fund-request/${row.reqId}` : `#transaction/${row.id}`;
               return (
                 <div
                   key={row.key}
@@ -256,13 +315,13 @@ export default function Transactions({ navigate, goBack, param }) {
                     </span>
                     <span className="transaction-row-right">
                       {row.extra && (
-                        <span className={`wallet-transaction-extra${row.kind === 'exchange' ? ' transaction-pair' : ''}`}>
+                        <span className={`wallet-transaction-extra${row.kind === 'exchange' || row.kind === 'convert' ? ' transaction-pair' : ''}`}>
                           {row.extra}
                         </span>
                       )}
                       {/* 回单入口只挂已完成流水：申请单还在途，没有凭证可出；
-                          委托划入是平台内部记账，不出银行回单 */}
-                      {row.status === 'completed' && row.kind !== 'mandate_transfer_in' && row.kind !== 'exchange' && (
+                          委托划入是平台内部记账，不出银行回单；数币兑换由银行/托管执行，也不出回单 */}
+                      {row.status === 'completed' && (row.kind === 'deposit' || row.kind === 'withdraw') && (
                         <button
                           type="button"
                           className="transaction-receipt"
@@ -281,7 +340,9 @@ export default function Transactions({ navigate, goBack, param }) {
                       <Clock size={12} /> {fmtTime(row.time)}
                     </span>
                     <span className="wallet-transaction-amount">
-                      {sign}{symbol} {formatExactAmount(row.amount, row.currency)}
+                      {row.isCrypto
+                        ? `${sign}${fmtCrypto(row.amount)} ${row.currency}`
+                        : `${sign}${symbol} ${formatExactAmount(row.amount, row.currency)}`}
                       <ChevronRight size={14} className="transaction-row-arrow" />
                     </span>
                   </div>

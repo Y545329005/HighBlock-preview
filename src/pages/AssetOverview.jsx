@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import {
-  ArrowLeftRight, CalendarDays, ChevronRight, Coins, CreditCard, Eye, EyeOff, FileText, History, Lock,
+  Banknote, Bitcoin, CalendarDays, ChevronRight, Coins, CreditCard, Eye, EyeOff, FileText, History, Lock,
 } from 'lucide-react';
 import {
   getFundPortfolio, cryptoModuleEnabled,
   getMandateSummaryForUser, cryptoPortfolioOf, hasAgreedDigitalAssets,
   convertToHKD, getProjectFundsInFlight, formatMoney,
-  getMmfSweepQuote, mmfSweep, currentUser,
+  currentUser,
 } from '../mock/data';
 import { authNudgeState } from '../lib/accountStatus';
 import { fmtCryptoExact } from '../components/CryptoBits';
 import { useLang } from '../i18n';
 import { isFeatureHidden, isFeatureLocked, featureEntry } from '../mock/features';
 import { HbButton } from '../ui/components';
+import ServiceGate from '../components/ServiceGate';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
@@ -41,11 +42,14 @@ const CASH_SIGN = { HKD: 'HK$', USD: 'US$', CNH: 'CN¥' };
 // 数币弧的三段色：按折合金额降序轮换，不与币种品牌色绑定（橙在本项目是警示语义）
 const CRYPTO_SEG = ['c1', 'c2', 'c3'];
 
-export default function AssetOverview({ navigate }) {
+export default function AssetOverview({ navigate, initialTab }) {
   const { t } = useLang();
   const [hidden, setHidden] = useState(false);
+  // 数币未开通时的开通闸门（2026-12-10）：胶囊撤掉后，这是唯一的开通入口。
+  const [gateOpen, setGateOpen] = useState(false);
   // null = 跟随数据落点：法币为 0 且数币有余额时默认看数币，避免先甩一个 0。
-  const [tabPref, setTab] = useState(null);
+  // 2026-12-10：#asset/crypto 深链（旧 #crypto 重定向）直接落数币签。
+  const [tabPref, setTab] = useState(initialTab === 'crypto' ? 'crypto' : null);
 
   const p = getFundPortfolio();
 
@@ -53,10 +57,12 @@ export default function AssetOverview({ navigate }) {
   // KYC 已过、PI 未过的用户在标题下方给一行页面级提示，先读提示再进内容；
   // 分态与财富页空态同一份 authNudgeState 映射：审核中 → 查看进度，未提交/过期 → 去认证。
   const gate = authNudgeState(currentUser);
+  // 2026-12-10 精简：句子不上首页，只留一枚小标记；完整说明进 aria 与目标页。
   const piHint = gate
     && (gate.target === '#kyc-pi' || gate.target === '#pi-submitted')
     ? {
-        label: gate.target === '#pi-submitted'
+        label: gate.target === '#pi-submitted' ? t('PI 审核中') : t('PI 未认证'),
+        aria: gate.target === '#pi-submitted'
           ? t('专业投资者认证审核中，通过后可将资金用于认购')
           : t('完成专业投资者认证后，可将资金用于认购'),
         target: gate.target,
@@ -148,21 +154,29 @@ export default function AssetOverview({ navigate }) {
 
   const mask = '••••';
   const pledgeLocked = isFeatureLocked('pledge');
-  // 数法转换入口（2026-12-10 自查补）：此前只能从 Web3 钱包/提币页进，资金页数币段没有入口。
+  // 数币兑换（2026-12-14 收进金刚区）：原先是一行没有样式的裸文字（.asset-linkbtn 在样式表里
+  // 从未定义过），后来又一度单独做成一张卡——两层结构都不成立。现在与换汇、闲置资金同列。
   const convertEntry = featureEntry('convert', '#convert');
-  // 闲置资金（2026-12-06）：入口放宫格之前——它是「现金还能做什么」的第一顺位，
-  // 而不是同一层级的工具箱。数字是「本次可扫入」，不是账户余额。
-  const mmfQuote = getMmfSweepQuote();
 
-  // 6 项宫格：3×2；入金 / 出金不在这里，单独一行主行动。
-  // 数字资产入口已移除（探索页有），换汇接回为可用，质押保留锁态。
-  // 顺序（2026-12-06）：可用的前置、锁定的后移——换汇在质押之前。
+  // 8 项宫格，4×2：入金 / 出金不在这里，单独一行主行动。
+  // 顺序（2026-12-14 定）：现金与兑换三项前置，账户与记录类顺移，锁定项始终殿后。
+  // 数币兑换两处条件：功能 hidden 时入口为 null（不渲染），数币未开通时也没有可兑资产。
   const gridItems = [
+    { key: 'sweep', Icon: Coins, label: t('闲置资金'), tone: 'teal', hash: '#idle-cash' },
+    {
+      key: 'convert',
+      Icon: Bitcoin,
+      label: t('数币兑换'),
+      tone: 'sky',
+      hash: convertEntry?.hash,
+      locked: !!convertEntry?.locked,
+      hidden: !convertEntry || !crypto,
+    },
+    { key: 'fx', Icon: Banknote, label: t('换汇'), tone: 'blue', hash: '#exchange' },
     { key: 'tx', Icon: History, label: t('资金明细'), tone: 'blue', hash: '#transactions' },
     { key: 'cards', Icon: CreditCard, label: t('银行户口'), tone: 'teal', hash: '#bank-cards' },
     { key: 'stmt', Icon: FileText, label: t('结单'), tone: 'indigo', hash: '#fund-statements' },
     { key: 'cal', Icon: CalendarDays, label: t('日历'), tone: 'sky', hash: '#calendar/cash/asset' },
-    { key: 'fx', Icon: ArrowLeftRight, label: t('换汇'), tone: 'blue', hash: '#exchange' },
     {
       key: 'pledge',
       Icon: Lock,
@@ -172,6 +186,7 @@ export default function AssetOverview({ navigate }) {
       locked: pledgeLocked,
     },
   ];
+  const tiles = gridItems.filter((it) => !it.hidden);
 
   return (
     <div className="hb-app asset-overview-page">
@@ -180,17 +195,17 @@ export default function AssetOverview({ navigate }) {
           <h1 className="hb-display">{t('资金')}</h1>
         </div>
 
-        {/* PI 引导行（2026-12-07）：页面级提示放标题正下方，不打断「金额 → 动作」主线 */}
+        {/* PI 标记（2026-12-10 精简）：句子移出首页，只留一枚小标记；完整说明在 aria 与目标页 */}
         {piHint ? (
           <button
             type="button"
-            className="hb-asset-pi-hint"
-            aria-label={piHint.label}
+            className="hb-asset-pi-hint hb-asset-pi-hint--mini"
+            aria-label={piHint.aria}
             onClick={() => navigate(piHint.target)}
           >
-            <Lock size={13} aria-hidden="true" />
+            <Lock size={12} aria-hidden="true" />
             <span>{piHint.label}</span>
-            <ChevronRight size={14} className="hb-asset-pi-go" aria-hidden="true" />
+            <ChevronRight size={13} className="hb-asset-pi-go" aria-hidden="true" />
           </button>
         ) : null}
 
@@ -224,7 +239,12 @@ export default function AssetOverview({ navigate }) {
 
           {isCrypto && !crypto ? (
             <div className="asset-crypto-empty">
-              {cryptoLocked ? t('数字资产托管尚未开放') : t('数字资产托管尚未开通')}
+              <span>{cryptoLocked ? t('数字资产托管尚未开放') : t('尚未开通')}</span>
+              {!cryptoLocked ? (
+                <div style={{ marginTop: 14 }}>
+                  <HbButton onClick={() => setGateOpen(true)}>{t('开通数字资产账户')}</HbButton>
+                </div>
+              ) : null}
             </div>
           ) : total === 0 ? (
             <div className="asset-zero">
@@ -279,32 +299,7 @@ export default function AssetOverview({ navigate }) {
                 </div>
               ))}
 
-              {isCrypto ? (
-                cryptoRows.length > 0 && (
-                  <div className="asset-cur">
-                    {hidden
-                      ? mask
-                      : cryptoRows.map(r => `${r.code} ${fmtCryptoExact(r.code, r.total)}`).join(' · ')}
-                  </div>
-                )
-              ) : (
-                <>
-                  {cashSplit.length > 0 && (
-                    <div className="asset-cur">
-                      {hidden
-                        ? mask
-                        : cashSplit.map(c => `${CASH_SIGN[c.currency] || c.currency} ${formatMoney(c.available)}`).join(' · ')}
-                    </div>
-                  )}
-                  {isAll && cryptoRows.length > 0 && (
-                    <div className="asset-cur asset-cur--sub">
-                      {hidden
-                        ? mask
-                        : cryptoRows.map(r => `${r.code} ${fmtCryptoExact(r.code, r.total)}`).join(' · ')}
-                    </div>
-                  )}
-                </>
-              )}
+              {/* 2026-12-10 精简：图例已给金额，原币行与重复的币种行不再上首页 */}
             </>
           )}
         </section>
@@ -321,18 +316,6 @@ export default function AssetOverview({ navigate }) {
                 {t('出金')}
               </HbButton>
             </div>
-            {crypto ? (
-              <div className="hb-btnrow asset-cta asset-cta--sub">
-                <HbButton variant="outline" onClick={() => navigate('#crypto-deposit')}>{t('充币')}</HbButton>
-                <HbButton
-                  variant="outline"
-                  disabled={crypto.totalHKD === 0}
-                  onClick={() => navigate('#crypto-withdraw')}
-                >
-                  {t('提币')}
-                </HbButton>
-              </div>
-            ) : null}
           </>
         ) : isCrypto ? (
           crypto ? (
@@ -360,32 +343,8 @@ export default function AssetOverview({ navigate }) {
           </div>
         )}
 
-        {convertEntry && (isAll || isCrypto) && crypto ? (
-          <div className="asset-cta asset-cta--links">
-            <button type="button" className="asset-linkbtn" onClick={() => navigate(convertEntry.hash)}>
-              {t('数币兑换')}
-              <span aria-hidden="true">›</span>
-            </button>
-          </div>
-        ) : null}
-
-        {cashTotalHKD > 0 ? (
-          <button type="button" className="asset-sweep" onClick={() => navigate('#idle-cash')}>
-            <span className="asset-sweep-ico" aria-hidden="true"><Coins size={18} /></span>
-            <span className="asset-sweep-text">
-              <b>{t('闲置资金')}</b>
-              <span>{mmfSweep.enabled ? t('自动申购已开启') : t('自动申购货币基金')}</span>
-            </span>
-            <span className="asset-sweep-num">
-              <span className="asset-sweep-k">{t('可扫入')}</span>
-              <b>{hidden ? mask : formatMoney(mmfQuote.sweepable)}</b>
-            </span>
-            <ChevronRight size={15} className="asset-sweep-go" aria-hidden="true" />
-          </button>
-        ) : null}
-
         <div className="asset-grid">
-          {gridItems.map(({ key, Icon, label, tone, hash, locked }) => (
+          {tiles.map(({ key, Icon, label, tone, hash, locked }) => (
             <button
               key={key}
               type="button"
@@ -404,6 +363,12 @@ export default function AssetOverview({ navigate }) {
           ))}
         </div>
       </div>
+      {gateOpen ? (
+        <ServiceGate
+          onClose={() => setGateOpen(false)}
+          onAgreed={() => { setGateOpen(false); setTab('crypto'); }}
+        />
+      ) : null}
     </div>
   );
 }

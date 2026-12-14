@@ -1,37 +1,101 @@
 import { useState } from 'react';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowDownUp, Check } from 'lucide-react';
 import { exchangeRates, getAvailableCash, exchangeRequests, submitExchangeRequest, formatMoney } from '../mock/data';
 import { useLang } from '../i18n';
-import { HbButton } from '../ui/components';
+import { HbButton, HbSheet } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
 
-// 只列三种对客可得的方向：HKD→USD、USD→HKD、CNH→HKD。
-// 原 exchangeRates 里同时有 cny-hkd 与 cnh-hkd，是同一枚人民币的两个键，界面同时露出会让人以为
-// 能换两次；基金以 CNH 计价，这里统一走 cnh-hkd（钱包键仍是 cny，walletKeyOf 负责归一）。
-const pairs = ['hkd-usd', 'usd-hkd', 'cnh-hkd'];
-
 // 换汇（2026-08-19 老板确认：换汇由人工在银行内处理，不对客承诺时效与汇率）
 // 流程：提交申请（记录参考汇率）→ 人工换汇 → 后台按实际成交汇率上账
-// 参考汇率仅用于估算，最终以银行成交为准
 //
-// 2026-12-06：按新基座换皮（结构不变），并接回完整链路。
-// 可用余额与资金页同口径（余额 − 申购冻结 − 在途提现 − 在途换汇），
-// 不再读 wallet.balance（那是不扣冻结的毛余额，会让人以为能卖超过可用的钱）。
+// 2026-12-14 重排为「上下双卡 + 交换键」：
+// 旧版把方向做成三枚字符串胶囊（HKD → USD / USD → HKD / CNH → HKD），金额与结果被汇率行隔开，
+// 要滚动才能同时看到「给多少 / 得多少」。现在两侧各一张卡、中间一枚交换键，金额与结果同屏。
+// 货币兑换与数币兑换是两条独立维护的路径，只共用 hb-* 基础件，不互相引用。
+// 支持的方向只有数据层真有汇率的三条（CNY 与 CNH 是同一枚人民币的两个键，界面只露 CNH）。
+const PAIR_LIST = ['HKD-USD', 'USD-HKD', 'CNH-HKD'].map((key) => {
+  const [from, to] = key.split('-');
+  return { key: key.toLowerCase(), from, to };
+});
+const FROM_LIST = PAIR_LIST.map((p) => p.from);
+
+const pairOf = (from) => {
+  const hit = PAIR_LIST.find((p) => p.from === from) || PAIR_LIST[0];
+  const rate = exchangeRates[hit.key];
+  return { ...hit, rate: rate ? rate.rate : 0 };
+};
+
+// 买入位可编辑（2026-12-14）：两侧都能输入，另一侧按汇率即时算出。
+// 输入框不放千分位，否则回填后再解析只剩整数部分。
+const plainAmount = (v, digits = 2) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '';
+  const factor = 10 ** digits;
+  return String(Math.round(n * factor) / factor);
+};
+
 export default function Exchange({ navigate, goBack }) {
   const { t } = useLang();
-  const [pair, setPair] = useState(pairs[0]);
+  const [from, setFrom] = useState('HKD');
   const [amount, setAmount] = useState('');
+  // side 记住最后键入的一侧；买入侧可编辑，另一侧即时换算
+  const [side, setSide] = useState('sell');
+  const [buyDraft, setBuyDraft] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
 
-  const rate = exchangeRates[pair];
+  const pair = pairOf(from);
+  // 只有数据层真有反向汇率时才允许翻方向；CNH → HKD 没有反向，交换键就此禁用而不是假装能换。
+  const reverse = PAIR_LIST.find((p) => p.from === pair.to && p.to === pair.from);
   const amountNum = parseFloat(amount) || 0;
-  const estimate = Math.round(amountNum * rate.rate * 100) / 100;
+  const estimate = Math.round(amountNum * pair.rate * 100) / 100;
+  const balance = getAvailableCash(pair.from);
+  const over = amountNum > balance;
+  const canSubmit = amountNum > 0 && !over;
 
-  const fromBalance = getAvailableCash(rate.from);
+  const pickFrom = (next) => {
+    setFrom(next);
+    setAmount('');
+    setBuyDraft('');
+    setSide('sell');
+    setPickerOpen(false);
+  };
+
+  const swap = () => {
+    if (!reverse) return;
+    setFrom(pair.to);
+    setAmount('');
+    setBuyDraft('');
+    setSide('sell');
+  };
+
+  const fillAll = () => {
+    if (balance > 0) {
+      setAmount(String(balance));
+      setSide('sell');
+    }
+  };
+
+  const onSellChange = (v) => {
+    setAmount(v);
+    setSide('sell');
+  };
+
+  const onBuyChange = (v) => {
+    const clean = v.replace(/[^0-9.]/g, '');
+    setBuyDraft(clean);
+    setSide('buy');
+    const n = Number(clean);
+    if (!clean || !(n > 0) || !(pair.rate > 0)) { setAmount(''); return; }
+    setAmount(plainAmount(n / pair.rate, 2));
+  };
+
+  // 键入侧保留原文，另一侧由汇率回填（不在 blur 时回写，避免 30,000 变 30,000.03）
+  const buyFieldText = side === 'buy' ? buyDraft : (amount ? plainAmount(estimate, 2) : '');
 
   const handleSubmit = () => {
-    const ok = submitExchangeRequest({ from: rate.from, to: rate.to, amount: amountNum });
+    const ok = submitExchangeRequest({ from: pair.from, to: pair.to, amount: amountNum });
     if (!ok) return;
     const req = exchangeRequests[0]; // 新申请 unshift 到头部
     navigate(`#fund-request/${req.id}`);
@@ -61,75 +125,96 @@ export default function Exchange({ navigate, goBack }) {
         </div>
 
         <div className="hb-body">
-          <div className="hb-note">
-            <ShieldCheck size={14} />
-            <span>{t('换汇由人工在银行内处理，不承诺时效与汇率，以银行实际成交汇率为准')}</span>
-          </div>
-
-          <div className="hb-sec" style={{ marginTop: 0 }}>
-            <div className="hb-sec-h">{t('选择币种对')}</div>
-            <div className="hb-docs-filter" style={{ margin: '0 0 2px' }}>
-              {pairs.map(p => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`hb-docs-chip${pair === p ? ' is-on' : ''}`}
-                  onClick={() => { setPair(p); setAmount(''); }}
-                >
-                  {p.toUpperCase().replace('-', ' → ')}
-                </button>
-              ))}
+          <section className="xch-card">
+            <div className="xch-card-h">
+              <span className="xch-k">{t('卖出')}</span>
+              <button type="button" className="xch-ccy" onClick={() => setPickerOpen(true)}>
+                {pair.from}<span aria-hidden="true">⌄</span>
+              </button>
+              <span className="xch-side">{t('可用余额')} {formatMoney(balance)}</span>
             </div>
-          </div>
-
-          <div className="hb-sec">
-            <div className="hb-sec-h">
-              {t('卖出')} {rate.from}
-              <small>{t('可用余额')} {formatMoney(fromBalance)}</small>
-            </div>
-            <label className="hb-field exchange-amount">
-              <span>{t('卖出金额')}</span>
+            <div className="xch-amt">
               <input
+                id="exchange-amount"
                 type="text"
                 inputMode="decimal"
-                placeholder={t('输入金额')}
+                aria-label={t('卖出金额')}
+                placeholder="0.00"
                 value={amount}
-                onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+                onChange={(e) => onSellChange(e.target.value.replace(/[^0-9.]/g, ''))}
               />
-            </label>
-            <div className="hb-kv">
-              <span>{t('参考汇率')}</span>
-              <b>1 {rate.from} = {rate.rate} {rate.to}</b>
+              <button type="button" className="xch-all" onClick={fillAll}>{t('全部')}</button>
             </div>
-          </div>
+          </section>
 
-          <div className="hb-sec">
-            <div className="hb-sec-h">
-              {t('买入')} {rate.to}
-              <small>{t('估算')}</small>
-            </div>
-            <div className="hb-svc-sum">
-              <div className="hb-svc-sum-k">{t('估算到账')}</div>
-              <div className="hb-svc-sum-v">
-                {formatMoney(estimate)} <em>{rate.to}</em>
-              </div>
-              <div className="hb-svc-sum-s">
-                {t('估算结果仅供参考，实际以银行成交汇率为准')}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ marginTop: 'var(--hb-s6)' }}>
-            <HbButton
-              block
-              disabled={amountNum <= 0 || amountNum > fromBalance}
-              onClick={handleSubmit}
+          <div className="xch-swap">
+            <button
+              type="button"
+              className="xch-swap-btn"
+              aria-label={t('切换币种')}
+              disabled={!reverse}
+              onClick={swap}
             >
+              <ArrowDownUp size={16} />
+            </button>
+          </div>
+
+          <section className="xch-card">
+            <div className="xch-card-h">
+              <span className="xch-k">{t('买入')}</span>
+              <span className="xch-ccy is-static">{pair.to}</span>
+            </div>
+            <div className="xch-out">
+              <input
+                id="exchange-receive"
+                type="text"
+                inputMode="decimal"
+                aria-label={t('预计到账')}
+                placeholder="0.00"
+                value={buyFieldText}
+                onChange={(e) => onBuyChange(e.target.value)}
+              />
+              <span>{pair.to}</span>
+            </div>
+          </section>
+
+          <div className="xch-rate">
+            <span>1 {pair.from} = {pair.rate} {pair.to}</span>
+          </div>
+          <p className="xch-note">{t('换汇由人工在银行内处理，以银行实际成交汇率为准')}</p>
+
+          {over ? <p className="xch-err">{t('超出可用余额')}</p> : null}
+
+          <div className="xch-cta">
+            <HbButton block disabled={!canSubmit} onClick={handleSubmit}>
               {t('提交换汇申请')}
             </HbButton>
           </div>
         </div>
       </div>
+
+      <HbSheet open={pickerOpen} title={t('选择币种')} onClose={() => setPickerOpen(false)}>
+        {FROM_LIST.map((ccy) => {
+          const target = pairOf(ccy).to;
+          return (
+            <button
+              key={ccy}
+              type="button"
+              className={`hb-listrow${ccy === pair.from ? ' convert-pick is-on' : ''}`}
+              aria-pressed={ccy === pair.from}
+              onClick={() => pickFrom(ccy)}
+            >
+              <span className="hb-listrow-label">
+                <span className="hb-listrow-title">{ccy} → {target}</span>
+                <span className="hb-listrow-sub">
+                  {t('可用余额')} {formatMoney(getAvailableCash(ccy))}
+                </span>
+              </span>
+              {ccy === pair.from ? <Check size={16} className="hb-checkmark" aria-hidden="true" /> : null}
+            </button>
+          );
+        })}
+      </HbSheet>
     </div>
   );
 }

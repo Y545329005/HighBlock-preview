@@ -2313,57 +2313,222 @@
   color: var(--hb-muted);
 }
 
-/* 数法转换（2026-12-10） */
-.convert-dirs { margin-bottom: var(--hb-s4); }
-.convert-card { padding: var(--hb-s4); }
-.convert-chips { display: flex; align-items: center; gap: var(--hb-s2); margin-bottom: var(--hb-s2); }
-.convert-chip-label { flex: 0 0 34px; font-size: var(--hb-text-xs); color: var(--hb-muted); }
-.convert-amount { margin-top: var(--hb-s3); }
-.convert-quote {
-  margin-top: var(--hb-s4);
+/* 数币兑换（2026-12-14）：页面主体走 hb-* 与 .xch-* 兑换器骨架；
+   这里只留收款对象选择行与空态两处本页专属的最小修正。 */
+.convert-pick.is-on .hb-listrow-title { font-weight: 700; }
+.convert-empty {
+  width: 100%;
+  padding: var(--hb-s4);
+  border: 1px dashed var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+  text-align: center;
+}
+
+/* ============================ 兑换器（2026-12-14） =========================
+   货币兑换与数币兑换共用这一套版面语言：卖出卡 → 交换键 → 买入卡 → 汇率行。
+   两页是独立维护的文件，这里只提供样式，不做共享组件——一处改版不牵连另一处。
+   金额框是页面主角：输入用 display 字号（29），结果用 19，两者同屏可读。 */
+.xch-card {
   padding: var(--hb-s3);
   border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r2);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+}
+.xch-card-h {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+}
+.xch-k {
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+/* 币种胶囊：可点的是选择器，不可点的是由汇率表决定的固定一侧 */
+.xch-ccy {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--hb-r-pill);
   background: var(--hb-panel);
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 700;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
 }
-.convert-quote.is-expired { border-color: var(--hb-warn, #b8860b); }
-.convert-quote-head { display: flex; justify-content: space-between; font-size: var(--hb-text-sm); font-weight: 700; color: var(--hb-text); margin-bottom: var(--hb-s2); }
-.convert-quote-head .is-warn { color: var(--hb-danger, #b5473c); }
-.convert-line { display: flex; justify-content: space-between; gap: var(--hb-s2); padding: 4px 0; font-size: var(--hb-text-xs); color: var(--hb-muted); }
-.convert-line b { color: var(--hb-text); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.convert-line.is-total { margin-top: var(--hb-s2); padding-top: var(--hb-s2); border-top: 1px solid var(--hb-line); font-size: var(--hb-text-sm); }
-.convert-refresh { margin-top: var(--hb-s2); width: 100%; border: 0; background: none; color: var(--hb-action); font: inherit; font-size: var(--hb-text-xs); font-weight: 700; cursor: pointer; }
-.convert-target { margin-top: var(--hb-s4); }
-.convert-target-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--hb-text-sm); font-weight: 700; color: var(--hb-text); margin-bottom: var(--hb-s2); }
-.convert-target-head button { border: 0; background: none; color: var(--hb-action); font: inherit; font-size: var(--hb-text-xs); cursor: pointer; }
-.convert-target-row {
-  display: flex; align-items: center; gap: var(--hb-s2); width: 100%;
-  border: 1px solid var(--hb-line); border-radius: var(--hb-r1);
-  background: var(--hb-bg); color: var(--hb-text);
-  padding: var(--hb-s3); margin-bottom: var(--hb-s2); text-align: left; font: inherit; cursor: pointer;
+.xch-ccy span {
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-muted);
 }
-.convert-target-row.is-on { border-color: var(--hb-action); box-shadow: 0 0 0 2px rgba(18, 45, 94, 0.12); }
-.convert-target-ico { width: 28px; height: 28px; border-radius: 50%; background: var(--hb-panel); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-.convert-target-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.convert-target-main strong { font-size: var(--hb-text-sm); }
-.convert-target-main span { font-size: var(--hb-text-xs); color: var(--hb-muted); }
-.convert-target-check { color: var(--hb-action); flex: 0 0 auto; }
-.convert-empty { width: 100%; border: 1px dashed var(--hb-line); border-radius: var(--hb-r1); background: none; color: var(--hb-muted); padding: var(--hb-s3); font: inherit; font-size: var(--hb-text-xs); cursor: pointer; }
-.convert-ack { display: flex; gap: var(--hb-s2); align-items: flex-start; margin: var(--hb-s3) 0; font-size: var(--hb-text-xs); color: var(--hb-muted); line-height: 1.5; }
-.convert-ack input { margin-top: 1px; }
+.xch-ccy.is-static { pointer-events: none; }
+.xch-side {
+  margin-left: auto;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.xch-amt {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  margin-top: var(--hb-s2);
+}
+.xch-amt input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-display-sm);
+  font-weight: 700;
+  letter-spacing: var(--hb-tracking-display);
+  color: var(--hb-text);
+  font-variant-numeric: tabular-nums;
+}
+.xch-amt input:focus { outline: none; }
+.xch-amt input::placeholder {
+  color: var(--hb-data-mist);
+  font-weight: 400;
+}
+.xch-amt input::-webkit-outer-spin-button,
+.xch-amt input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.xch-all {
+  flex: none;
+  padding: 6px 0 6px var(--hb-s2);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+/* 交换键压在两张卡之间：负外边距让它咬住卡边，不必单占一行 */
+.xch-swap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin: -10px 0;
+}
+.xch-swap-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hb-line);
+  border-radius: 50%;
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+.xch-swap-btn:active { background: var(--hb-panel); }
+.xch-swap-btn[disabled] { opacity: 0.35; }
+.xch-out {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: var(--hb-text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 买入位可编辑（2026-12-14）：输入框吃掉整行，单位固定跟在右端 */
+.xch-out input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--hb-text);
+}
+.xch-out input:focus { outline: none; }
+.xch-out input::placeholder {
+  color: var(--hb-data-mist);
+  font-weight: 400;
+}
+.xch-out span {
+  margin-left: 0;
+  font-size: var(--hb-text-xs);
+  font-weight: 400;
+  color: var(--hb-muted);
+}
+.xch-rate {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  margin-top: var(--hb-s3);
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.xch-rate > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.xch-timer { flex: none; }
+.xch-timer.is-warn {
+  color: var(--hb-danger);
+  font-weight: 700;
+}
+.xch-more {
+  flex: none;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-xs);
+  font-weight: 600;
+  color: var(--hb-text);
+}
+.xch-fees { margin-top: 4px; }
+/* 费用入口单独一行：与报价倒计时同排时两者挤在一起，读起来像一句话 */
+.xch-fees-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--hb-text-xs);
+  font-weight: 600;
+  color: var(--hb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+/* 收款对象的小节标签：收款行本身不带标题，没有这一行会读成「页面在列银行列表」 */
+.xch-sub {
+  margin: var(--hb-s5) 0 0;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.xch-note {
+  margin: 8px 0 0;
+  font-size: var(--hb-text-2xs);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+.xch-err {
+  margin: var(--hb-s3) 0 0;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-danger);
+}
+.xch-cta { margin-top: var(--hb-s6); }
 
-/* 转换记录 */
-.convert-record-list { display: flex; flex-direction: column; gap: var(--hb-s2); }
-.convert-record { padding: var(--hb-s3); }
-.convert-record-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--hb-text-sm); }
-.convert-record-status { font-size: var(--hb-text-xs); padding: 1px 8px; border-radius: 999px; }
-.convert-record-status.is-gold { background: var(--hb-gold-soft); color: var(--hb-gold-text, #8a6a25); }
-.convert-record-status.is-ok { background: #e9f3ec; color: #2e7d5b; }
-.convert-record-status.is-danger { background: #f8e9e7; color: #b5473c; }
-.convert-record-flow { display: flex; align-items: center; gap: 6px; margin-top: var(--hb-s2); font-size: var(--hb-text-sm); color: var(--hb-muted); font-variant-numeric: tabular-nums; }
-.convert-record-flow b { color: var(--hb-text); }
-.convert-record-meta { display: flex; justify-content: space-between; margin-top: var(--hb-s2); font-size: var(--hb-text-xs); color: var(--hb-muted); }
-.convert-record-reason { margin-top: var(--hb-s2); font-size: var(--hb-text-xs); color: var(--hb-danger, #b5473c); }
+/* 转换入口卡（提币页复用）：本页不定义，见 CryptoWithdraw 的 .convert-entry。 */
 
 .convert-entry {
   display: flex;
