@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useLang, LanguageContext, LANGUAGES } from '../i18n';
 import {
-  resolvePublishPreviewToken, beginPublishPreview, clearPublishPreview, KYC_STATUS,
+  resolvePublishPreviewToken, beginPublishPreview, clearPublishPreview, PREVIEW_VIEWER,
 } from '../mock/data';
 import ProjectDetail from './ProjectDetail';
 import EventDetail from './EventDetail';
@@ -16,14 +16,6 @@ import EventDetail from './EventDetail';
 
 // 切换器短标签（横幅空间有限；完整标签见 LANGUAGES）
 const PREVIEW_LANG_SHORT = { 'zh-CN': '简', 'zh-HK': '繁', en: 'EN' };
-
-// 标准专业投资人画像（预览期固定 viewer：KYC 已过 + PI 已认证未过期）
-const PREVIEW_VIEWER = {
-  id: 'preview-viewer',
-  name: '预览 · 专业投资人',
-  kyc_status: KYC_STATUS.APPROVED,
-  pi: { status: 'verified', expiresAt: '2027-12-31 23:59:59' },
-};
 
 function PreviewState({ icon, title, desc }) {
   return (

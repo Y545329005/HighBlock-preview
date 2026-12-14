@@ -7,6 +7,8 @@ import {
 import { PROJECT_SEED, PROJECT_DOSSIERS, PROJECT_LOGOS } from './projectProfiles';
 // 服务目录（2026-12-02）：数字资产服务的提供方与文件版本，与持牌平台条款包分开
 import { digitalAssetTerms } from './services';
+// 内容块模型（2026-12-14 试点第二批）：维护人自查预览的 API 替身要用它的入口校验
+import { validateBlocks } from '../lib/contentBlocks';
 
 // ========== KYC 状态定义 ==========
 export const KYC_STATUS = {
@@ -7976,6 +7978,7 @@ export const CONTENT_FIELDS = {
 
 const PREVIEW_TOKEN_KEY = 'zhifu-preview-tokens';
 const PREVIEW_TOKEN_TTL = 10 * 60 * 1000;
+const PROJECT_DRAFT_KEY = 'zhifu-project-drafts'; // 维护人自查预览：AI 草稿（2026-12-14 试点第二批；resetPublishDemo 清除）
 const APPROVAL_NO_KEY = 'zhifu-pa-no'; // 审批单号计数器 {year, seq}（HB-PA-YYYY-NNN 年内递增；resetPublishDemo 清除）
 
 // ---- 内容指纹（canonicalize 后 hash；status 剔除 = 纯状态变更免审）----
@@ -8039,6 +8042,8 @@ if (typeof indexedDB !== 'undefined') {
 // 声明位置在 ensurePublishSeed() 之前（readJson 依赖）；token 由审批抽屉「预览」按钮实时创建（绑 payloadSnapshot）
 let previewTokens = readJson(PREVIEW_TOKEN_KEY, {});
 function persistPreviewTokens() { writeJson(PREVIEW_TOKEN_KEY, previewTokens); }
+let projectDrafts = readJson(PROJECT_DRAFT_KEY, {}); // { projectId: { patch, savedAt } }
+function persistProjectDrafts() { writeJson(PROJECT_DRAFT_KEY, projectDrafts); }
 
 export function createPublishPreviewToken(contentType, contentId, payload, versionId) {
   const token = `pt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -8061,6 +8066,40 @@ export function resolvePublishPreviewToken(token) {
     return { ok: false, reason: 'expired' };
   }
   return { ok: true, data: hit };
+}
+// ---- 维护人自查预览（2026-12-14 内容块试点第二批 · 原型级 API 替身）----
+// 真实链路：运营 AI 调 API 存草稿 → API 按块模型校验 → 返回带时效 token 的预览链接。
+// 原型里 saveProjectDraft 就是这个 API：校验（validateBlocks）→ 草稿落盘 →
+// 以「线上内容 + 草稿叙述段」的完整 payload 建预览 token（复用 PREVIEW_TOKEN，10 分钟 TTL）。
+// 预览链接 #project/<id>?preview=<token>，ProjectDetail 挂载时解析注入，直达「分析」页签。
+const NARRATIVE_DRAFT_FIELDS = ['business', 'financial', 'pastDeal'];
+export function saveProjectDraft(projectId, dossierPatch) {
+  const patch = dossierPatch || {};
+  const errors = [];
+  NARRATIVE_DRAFT_FIELDS.forEach((f) => {
+    if (!Array.isArray(patch[f])) return; // 只校验以块/行数组形态提交的叙述段；骨架字段不在草稿范围
+    const res = validateBlocks(patch[f]);
+    if (!res.ok) errors.push(...res.errors.map((e) => `${f}: ${e}`));
+  });
+  if (errors.length) return { ok: false, error: '块校验未通过', errors };
+  const base = getLiveProjectById(projectId) || projects.find((p) => p.id === projectId);
+  if (!base) return { ok: false, error: '项目不存在' };
+  // 完整 payload（其余段落取线上现值），预览页整页可渲染；深拷贝与内存态解耦后进 localStorage
+  const payload = JSON.parse(JSON.stringify({ ...base, dossier: { ...(base.dossier || {}), ...patch } }));
+  const token = createPublishPreviewToken('project', projectId, payload);
+  projectDrafts[projectId] = { patch: JSON.parse(JSON.stringify(patch)), savedAt: Date.now() };
+  persistProjectDrafts();
+  return { ok: true, token, hash: `#project/${projectId}?preview=${token}`, savedAt: projectDrafts[projectId].savedAt };
+}
+export function getProjectDraft(projectId) {
+  projectDrafts = readJson(PROJECT_DRAFT_KEY, {});
+  return projectDrafts[projectId] || null;
+}
+export function clearProjectDraft(projectId) {
+  projectDrafts = readJson(PROJECT_DRAFT_KEY, {});
+  if (!projectDrafts[projectId]) return;
+  delete projectDrafts[projectId];
+  persistProjectDrafts();
 }
 
 // ---- 发布档案（每条对外内容一条；版本模型 = 07 §3.13.3：live / prevLive / archived）----
@@ -8490,7 +8529,7 @@ export function rollbackLive(contentType, contentId, { operator = '', operatorUs
 export function resetPublishDemo({ operator = '' } = {}) {
   publishRecords.length = 0;
   publishApprovals.length = 0;
-  [APPROVAL_NO_KEY, PREVIEW_TOKEN_KEY].forEach(k => {
+  [APPROVAL_NO_KEY, PREVIEW_TOKEN_KEY, PROJECT_DRAFT_KEY].forEach(k => {
     delete memoryStore[k];
     if (localStorageWorks) { try { localStorage.removeItem(k); } catch (e) { /* 忽略 */ } }
   });
@@ -8625,6 +8664,14 @@ function mergeLiveRecord(rec) {
 // 生命周期：预览页 mount 时 beginPublishPreview，unmount 时 clearPublishPreview；仅内存，不持久化。
 const previewOverrideById = {}; // 内容 id → 审批版本 payload 快照（getLive*ById 优先命中）
 let previewViewer = null;       // 标准专业投资人画像（预览期替代 currentUser 参与门控判定）
+// 标准专业投资人画像（预览期固定 viewer：KYC 已过 + PI 已认证未过期）。
+// 维护人自查预览（2026-12-14）与审批预览共用——两种预览都代表「标准合格投资人实见效果」。
+export const PREVIEW_VIEWER = {
+  id: 'preview-viewer',
+  name: '预览 · 专业投资人',
+  kyc_status: KYC_STATUS.APPROVED,
+  pi: { status: 'verified', expiresAt: '2027-12-31 23:59:59' },
+};
 export function beginPublishPreview(payload, viewer) {
   clearPublishPreview();
   if (payload && payload.id) previewOverrideById[payload.id] = payload;
@@ -14208,12 +14255,12 @@ export function getConversionQuote({ direction, asset, fiat, amount }) {
   const isCryptoIn = direction === CONVERT_DIRECTION.CRYPTO_TO_FIAT;
   const networkFee = Number(conf.networkFee[asset]) || 0;
   if (isCryptoIn) {
-    if (amt < conf.minCrypto[asset]) return { ok: false, error: `最小转换额 ${conf.minCrypto[asset]} ${asset}` };
-    if (amt > conf.maxCrypto[asset]) return { ok: false, error: `单笔最大 ${conf.maxCrypto[asset]} ${asset}` };
+    if (amt < conf.minCrypto[asset]) return { ok: false, error: '最小兑换额 {n} {c}', errorVars: { n: conf.minCrypto[asset], c: asset } };
+    if (amt > conf.maxCrypto[asset]) return { ok: false, error: '单笔最大 {n} {c}', errorVars: { n: conf.maxCrypto[asset], c: asset } };
     if (amt <= networkFee) return { ok: false, error: '金额不足以覆盖网络费' };
   } else {
-    if (amt < conf.minFiat[fiat]) return { ok: false, error: `最小转换额 ${conf.minFiat[fiat]} ${fiat}` };
-    if (amt > conf.maxFiat[fiat]) return { ok: false, error: `单笔最大 ${conf.maxFiat[fiat]} ${fiat}` };
+    if (amt < conf.minFiat[fiat]) return { ok: false, error: '最小兑换额 {n} {c}', errorVars: { n: conf.minFiat[fiat], c: fiat } };
+    if (amt > conf.maxFiat[fiat]) return { ok: false, error: '单笔最大 {n} {c}', errorVars: { n: conf.maxFiat[fiat], c: fiat } };
   }
 
   const effectiveRate = rate * (1 - conf.spreadPct / 100);

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, ExternalLink, FileText, Star } from 'lucide-react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { AlertTriangle, ArrowLeft, ExternalLink, FileText, ShieldCheck, Star } from 'lucide-react';
 import {
   getLiveProjectById,
   getLiveProjects,
@@ -35,11 +35,17 @@ import {
   suitabilityReviewValidUntil,
   PI_STATUS,
   logPiContentView,
+  resolvePublishPreviewToken,
+  beginPublishPreview,
+  clearPublishPreview,
+  PREVIEW_VIEWER,
 } from '../mock/data';
+import { isBlockArray } from '../lib/contentBlocks';
 import SignaturePad from '../components/SignaturePad';
 import PiLock, { usePiGate } from '../components/PiLock';
 import FundingChart from '../components/FundingChart';
 import ProjectCard, { SECTOR_CODES } from '../components/ProjectCard';
+import ContentBlocks from '../components/ContentBlocks';
 import { openExternal } from '../lib';
 import { useLang } from '../i18n';
 import {
@@ -99,12 +105,34 @@ const MATERIAL_TYPES = [
 
 export default function ProjectDetail({ id, navigate, goBack, setToast, isLoggedIn = true }) {
   const { t, lang } = useLang();
-  // 资格门（2026-12-02）：资料申请与「分析」页两段共用同一份状态判定
-  const gate = usePiGate(!isLoggedIn);
+  // 维护草稿预览（2026-12-14 内容块试点第二批）：#project/<id>?preview=<token> 直达。
+  // resolve 命中后在 paint 前注入草稿 payload（getLiveProjectById 即命中草稿，预览与线上共用渲染）；
+  // 失效/伪造只记状态出横幅，页面回落线上版本，不阻断浏览。
+  const [preview, setPreview] = useState(null);
+  useLayoutEffect(() => {
+    const token = new URLSearchParams(window.location.hash.split('?')[1] || '').get('preview');
+    if (!token) return;
+    const res = resolvePublishPreviewToken(token);
+    const hit = res.ok && res.data.contentType === 'project' && res.data.contentId === id ? res.data : null;
+    if (hit) {
+      beginPublishPreview(hit.payload, PREVIEW_VIEWER);
+      setPreview({ ok: true });
+    } else {
+      setPreview({ ok: false });
+    }
+    return () => clearPublishPreview();
+  }, [id]);
+  const previewActive = !!preview?.ok;
+  // 资格门（2026-12-02）：资料申请与「分析」页两段共用同一份状态判定。
+  // 预览会话不强制锁（2026-12-14）：有效 token 是内部能力凭证，viewer 标准画像参与 PI 判定。
+  const gate = usePiGate(!isLoggedIn && !previewActive);
   // 已确认 PI（含 KYC 通过 + 资格有效）才看到交易层与认购动作。
   // 以 gate 为唯一判据，避免页面各处分别读 PI 状态导致「海报说可认购、按钮却锁着」。
   const piApproved = isLoggedIn && !gate.locked;
-  const [tab, setTab] = useState('overview');
+  // 预览直达（2026-12-14）：带 preview token 的链接直接落「分析」页签——草稿叙述段在那里
+  const [tab, setTab] = useState(() =>
+    new URLSearchParams(window.location.hash.split('?')[1] || '').get('preview') ? 'research' : 'overview',
+  );
   const [consultJump, setConsultJump] = useState(0);
   const [questionOpen, setQuestionOpen] = useState(false);
   const [question, setQuestion] = useState('');
@@ -577,6 +605,20 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
             : t('过往项目资料仅供一般参考，不构成任何投资产品的要约、招揽或投资建议。')}
         </p>
 
+        {/* 维护草稿预览横幅（2026-12-14）：内部工具文案，硬编码简中，不进 i18n（沿用 PublishPreview 先例） */}
+        {preview?.ok ? (
+          <div className="pd-preview-banner">
+            <ShieldCheck size={15} />
+            <span>维护草稿预览 · 只读快照 · 10 分钟内有效</span>
+          </div>
+        ) : null}
+        {preview && !preview.ok ? (
+          <div className="pd-preview-banner pd-preview-banner--error">
+            <AlertTriangle size={15} />
+            <span>预览链接已失效（10 分钟有效）· 当前显示线上版本</span>
+          </div>
+        ) : null}
+
         <HbTabs
           sub
           ariaLabel={name}
@@ -724,13 +766,10 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
               {d.business?.length ? (
                 <>
                   <h2 className="hb-h2">{t('商业模式与竞争格局')}</h2>
-                  <div className="hb-analysis">
-                    {d.business.map((r, i) => (
-                      <p key={i}>
-                        <strong>{L(r.label)}</strong> {L(r.value)}
-                      </p>
-                    ))}
-                  </div>
+                  {/* 内容块试点（2026-12-14）：business 支持块级富文本（para/kv/bullets/note），
+                      旧 label-value 条目在 normalizeToBlocks 里自动转 kv 块，渲染结果与旧实现逐字一致。
+                      渲染映射与红线见 components/ContentBlocks.jsx。 */}
+                  <ContentBlocks value={d.business} L={L} />
                 </>
               ) : null}
 
@@ -740,17 +779,24 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   {/* 资格内容（2026-12-02）：经营指标是平台研究整理的结论，不是公开可查事实，
                       未认证用户只看得到「有这一段」，看不到数值。风险因素不在此列——遮风险披露
                       等于让用户因被遮而没看到风险，平台责任更大。 */}
-                  <PiLock navigate={navigate} locked={!isLoggedIn}>
-                    <HbProfileRows
-                      items={d.financial.map((r) => ({ label: L(r.label), value: L(r.value), note: L(r.note) }))}
-                    />
-                    {d.financialNotes?.length ? (
-                      <ul className="hb-bullets hb-note-list" style={{ marginTop: 'var(--hb-s3)' }}>
-                        {d.financialNotes.map((n, i) => (
-                          <li key={i}>{L(n)}</li>
-                        ))}
-                      </ul>
-                    ) : null}
+                  <PiLock navigate={navigate} locked={!piApproved && !previewActive}>
+                    {isBlockArray(d.financial) ? (
+                      /* 块级形态（2026-12-14 第二批）：financial 纳入块模型，note 已是 note 块，不再拼 financialNotes */
+                      <ContentBlocks value={d.financial} L={L} />
+                    ) : (
+                      <>
+                        <HbProfileRows
+                          items={d.financial.map((r) => ({ label: L(r.label), value: L(r.value), note: L(r.note) }))}
+                        />
+                        {d.financialNotes?.length ? (
+                          <ul className="hb-bullets hb-note-list" style={{ marginTop: 'var(--hb-s3)' }}>
+                            {d.financialNotes.map((n, i) => (
+                              <li key={i}>{L(n)}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </>
+                    )}
                   </PiLock>
                 </>
               ) : null}
@@ -759,10 +805,15 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                 <>
                   <h2 className="hb-h2">{t('历史项目交易信息')}</h2>
                   {/* 历史交易容易被读成业绩暗示，与竞品遮「收益率」同一性质 */}
-                  <PiLock navigate={navigate} locked={!isLoggedIn}>
-                    <HbProfileRows
-                      items={d.pastDeal.map((r) => ({ label: L(r.label), value: L(r.value), note: L(r.note) }))}
-                    />
+                  <PiLock navigate={navigate} locked={!piApproved && !previewActive}>
+                    {isBlockArray(d.pastDeal) ? (
+                      /* 块级形态（2026-12-14 第二批）：pastDeal 纳入块模型，与 financial 同规则 */
+                      <ContentBlocks value={d.pastDeal} L={L} />
+                    ) : (
+                      <HbProfileRows
+                        items={d.pastDeal.map((r) => ({ label: L(r.label), value: L(r.value), note: L(r.note) }))}
+                      />
+                    )}
                   </PiLock>
                 </>
               ) : null}

@@ -11554,6 +11554,26 @@ button.form-input.picker-trigger {
 /* 预览三语切换（2026-11-24 标注⑤）：审批人核对多语言内容；白字白框延续横幅反色体系，
    激活态白底反色；窄屏允许横幅折行兜底 */
 .pub-preview-banner { flex-wrap: wrap; }
+
+/* 维护草稿预览横幅（2026-12-14 内容块试点第二批）：ProjectDetail ?preview=<token> 直达
+   时的状态条。金=预览生效（等待态金槽），红=链接失效回落线上。不吸顶——详情页签
+   本身不吸顶，横幅留在页首第一屏即可，避免与返回条层级纠缠。 */
+.pd-preview-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  margin: 0 0 var(--hb-s3);
+  padding: 9px var(--hb-s4);
+  border-radius: var(--hb-r1);
+  background: var(--hb-warning-soft);
+  color: var(--hb-warning-text);
+  font-size: var(--hb-text-base);
+}
+.pd-preview-banner svg { flex: 0 0 auto; }
+.pd-preview-banner--error {
+  background: var(--hb-danger-soft);
+  color: var(--hb-danger);
+}
 .pub-preview-lang {
   display: inline-flex;
   align-items: center;

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Edit3, Trash2, Save, X, Send, Undo2, EyeOff, MessageSquare } from 'lucide-react';
+import { Plus, Edit3, Trash2, Save, X, Send, Undo2, EyeOff, MessageSquare, Sparkles } from 'lucide-react';
 import {
   projects, events, subscriptions, getProjectById, sectors, Storage,
   logAudit, upsertContent, canEditContent, getPublishRecord, getActiveApproval,
   unpublishContent, withdrawSubmission, submitForReview, projectQuestions, replyProjectQuestion,
   testAccounts, getProjectOffering, upsertProjectOffering, removeProjectOffering,
-  projectStatusOf, formatExactAmount,
+  projectStatusOf, formatExactAmount, saveProjectDraft,
   holdings, getProjectDividendRecords, issueProjectDividend, payDividendRecord,
   exitEvents, createExitEvent, completeExitEvent, EXIT_TYPE_META,
 } from '../mock/data';
@@ -28,6 +28,42 @@ const bi = (v) => ({ zh: v?.zh || '', en: v?.en || '' });
 
 const RISK_LEVELS = ['低风险', '中风险', '中高风险', '高风险'];
 const ROADSHOW_STATUS = ['未開始', '進行中', '已結束'];
+
+/* AI 草稿预览演示数据（2026-12-14 内容块试点第二批）：
+   模拟「运营 AI 经 API 维护叙述段」的产物——三段块级草稿一次提交 p1，
+   saveProjectDraft 校验（纯文本 / zh 必填 / bullets ≥2 / 相邻 para 拒收 / 单块 600 字）
+   后返回带时效 token 的预览链接，新 tab 直达分析页签看真实渲染效果。
+   business 段 en 留空一处，验证英文回落繁體 + 「以繁體為準」标注。 */
+const DEMO_DRAFT_PATCH = {
+  business: [
+    { type: 'para', zh: 'OpenAI 的收入主要來自三條線：ChatGPT 訂閱（Plus 與企業版）、API 平台收費，以及與微軟的雲端授權分成。企業客戶占比快速上升，是當前增長的主要引擎。' },
+    { type: 'kv', label: { zh: '年收入規模（年化）', en: 'Annualized revenue' }, value: { zh: '約 34 億美元（2025 年中估算）', en: '≈ US$3.4B (mid-2025 est.)' } },
+    { type: 'kv', label: { zh: '企業客戶收入占比', en: 'Enterprise share' }, value: { zh: '約三成且持續上升', en: '≈30% and rising' } },
+    { type: 'kv', label: { zh: '增長最快業務', en: 'Fastest-growing line' }, value: { zh: 'ChatGPT 企業版席位', en: '' } },
+    { type: 'bullets', items: [
+      { zh: 'Anthropic：以企業安全與 Claude 系列切入，長文本與程式碼場景口碑強', en: 'Anthropic: enterprise security and the Claude family, strong in long-context and coding' },
+      { zh: 'Gemini：依託 Google 分發與 TPU 成本優勢，主打多模態與價格競爭', en: 'Gemini: Google distribution and TPU cost edge, multimodal and aggressive pricing' },
+      { zh: '開源模型：Llama 等免費授權持續侵蝕入門級 API 需求', en: 'Open models: free licenses like Llama keep eroding entry-level API demand' },
+    ] },
+    { type: 'note', zh: '上述收入與份額為公開報導整理的未經審計估算，僅供研究參考。' },
+  ],
+  financial: [
+    { type: 'kv', label: { zh: '年收入（年化）', en: 'Revenue (annualized)' }, value: { zh: '約 34 億美元', en: '≈ US$3.4B' } },
+    { type: 'kv', label: { zh: '年虧損', en: 'Net loss' }, value: { zh: '約 50 億美元', en: '≈ US$5.0B' } },
+    { type: 'kv', label: { zh: '現金儲備', en: 'Cash position' }, value: { zh: '約 10 億美元（2024 年底）', en: '≈ US$1.0B (end-2024)' } },
+    { type: 'para', zh: '推理成本是最大的單一支出項。推理效率提升與自有算力滲透使單位成本逐季下降，但訓練側投入仍在放大整體虧損。' },
+    { type: 'note', zh: '財務數據來自公開報導與外媒引述的內部資料，未經審計，僅供研究參考。' },
+  ],
+  pastDeal: [
+    { type: 'para', zh: '公司歷史融資均為一級市場輪次，無公開市場交易記錄，以下為主要輪次與估值節點。' },
+    { type: 'kv', label: { zh: '2025-03 軟銀領投輪', en: 'Mar 2025 SoftBank round' }, value: { zh: '投後估值 3,000 億美元 · 募資 400 億美元', en: 'US$300B post-money · US$40B raised' } },
+    { type: 'kv', label: { zh: '2024-10 輪', en: 'Oct 2024 round' }, value: { zh: '投後估值 1,570 億美元 · 募資 66 億美元', en: 'US$157B post-money · US$6.6B raised' } },
+    { type: 'bullets', items: [
+      { zh: '估值節點間隔約六個月，漲幅反映算力與訂閱增長預期', en: 'Valuation steps about six months apart, pricing in compute and subscription growth' },
+      { zh: '無二級市場流通，退出依賴併購或遠期 IPO', en: 'No secondary liquidity; exit depends on M&A or a distant IPO' },
+    ] },
+  ],
+};
 const CURRENCIES = ['USD', 'HKD', 'CNY'];
 
 function emptyDossier() {
@@ -439,6 +475,19 @@ export default function AdminProjects({ admin = null }) {
   const featuredCount = items.filter((p) => p.featured).length;
   const openCount = items.filter((p) => projectStatusOf(p.id) === 'open').length;
 
+  /* AI 草稿预览（2026-12-14 演示入口）：真实链路是运营 AI 调 API 存草稿、拿到带时效
+     token 的预览链接；这里用演示数据走同一个 saveProjectDraft（同套校验），
+     新 tab 直达 p1 分析页签，维护人在提交审批前自查块渲染效果。 */
+  const previewAIDraft = () => {
+    const res = saveProjectDraft('p1', DEMO_DRAFT_PATCH);
+    if (!res || res.ok === false) {
+      window.alert(`草稿校验未通过：${(res?.errors?.length && res.errors.join('；')) || res?.error || '未知错误'}`);
+      return;
+    }
+    const base = `${window.location.origin}${window.location.pathname}`;
+    window.open(`${base}${res.hash}`, '_blank');
+  };
+
   return (
     <div className="admin-page">
       <div className="admin-page-header">
@@ -446,6 +495,7 @@ export default function AdminProjects({ admin = null }) {
         <span className="text-muted admin-header-summary">
           共 {items.length} 条 · 精选 {featuredCount} · 可认购 {openCount}
         </span>
+        <button className="btn btn-md" onClick={previewAIDraft}><Sparkles size={16} /> AI 草稿预览（演示）</button>
         <button className="btn btn-md btn-primary" onClick={openNew}><Plus size={16} /> 新建档案</button>
       </div>
 
