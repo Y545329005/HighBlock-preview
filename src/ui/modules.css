@@ -959,6 +959,39 @@
 .hb-fund-group:first-child .hb-sec-h { margin-top: 0; }
 /* 末行不再自带底线：页脚那条上边线已经承担分隔，两条线只隔 20px 会读成表格画歪 */
 .hb-pholdlist .hb-phold:last-child { border-bottom: 0; }
+/* 基金段 · 非專業投資者（2026-12-14）：只講事實——範圍、要求、有效期。
+   不寫平台自述政策，也不解釋自己的機制；動作只有一個「了解專業投資者服務」。 */
+.hb-fund-gate { padding-top: var(--hb-s5); }
+.hb-fund-gate-title {
+  margin: 0;
+  font-size: var(--hb-text-2xl);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.4;
+}
+.hb-fund-gate-facts {
+  margin: var(--hb-s4) 0 var(--hb-s3);
+  border-top: 1px solid var(--hb-line);
+}
+.hb-fund-gate-facts > div {
+  display: flex;
+  gap: var(--hb-s3);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hb-line);
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+}
+.hb-fund-gate-facts dt {
+  flex: none;
+  width: 56px;
+  color: var(--hb-muted);
+}
+.hb-fund-gate-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.hb-fund-gate .hb-btn { margin-top: var(--hb-s2); }
+
 .hb-fund-pi {
   display: flex;
   flex-direction: column;

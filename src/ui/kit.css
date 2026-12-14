@@ -1958,7 +1958,7 @@
 /* 搜索框 + 赛道筹码一起吸顶（2026-12-02 反馈）：项目只会越来越多，
    找一条档案不该靠滚 8 屏。整块吸在页签下沿（--hb-sticky-h 由 DiscoverHeader
    实测写入，语言/字号变化自动跟随）；首屏位置不变，滚到页签下沿才停住。 */
-.hb-body > .hb-searchwrap {
+:is(.hb-body, .hb-feed-seg) > .hb-searchwrap {
   position: sticky;
   top: var(--hb-sticky-h, 49px);
   z-index: 9;
@@ -3733,10 +3733,17 @@
    封面下再一行「项目名 / 赛道 · 已结束 / 星标」。 */
 /* 路演段尾的项目预告（2026-12-10）：段头 + 项目墙，滑到底自动追加 12 张。
    段间给一条线——它是「换了一个话题」的边界；卡片间距沿用 .hb-wall。 */
-.hb-feed-events { min-width: 0; }
-/* 路演段与项目段之间只留呼吸，不再有段头（「过往项目 / 查看全部」已撤）：
-   页签本身就在说这一段是「项目」。0 高的哨兵同时充当分界线，DiscoverFeed 靠它判断当前段。 */
-.hb-feed-seam { height: 0; margin-top: var(--hb-s5); }
+/* 探索四段（2026-12-14）：每段一个容器，段与段只留呼吸、不画线、不加段头——
+   页签本身就在说这一段是什么。容器不吸顶，DiscoverFeed 靠它的 rect 判当前段。 */
+.hb-feed-seg { min-width: 0; }
+.hb-feed-seg + .hb-feed-seg { margin-top: var(--hb-s6); }
+/* 最后一段常常短于一屏（非 PI 的基金说明只有两三百像素），段顶到不了页签下沿：
+   点「基金」会滚到页面底部，看到的是研究卡 + 底部一小块说明——点哪个页签就该看到哪一段。
+   给它一屏高度，段顶才对齐得到；内容照常从段顶排，多出来的空间落在段尾。 */
+.hb-feed-seg[data-seg="funds"] { min-height: calc(100vh - var(--hb-sticky-h, 49px)); }
+@supports (height: 100dvh) {
+  .hb-feed-seg[data-seg="funds"] { min-height: calc(100dvh - var(--hb-sticky-h, 49px)); }
+}
 
 .hb-wall {
   display: grid;

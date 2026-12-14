@@ -259,9 +259,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // 探索（路演 + 项目）是一条连续滚动，位置由 DiscoverFeed 自己管：
-    // 切段、返回、深链落点都要求「停在原处」，统一回顶会把它们全部冲掉（2026-12-10）。
-    if (hash.path === 'events' || hash.path === 'projects') return;
+    // 探索四段（路演 / 项目 / 研究 / 基金）是一条连续滚动，位置由 DiscoverFeed 自己管：
+    // 切段、返回、深链落点都要求「停在原处」，统一回顶会把它们全部冲掉（2026-12-14）。
+    if (hash.path === 'events' || hash.path === 'projects'
+      || hash.path === 'insights' || hash.path === 'funds') return;
     window.scrollTo(0, 0);
   }, [hash]);
 
@@ -303,7 +304,7 @@ export default function App() {
       // 游客态认证页（登录 / 注册 / 找回 / 重置）由 App 早退分支或门控直接渲染，
       // resolveGate 对它们只会给「要登录」——放行，否则返回会跳过登录页（忘记密码 → 探索）。
       if (!isLoggedIn && AUTH_PATHS.has(target.path)) return true;
-      return !resolveGate({ path: target.path, isLoggedIn, user: currentUserData });
+      return !resolveGate({ path: target.path, param: target.param, isLoggedIn, user: currentUserData });
     };
     const stack = [...navStackRef.current];
     let target = '';
@@ -589,7 +590,7 @@ export default function App() {
     if (hash.path === 'publish-preview') {
       return <PublishPreview token={hash.param} />;
     }
-    const gate = resolveGate({ path: hash.path, isLoggedIn, user: currentUserData });
+    const gate = resolveGate({ path: hash.path, param: hash.param, isLoggedIn, user: currentUserData });
     if (gate?.type === 'login') {
       // 游客门控（2026-12-06）：URL 真正落地成 #login?from=<被拦页>——
       // 此前只把页面渲染成登录页、地址栏仍停在 #crypto/#asset，返回键无从知道来处。
@@ -612,7 +613,10 @@ export default function App() {
   // 2026-12-05 三格：探索（项目/路演/研究）/ 投资 / 资产。
   // 基金撤出底栏，收进资产页「基金持仓」卡；#funds 降为二级页（隐藏底栏、左上返回资产）。
   const TOP_LEVEL_PAGES = ['events', 'projects', 'insights', 'funds', 'invest', 'asset'];
-  const isTopLevel = TOP_LEVEL_PAGES.includes(hash.path);
+  // 2026-12-14：探索四段都是一级页；唯一例外是基金账户视图 #funds/holdings——
+  // 它是财富页「持仓明细」的二级页，带返回、不挂底栏。
+  const isTopLevel = TOP_LEVEL_PAGES.includes(hash.path)
+    && !(hash.path === 'funds' && hash.param === 'holdings');
   // 联动决定 BottomNav 显示 + .app-content 72px 留白（避免游客态 TopLevel 出现死间距）
   // 游客也可在公开页（探索 / 投资 / 我的）看到 Tab，否则进了探索页切不动
   const showBottomNav = isTopLevel && (isLoggedIn || PUBLIC_PATHS.has(hash.path));

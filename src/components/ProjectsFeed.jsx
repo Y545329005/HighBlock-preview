@@ -4,15 +4,15 @@
 //
 // 2026-12-10 第二轮：从整页拆成「段」——探索把路演与项目合成一条滚动（DiscoverFeed），
 // 页头与页签由外层统一渲染。这里只负责搜索条 / 赛道筛选 / 卡片墙本身。
-// 搜索条仍是 `.hb-body` 的直接子节点（吸顶规则写的就是 `> .hb-searchwrap`），
-// 所以本组件返回的是一组兄弟节点（fragment），外面不要再包一层 div。
+// 搜索条必须留在段容器里（吸顶规则是 `.hb-feed-seg > .hb-searchwrap`），
+// 这样它的吸顶范围止于项目段尾，不会跟到研究与基金段。
 //
 // 结构（2026-12-05 用户标注后定版）：
 // 1. 去掉「精选项目 / 更多项目」两段与段头，72 条一次平铺；前两张仍跨两列。
 // 2. 14 枚赛道筹码收成「全部 / 已关注 / 赛道」三枚，赛道开底部面板（12 个赛道 + 数量）。
 // 3. 搜索与赛道筛选仍可叠加；筛选/搜索后全部等宽（不再有「精选」的宽卡）。
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import {
   getLiveProjects,
@@ -29,7 +29,7 @@ import ProjectCard from '../components/ProjectCard';
 import { orderProjectList } from '../lib/projectOrder';
 import { HbEmpty, HbSheet } from '../ui/components';
 
-export default function ProjectsFeed({ navigate, setToast, isLoggedIn = true }) {
+export default function ProjectsFeed({ navigate, setToast, isLoggedIn = true, onContentChange }) {
   const { t, lang } = useLang();
   // 赛道入口交接（2026-12-05）：从赛道详情「查看全部项目」过来时带着赛道值，读一次即清；
   // 值不在 sectors 里（旧值 / 手改）就落回全部，不让列表空着。
@@ -44,6 +44,19 @@ export default function ProjectsFeed({ navigate, setToast, isLoggedIn = true }) 
   const query = q.trim().toLowerCase();
   // 关注变化要让「已关注」档当场重算（取消后那张卡必须立刻消失）。
   const [, setFavTick] = useState(0);
+
+  // 筛选 / 搜索会改变本段高度。探索是四段一条滚动，段一变矮浏览器就会把滚动夹到新底部、
+  // 把人甩进后面的段——所以一变就回段顶。
+  // 用「值有没有真的变」判断，不用 first-run 标记：严格模式会把挂载 effect 跑两遍，
+  // 标记在第二遍已经失效，会把刚打开的页面按到项目段顶。
+  const lastFilter = useRef({ q, sector });
+  useEffect(() => {
+    const prev = lastFilter.current;
+    if (prev.q === q && prev.sector === sector) return;
+    lastFilter.current = { q, sector };
+    if (onContentChange) onContentChange();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, sector]);
 
   const all = [...getLiveProjects()].sort((a, b) => (a.rank || 0) - (b.rank || 0));
 
@@ -174,8 +187,8 @@ export default function ProjectsFeed({ navigate, setToast, isLoggedIn = true }) 
           )
         ) : (
           <>
+            {/* 「到底了」只在整条探索的末尾出现：项目后面还有研究与基金，这里说结束是假话 */}
             <div className="hb-wall">{list.map((p, i) => renderCard(p, i < wideFirst))}</div>
-            <div className="hb-listend">— {t('到底了')} —</div>
           </>
         )}
       </div>

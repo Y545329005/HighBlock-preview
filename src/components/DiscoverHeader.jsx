@@ -146,9 +146,10 @@ export default function DiscoverHeader({ navigate, current, onChange, count, cou
             { key: 'events', label: t('路演') },
             { key: 'projects', label: t('项目档案') },
             { key: 'insights', label: t('研究') },
-            // 2026-12-10：基金产品属于「能投的」，从财富页移到探索第四段；财富只留持仓。
-            // 游客不显示：基金产品只向已登录用户开放，未确认 PI 的登录用户进页面只看服务说明。
-            ...(isLoggedIn ? [{ key: 'funds', label: t('基金') }] : []),
+            // 2026-12-14：四段对所有人一致（游客也看到「基金」）。段内对非 PI 只有服务说明，
+            // 不含产品名/净值/费率；「页签存在就必须滚到段」比「按身份少一枚」更重要——
+            // 同一排页签里一半滚一半换页，正是本轮要修的问题。
+            { key: 'funds', label: t('基金') },
           ]}
         />
       </div>

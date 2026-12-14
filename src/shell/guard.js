@@ -116,13 +116,17 @@ export const PUBLIC_PATHS = new Set([
 // 认证页：登录态不应停留（见下方 redirect 注释）
 export const AUTH_PATHS = new Set(['login', 'register', 'forgot-password', 'reset-password']);
 
-export function resolveGate({ path, isLoggedIn, user }) {
+export function resolveGate({ path, param, isLoggedIn, user }) {
   if (!isLoggedIn) {
     // 游客只看公开层；profile / invest / settings 是「放行 + 页内两态」，
     // 页面自己 early return 游客分支，不能在这里整页放行资产数据。
+    // 2026-12-14：探索的「基金」段对游客开放——段内只有一段服务说明（无产品名 / 净值 / 费率），
+    // 四个页签才能对所有人一致。基金账户视图（#funds/holdings）仍是登录面：
+    // 游客没有持仓，也没有可对账的东西。
+    if (path === 'funds') return param === 'holdings' ? { type: 'login' } : null;
     // PI 路由深链（基金详情 / 申购 / 对比）落到服务说明页，不把陌生人先推到登录墙：
     // 那一步既无产品信息，也让「为什么看不到」无从解释。
-    if (PI_ROUTES.has(path) || path === 'funds') return { type: 'redirect', to: 'pi-services' };
+    if (PI_ROUTES.has(path)) return { type: 'redirect', to: 'pi-services' };
     // login 仍返回 login（而不是放行）：renderPage 靠这个分支渲染登录页；
     // 放行会落 router 的 default，表现为「地址栏 #login、画面却是路演列表」。
     return PUBLIC_PATHS.has(path) ? null : { type: 'login' };

@@ -55,7 +55,6 @@ const AdvisorPage = lazy(() => import('../pages/Advisor'));
 const AnnualReview = lazy(() => import('../pages/AnnualReview'));
 const FeeCalculator = lazy(() => import('../pages/FeeCalculator'));
 // 第二批（2026-12-05）：研究 / 赛道详情 / 持仓详情 / 待办中心
-const Insights = lazy(() => import('../pages/Insights'));
 const InsightDetail = lazy(() => import('../pages/InsightDetail'));
 const SectorDetail = lazy(() => import('../pages/SectorDetail'));
 const HoldingDetail = lazy(() => import('../pages/HoldingDetail'));
@@ -255,10 +254,16 @@ function renderAppPageInner(path, param, ctx) {
   switch (path) {
     case 'search':
       return <SearchPage navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
-    case 'projects':
     case 'events':
-      // 2026-12-10：路演与项目合成一条滚动（DiscoverFeed），两个 hash 是同一份文档的两个落点。
+    case 'projects':
+    case 'insights':
+    case 'funds':
+      // 2026-12-14：探索四段合成一条滚动（DiscoverFeed），四个 hash 是同一份文档的四个落点。
       // focus 只决定初始落点；段切换由滚动与点按驱动，地址用 replace 跟随，不压导航栈。
+      // 例外：#funds/holdings 是基金账户视图（已投的），仍是独立二级页。
+      if (path === 'funds' && param === 'holdings') {
+        return <Funds navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
+      }
       return (
         <DiscoverFeed
           focus={path}
@@ -295,9 +300,6 @@ function renderAppPageInner(path, param, ctx) {
       // 我的 · 我的路演（2026-12-02）：报名记录的落点，金刚区第三格
       return <MyEvents navigate={navigate} goBack={goBack} />;
     // 一期基金
-    case 'funds':
-      // replaceNavigate：两签切换是同一页的视图切换，不压导航栈（返回键恒定回上一级，2026-12-06）
-      return <Funds tab={param} navigate={navigate} replaceNavigate={replaceNavigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'fund':
       return <FundDetail id={param} navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'fund-subscribe':
@@ -456,8 +458,6 @@ function renderAppPageInner(path, param, ctx) {
     case 'fee-calculator':
       return <FeeCalculator goBack={goBack} />;
     // 第二批（2026-12-05）
-    case 'insights':
-      return <Insights navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'insight':
       return <InsightDetail key={param} id={param} navigate={navigate} goBack={goBack} link={param2 === 'link'} token={param3} isLoggedIn={isLoggedIn} />;
     case 'sector':

@@ -4307,4 +4307,5 @@ export const en = {
   '命中风险名单，无法继续。': 'Matched a risk list; cannot continue.',
   '至少 12 位，可解锁钱包': 'At least 12 characters; also unlocks the wallet',
   '用于导入到其他钱包': 'For importing into another wallet',
+  '基金产品仅向专业投资者提供': "Fund products are for professional investors only",
 };
