@@ -1,7 +1,8 @@
-// 首页（2026-12-14 · 双格运营位）
+// 首页（2026-12-14 · 双格运营位；2026-12-15 移除待确权条）
 //
 // 首页只回答一件事：我的钱怎么样、下一步做什么。
-// 五段：资产卡 → 双格运营位 → 待确权（有才出现）→ 快捷 → 全部档案出口。
+// 四段：资产卡 → 双格运营位 → 快捷（下方 RWA 服务行）→ 全部档案出口。
+// 待确权条已从首页移除（2026-12-15 用户拍板）：待确权订单在财富页持仓列表里有胶囊与已冻结金额可查。
 //
 // 三条不能破的规则：
 // 1. 双格只放两条「性质不同」的内容（时间敏感 × 可行动），选品在 lib/homeOps.js；
@@ -12,14 +13,15 @@
 //    数据只走 getPlatformTotalHKD / getFundPortfolio，不在这里自己加。
 import {
   ArrowDownToLine, ChevronRight, FileSignature, FolderOpen,
-  Headphones, MessageCircle, Repeat,
+  Headphones, Landmark, MessageCircle, Repeat,
 } from 'lucide-react';
 import {
-  KYC_STATUS, contentText, currentUser, formatExactAmount, formatMoney,
-  getFundPortfolio, getLiveProjectById, getLiveProjects,
-  getPlatformOverview, getPlatformTotalHKD, getProjectOrders, projectTitle,
+  KYC_STATUS, contentText, currentUser, formatMoney,
+  getFundPortfolio, getLiveProjects,
+  getPlatformOverview, getPlatformTotalHKD, projectTitle,
 } from '../mock/data';
 import { getHomeOps } from '../lib/homeOps';
+import { featureEntry } from '../mock/features';
 import { useLang } from '../i18n';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -98,11 +100,12 @@ export default function Home({ navigate, isLoggedIn = true }) {
   const cash = pf ? pf.cashHKD : 0;
   const hold = Math.max(0, total - cash);
 
-  const orders = kycOk ? getProjectOrders(user.id) : [];
-  const pending = orders.filter((o) => o.status === 'pending_confirm');
-  const pendingOrder = pending.length ? pending[pending.length - 1] : null;
-  const pendingProject = pendingOrder ? getLiveProjectById(pendingOrder.projectId) : null;
   const projectCount = getLiveProjects().length;
+
+  // RWA 服務入口（2026-12-15）：不進雙格（時間敏感 × 可行動）也不進快捷 4 格（高頻賬戶動作），
+  // 掛在快捷之後、全部項目之前的一條服務行；游客 / 未認證分支同一相對位置（雙格之後、聲明之前）。
+  // 三態讀同一枚 featureEntry：hidden 不渲染；locked 落 coming-soon 鎖頁；live 走 #rwa。
+  const rwaEntry = featureEntry('rwa', '#rwa');
 
   const now = new Date();
   const dateText = lang === 'en'
@@ -166,25 +169,6 @@ export default function Home({ navigate, isLoggedIn = true }) {
               </section>
             ) : null}
 
-            {pendingOrder ? (
-              <button
-                type="button"
-                className="hb-home-pending"
-                onClick={() => navigate(`#subscription-doc/${pendingOrder.id}`)}
-              >
-                <span className="hb-home-pending-main">
-                  <span className="hb-home-pending-name">
-                    {pendingProject ? projectTitle(pendingProject, lang) : t('认购')}
-                    <span className="hb-home-pending-pill">{t('待确权')}</span>
-                  </span>
-                  <span className="hb-home-pending-sub">{t('已签约，定价后自动确权，无需操作')}</span>
-                </span>
-                <span className="hb-home-pending-amt">
-                  {`${pendingOrder.currency || 'USD'} ${formatExactAmount(pendingOrder.amount, pendingOrder.currency)}`}
-                </span>
-              </button>
-            ) : null}
-
             <div className="asset-grid hb-home-quick">
               <button type="button" className="asset-tile asset-tile--teal" onClick={() => navigate('#fund-operation/deposit')}>
                 <span className="asset-tile-ico"><ArrowDownToLine size={18} aria-hidden="true" /></span>
@@ -203,6 +187,17 @@ export default function Home({ navigate, isLoggedIn = true }) {
                 <span className="asset-tile-t">{t('文件中心')}</span>
               </button>
             </div>
+
+            {rwaEntry ? (
+              <button type="button" className="hb-home-rwa" onClick={() => navigate(rwaEntry.hash)}>
+                <span className="hb-home-rwa-ic" aria-hidden="true"><Landmark size={17} strokeWidth={1.8} /></span>
+                <span className="hb-home-rwa-txt">
+                  <b>{t('RWA 代币化')}</b>
+                  <small>{t('代币化路径咨询与机构对接')}</small>
+                </span>
+                <ChevronRight size={15} aria-hidden="true" className="hb-home-rwa-ch" />
+              </button>
+            ) : null}
 
             <button type="button" className="hb-home-all" onClick={() => navigate('#projects')}>
               {t('全部项目')}
@@ -235,6 +230,17 @@ export default function Home({ navigate, isLoggedIn = true }) {
                   <OpsCard key={card.key} card={card} navigate={navigate} t={t} lang={lang} />
                 ))}
               </section>
+            ) : null}
+
+            {rwaEntry ? (
+              <button type="button" className="hb-home-rwa" onClick={() => navigate(rwaEntry.hash)}>
+                <span className="hb-home-rwa-ic" aria-hidden="true"><Landmark size={17} strokeWidth={1.8} /></span>
+                <span className="hb-home-rwa-txt">
+                  <b>{t('RWA 代币化')}</b>
+                  <small>{t('代币化路径咨询与机构对接')}</small>
+                </span>
+                <ChevronRight size={15} aria-hidden="true" className="hb-home-rwa-ch" />
+              </button>
             ) : null}
 
             <p className="hb-home-disc">

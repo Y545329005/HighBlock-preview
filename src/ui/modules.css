@@ -2972,50 +2972,6 @@
   white-space: nowrap;
 }
 
-.hb-home-pending {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-s3);
-  width: 100%;
-  margin-top: 10px;
-  padding: 11px 13px;
-  border: 0;
-  border-radius: var(--hb-r1);
-  background: var(--hb-panel);
-  font: inherit;
-  color: var(--hb-text);
-  text-align: left;
-}
-.hb-home-pending:active { background: var(--hb-line); }
-.hb-home-pending-main { flex: 1; min-width: 0; }
-.hb-home-pending-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--hb-text-md);
-  font-weight: 700;
-}
-.hb-home-pending-pill {
-  padding: 1px 7px;
-  border-radius: var(--hb-r-pill);
-  background: rgba(234, 88, 12, 0.12);
-  color: var(--hb-warning-text);
-  font-size: var(--hb-text-2xs);
-  font-weight: 700;
-}
-.hb-home-pending-sub {
-  display: block;
-  margin-top: 3px;
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-}
-.hb-home-pending-amt {
-  flex: none;
-  font-size: var(--hb-text-sm);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 .hb-home-quick { margin-top: var(--hb-s4); }
 
 .hb-home-all {
@@ -3038,6 +2994,58 @@
   color: var(--hb-muted);
   font-size: var(--hb-text-sm);
   font-weight: 500;
+}
+
+/* RWA 服務入口行（2026-12-15）：掛首頁快捷之後、全部項目之前；游客分支在雙格之後。
+   居中的灰色塊（與待確權同一套），不進雙格（時間敏感 × 可行動）也不進快捷 4 格
+   （高頻賬戶動作）；一條 row 而已，不是第二個推薦位。 */
+.hb-home-rwa {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  width: 100%;
+  margin-top: var(--hb-s4);
+  padding: 11px 13px;
+  border: 0;
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  font: inherit;
+  color: var(--hb-text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-home-rwa:active {
+  background: var(--hb-line);
+}
+.hb-home-rwa-ic {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hb-r3);
+  background: var(--hb-bg);
+  color: var(--hb-gold-text);
+}
+.hb-home-rwa-txt {
+  flex: 1;
+  min-width: 0;
+}
+.hb-home-rwa-txt b {
+  display: block;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+}
+.hb-home-rwa-txt small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-home-rwa-ch {
+  flex: none;
+  color: var(--hb-muted);
 }
 
 .hb-home-guest { margin-top: var(--hb-s5); }
@@ -3086,3 +3094,420 @@
   color: var(--hb-muted);
 }
 
+
+/* =========================================================================
+   RWA 落地頁（2026-12-14）
+   頁面：src/pages/Rwa.jsx · 路由 #rwa
+   內容口徑：服務介紹 + 留資（無產品卡 / 無認購動作）；文案紅線寫在 Rwa.jsx 頭註釋。
+   黃金紀律：金色只做線、節點、圖標；正文用墨/灰；深底 hero 用現有 action 漸層。
+   ========================================================================= */
+.rwa-page {
+  padding-top: 0;
+}
+
+/* hero */
+.rwa-hero {
+  margin: var(--hb-s2) 0 0;
+  border-radius: var(--hb-r4);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--hb-action), var(--primary-strong));
+}
+.rwa-hero-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.rwa-hero-body {
+  padding: var(--hb-s2) var(--hb-s4) var(--hb-s5);
+  color: var(--hb-action-text);
+}
+.rwa-hero-eyebrow {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-text-xs);
+  letter-spacing: var(--hb-tracking-eyebrow);
+  color: var(--hb-gold);
+}
+.rwa-hero-title {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-display-sm);
+  line-height: 1.28;
+  letter-spacing: var(--hb-tracking-display);
+  font-weight: 700;
+}
+.rwa-hero-sub {
+  margin: 0;
+  font-size: var(--hb-text-base);
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.78);
+}
+.rwa-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--hb-s4);
+  padding: 10px 22px;
+  border: 0;
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  font: inherit;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rwa-cta:active {
+  transform: scale(0.97);
+}
+
+/* 適用對象籌碼 */
+/* 段落標題 */
+.rwa-h2 {
+  margin: var(--hb-s7) 0 var(--hb-s2);
+  font-size: var(--hb-text-3xl);
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* 服務三行 */
+.rwa-srv {
+  display: grid;
+  gap: var(--hb-s3);
+}
+.rwa-srv-item {
+  display: flex;
+  gap: var(--hb-s3);
+  align-items: flex-start;
+  padding: var(--hb-s3) var(--hb-s4);
+  border-radius: var(--hb-r2);
+  background: var(--hb-panel);
+}
+.rwa-srv-ic {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hb-r3);
+  background: var(--hb-bg);
+  color: var(--hb-gold-text);
+}
+.rwa-srv-item h3 {
+  margin: 0 0 2px;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+}
+.rwa-srv-item p {
+  margin: 0;
+  font-size: var(--hb-text-sm);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+/* 每條服務的「產出」行：買方用它判斷這次合作能不能交貨 */
+.rwa-srv-out {
+  display: block;
+  margin-top: 2px;
+  color: var(--hb-gold-text);
+}
+
+/* 適用對象（三類，讓訪客自我對號） */
+.rwa-aud {
+  display: grid;
+  gap: var(--hb-s1);
+}
+.rwa-aud-row {
+  display: flex;
+  gap: var(--hb-s3);
+  align-items: flex-start;
+  padding: var(--hb-s2) 0;
+}
+.rwa-aud-ic {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hb-r3);
+  background: var(--hb-panel);
+  color: var(--hb-gold-text);
+}
+.rwa-aud-row b {
+  display: block;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+}
+.rwa-aud-row small {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+
+/* 推進四步：每步寫「得到什麼」，不是只寫動作名 */
+.rwa-tl {
+  position: relative;
+  margin: var(--hb-s3) 0 0;
+  padding-left: 34px;
+}
+.rwa-tl::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 10px;
+  bottom: 18px;
+  border-left: 1px dashed var(--hb-gold-line);
+}
+.rwa-tl-step {
+  position: relative;
+  padding-bottom: var(--hb-s4);
+}
+.rwa-tl-step:last-child {
+  padding-bottom: 0;
+}
+.rwa-tl-dot {
+  position: absolute;
+  left: -34px;
+  top: 0;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-gold-soft);
+  border: 1px solid var(--hb-gold-line);
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-gold-text);
+  font-variant-numeric: tabular-nums;
+}
+.rwa-tl-step b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+}
+.rwa-tl-step span {
+  font-size: var(--hb-text-xs);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+/* 資質（牌照 / 主體 / 對象）：三行可核實事實 */
+.rwa-creds {
+  display: grid;
+  gap: var(--hb-s2);
+  margin-top: var(--hb-s4);
+  padding: var(--hb-s3) var(--hb-s4);
+  border-radius: var(--hb-r2);
+  background: var(--hb-panel);
+}
+.rwa-cred {
+  display: flex;
+  gap: var(--hb-s3);
+  align-items: baseline;
+  font-size: var(--hb-text-xs);
+}
+.rwa-cred b {
+  flex: none;
+  width: 36px;
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  color: var(--hb-muted);
+}
+.rwa-cred span {
+  min-width: 0;
+  color: var(--hb-text);
+}
+
+/* 留資表單（內嵌卡片） */
+.rwa-form {
+  margin-top: var(--hb-s7);
+  padding: var(--hb-s5) var(--hb-s4) var(--hb-s4);
+  border-radius: var(--hb-r4);
+  background: var(--hb-panel);
+  scroll-margin-top: var(--hb-s4);
+}
+.rwa-form-title {
+  margin: 0 0 3px;
+  font-size: var(--hb-text-2xl);
+  font-weight: 700;
+}
+.rwa-form-sub {
+  margin: 0 0 var(--hb-s4);
+  font-size: var(--hb-text-xs);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+.rwa-field {
+  display: block;
+  margin: 0 0 var(--hb-s3);
+}
+.rwa-field-label {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-bottom: 6px;
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+.rwa-field-label em {
+  font-style: normal;
+  color: var(--hb-danger);
+}
+.rwa-opt {
+  margin-left: 6px;
+  font-size: var(--hb-text-2xs);
+  color: var(--hb-muted);
+}
+.rwa-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r3);
+  background: var(--hb-bg);
+  font: inherit;
+  font-size: var(--hb-text-lg);
+  color: var(--hb-text);
+}
+.rwa-input::placeholder {
+  color: var(--hb-muted);
+}
+.rwa-input:focus {
+  outline: none;
+  border-color: var(--hb-gold);
+  box-shadow: 0 0 0 3px var(--hb-gold-soft);
+}
+.rwa-input.is-error {
+  border-color: var(--hb-danger);
+}
+@supports (-webkit-touch-callout: none) {
+  .rwa-input {
+    font-size: var(--hb-text-xl);
+  }
+}
+.rwa-tel {
+  display: flex;
+}
+.rwa-tel-pre {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--hb-line);
+  border-right: 0;
+  border-radius: var(--hb-r3) 0 0 var(--hb-r3);
+  background: var(--hb-bg);
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  color: var(--hb-text);
+}
+.rwa-tel .rwa-input {
+  border-radius: 0 var(--hb-r3) var(--hb-r3) 0;
+}
+.rwa-textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.rwa-err {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-danger);
+}
+.rwa-check {
+  display: flex;
+  gap: var(--hb-s2);
+  align-items: flex-start;
+  margin: var(--hb-s3) 0 var(--hb-s4);
+  font-size: var(--hb-text-xs);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+.rwa-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--hb-action);
+}
+.rwa-check span {
+  min-width: 0;
+}
+.rwa-link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--hb-text);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rwa-submit {
+  margin-top: var(--hb-s1);
+}
+
+/* 成功回執（就地替換表單） */
+.rwa-done {
+  padding: var(--hb-s3) 0 2px;
+  text-align: center;
+}
+.rwa-done-ic {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto var(--hb-s3);
+  display: grid;
+  place-items: center;
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-success-soft);
+  color: var(--hb-success-text);
+}
+.rwa-done-title {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-text-3xl);
+  font-weight: 700;
+}
+.rwa-done-sub {
+  margin: 0 0 var(--hb-s4);
+  font-size: var(--hb-text-base);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}
+.rwa-done-ref {
+  display: inline-flex;
+  gap: var(--hb-s2);
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-bg);
+  font-size: var(--hb-text-base);
+}
+.rwa-done-ref span {
+  color: var(--hb-muted);
+}
+.rwa-done-ref b {
+  font-weight: 700;
+  letter-spacing: var(--hb-tracking-code);
+  font-variant-numeric: tabular-nums;
+}
+.rwa-done-foot {
+  margin: var(--hb-s4) 0 0;
+  font-size: var(--hb-text-xs);
+  line-height: 1.6;
+  color: var(--hb-muted);
+}
+
+/* 頁腳聲明（不畫線，靠留白分組） */
+.rwa-legal {
+  margin: var(--hb-s6) 0 0;
+  font-size: var(--hb-text-2xs);
+  line-height: 1.7;
+  color: var(--hb-muted);
+}

@@ -1694,32 +1694,73 @@ const CONSULT_LEAD_NEXT = {
 export const consultLeads = [
   {
     id: 'cl1', userId: null, name: '周先生', channel: 'whatsapp', contact: '9123 4567', dialCode: '+852',
-    projectId: 'p2', projectTitle: 'SpaceX', submittedAt: `${seedShiftDate(-1)} 18:42:00`,
+    projectId: 'p2', projectTitle: 'SpaceX', source: 'project', submittedAt: `${seedShiftDate(-1)} 18:42:00`,
     status: 'new', managerId: null, note: '', updatedAt: '',
   },
   {
     id: 'cl2', userId: null, name: 'Ada Wong', channel: 'phone', contact: '6234 8890', dialCode: '+852',
-    projectId: null, projectTitle: '', submittedAt: `${seedShiftDate(0)} 09:12:00`,
+    projectId: null, projectTitle: '', source: 'direct', submittedAt: `${seedShiftDate(0)} 09:12:00`,
     status: 'new', managerId: null, note: '', updatedAt: '',
   },
   {
     id: 'cl3', userId: null, name: '陈先生', channel: 'telegram', contact: '@chen_cm', dialCode: '',
-    projectId: 'p9', projectTitle: 'Polymarket', submittedAt: `${seedShiftDate(-3)} 15:20:00`,
+    projectId: 'p9', projectTitle: 'Polymarket', source: 'project', submittedAt: `${seedShiftDate(-3)} 15:20:00`,
     status: 'contacted', managerId: 'am1', note: '首通未接，已留语音；约本周再拨。', updatedAt: `${seedShiftDate(-1)} 11:05:00`,
   },
   {
     id: 'cl4', userId: null, name: '林小姐', channel: 'wechat', contact: 'linfifi_hk', dialCode: '',
-    projectId: 'p4', projectTitle: 'DeepSeek', submittedAt: `${seedShiftDate(-6)} 20:08:00`,
+    projectId: 'p4', projectTitle: 'DeepSeek', source: 'project', submittedAt: `${seedShiftDate(-6)} 20:08:00`,
     status: 'converted', managerId: 'am2', note: '已转由陈志豪跟进，客户完成 KYC。', updatedAt: `${seedShiftDate(-2)} 10:30:00`,
   },
   {
     id: 'cl5', userId: null, name: 'Kelvin Ho', channel: 'phone', contact: '5100 7788', dialCode: '+852',
-    projectId: null, projectTitle: '', submittedAt: `${seedShiftDate(-10)} 12:00:00`,
+    projectId: null, projectTitle: '', source: 'direct', submittedAt: `${seedShiftDate(-10)} 12:00:00`,
     status: 'closed', managerId: null, note: '重复留资（同号已存在），已合并。', updatedAt: `${seedShiftDate(-9)} 09:00:00`,
+  },
+  // RWA 落地页线索（2026-12-14）：覆盖 待跟进 / 已联系 / 已转客户 三态。
+  // 没有这两条种子，后台筛选「RWA 服务」永远是空的，演示时看不到该分支。
+  {
+    id: 'clrwa01', userId: null, name: '陳志明', channel: 'phone', contact: '9021 3344', dialCode: '+852',
+    email: 'cm.chan@harbourasset.com.hk',
+    message: '想了解債券組合代幣化的發行路徑與時間表。',
+    projectId: null, projectTitle: '', source: 'rwa', ref: 'RWA-8K3M2Q',
+    submittedAt: `${seedShiftDate(-1)} 14:05:00`,
+    status: 'new', managerId: null, note: '', updatedAt: '',
+  },
+  {
+    id: 'clrwa02', userId: null, name: 'Grace Lau', channel: 'phone', contact: '6120 4488', dialCode: '+852',
+    email: 'grace.lau@palmerfund.com.hk',
+    message: '貨幣基金份額代幣化的合規要求與託管安排。',
+    projectId: null, projectTitle: '', source: 'rwa', ref: 'RWA-2F9X7D',
+    submittedAt: `${seedShiftDate(-4)} 10:22:00`,
+    status: 'contacted', managerId: 'am1', note: '已電話初步溝通，客戶關注貨基份額上鏈的託管方案。', updatedAt: `${seedShiftDate(-3)} 16:40:00`,
+  },
+  {
+    id: 'clrwa03', userId: null, name: '王先生', channel: 'phone', contact: '6388 1290', dialCode: '+852',
+    email: '', message: '私募信貸資產代幣化的分銷渠道。',
+    projectId: null, projectTitle: '', source: 'rwa', ref: 'RWA-5T1B9N',
+    submittedAt: `${seedShiftDate(-7)} 09:48:00`,
+    status: 'converted', managerId: 'am2', note: '已轉介團隊跟進機構合作。', updatedAt: `${seedShiftDate(-5)} 15:10:00`,
   },
 ];
 
 export const CONSULT_CHANNELS = ['phone', 'telegram', 'whatsapp', 'wechat'];
+
+// 线索来源（2026-12-14）：项目咨询 / 立即咨询 / RWA 服务。
+// 老快照没有 source 字段：由 projectId 推导（见 leadSourceOf 与 77→78 迁移），不丢历史行。
+export const CONSULT_LEAD_SOURCES = ['rwa', 'project', 'direct'];
+
+export const CONSULT_LEAD_SOURCE_LABELS = {
+  rwa: 'RWA 服务',
+  project: '项目咨询',
+  direct: '立即咨询',
+};
+
+export function leadSourceOf(lead) {
+  if (!lead) return 'direct';
+  if (CONSULT_LEAD_SOURCES.includes(lead.source)) return lead.source;
+  return lead.projectId ? 'project' : 'direct';
+}
 
 export const CONSULT_CHANNEL_LABELS = {
   phone: '手机号',
@@ -1774,16 +1815,35 @@ export function assignConsultLead(id, managerId, { operator = '运营后台' } =
   return updateConsultLead(id, { managerId }, { operator });
 }
 
-export function submitConsultLead({ name, channel, contact, dialCode = '', projectId = null, userId = null }) {
+export function submitConsultLead({
+  name,
+  channel,
+  contact,
+  dialCode = '',
+  projectId = null,
+  userId = null,
+  source = null,
+  email = '',
+  message = '',
+}) {
   const n = String(name || '').trim();
   const c = String(contact || '').trim();
   if (!n || !c || !CONSULT_CHANNELS.includes(channel)) return null;
+  // RWA 落地页（2026-12-14）：电邮选填，但填了就必须是合法地址；留言上限 500 字。
+  // 校验在数据层再兜一次底，不依赖页面——直接调函数也不能写进脏线索。
+  const mail = String(email || '').trim();
+  if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return null;
+  const msg = String(message || '').trim().slice(0, 500);
   const isTel = channel === 'phone' || channel === 'whatsapp';
   // 从项目详情进来的留资带项目上下文：客户经理回电第一句就能对上「你问的是哪个」。
   // 存 id + 标题快照——项目下架后 id 查不到，标题仍能说明这条线索问的是什么。
   const project = projectId ? getLiveProjectById(projectId) : null;
+  const id = `cl${Date.now()}${Math.floor(Math.random() * 100)}`;
+  const src = CONSULT_LEAD_SOURCES.includes(source)
+    ? source
+    : (project ? 'project' : 'direct');
   const rec = {
-    id: `cl${Date.now()}${Math.floor(Math.random() * 100)}`,
+    id,
     userId,
     name: n,
     channel,
@@ -1791,12 +1851,17 @@ export function submitConsultLead({ name, channel, contact, dialCode = '', proje
     dialCode: isTel ? String(dialCode || '+852') : '',
     projectId: project ? project.id : null,
     projectTitle: project ? project.title : '',
+    source: src,
     submittedAt: formatNow(),
     status: 'new',
     managerId: null,
     note: '',
     updatedAt: '',
   };
+  if (mail) rec.email = mail;
+  if (msg) rec.message = msg;
+  // 查詢編號（完成卡回顯）：由线索 id 末 6 位派生，不另设计数器，后台可凭此对单
+  if (src === 'rwa') rec.ref = `RWA-${id.slice(-6).toUpperCase()}`;
   consultLeads.unshift(rec);
   Storage.save();
   return rec;
@@ -13379,7 +13444,9 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
 // 73→74（2026-12-05）：APP 名称回退 HighBlock（合规裁定：名称须与持牌主体一致，撤销 12-02 的 HKBTC 改名）。
 //     快照 platformBrand.nameZh 回退并删 entityShort；《公司简介》《牌照及监管信息》换 v1.2 新种子。
 //     platformBrand 属快照恢复范围，不升版旧会话继续显示 HKBTC（35 号版本同类教训）。
-const STATE_VERSION = 76;
+// 77→78（2026-12-14）：咨询线索新增 source（rwa / project / direct）与 RWA 的 email / message / ref。
+//     旧快照里的线索没有 source，后台「来源」列会全部落到兜底；迁移按 projectId 回填，幂等。
+const STATE_VERSION = 78;
 
 // ========== 快照迁移（2026-11-05） ==========
 // 机制：load 时按版本逐级跑迁移函数，跑不到 STATE_VERSION 才整体丢弃。
@@ -13388,6 +13455,20 @@ const STATE_VERSION = 76;
 // 边界：只给「结构变化可逆推」的版本补迁移函数；没补的版本仍按旧行为丢弃（安全兜底，
 // 宁可重来也不要用半新半旧的数据）。迁移函数必须是纯数据变换（不读写 localStorage、不 push 通知）。
 const SNAPSHOT_MIGRATIONS = {
+  // 77 → 78（2026-12-14）：咨询线索补 source；旧行按 projectId 推导（项目咨询 / 立即咨询）。
+  77: (data) => {
+    (data.consultLeads || []).forEach((l) => {
+      if (!l || typeof l !== 'object') return;
+      if (!CONSULT_LEAD_SOURCES.includes(l.source)) l.source = l.projectId ? 'project' : 'direct';
+    });
+    return data;
+  },
+  // 76 → 77（2026-12-14）：最短持有期确认是历史遗留字段，从基金产品模型删除。
+  // 旧快照里的 fund.minHoldMonths 一并清掉；该字段从未参与赎回判定（判定只读 lockMonths）。
+  76: (data) => {
+    (data.funds || []).forEach((f) => { if (f && typeof f === 'object') delete f.minHoldMonths; });
+    return data;
+  },
   // 75 → 76（2026-12-10）：新增数法转换配置与订单；旧快照保留原样，缺 key 用种子。
   75: (data) => data,
   // 74 → 75（2026-12-10）：新增功能开关覆盖层；基金货架收窄到 5 只自营私募，

@@ -135,6 +135,15 @@ export const FEATURES = {
     appPaths: ['cies'],
     adminMenus: ['cies'],
   },
+  // RWA 代幣化落地頁（2026-12-14）：公開留資頁（#rwa），本期先不掛對外入口，深鏈可達。
+  // locked 落統一 ComingSoon；hidden 深鏈由 guard 的 hiddenRedirectForAppPath 回落首頁。
+  rwa: {
+    state: FEATURE_STATE.LIVE,
+    title: 'RWA 代币化',
+    note: '代币化路径咨询与机构对接。',
+    appPaths: ['rwa'],
+    redirectTo: 'home',
+  },
   // 质押额度（2026-12-05 锁态）：形态属 SFC 第 8 类「证券保证金融资」，
   // 1/4/9 类不含。页面与数据保留，等牌照或持牌合作方确定后再开。
   pledge: {

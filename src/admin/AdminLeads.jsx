@@ -6,6 +6,9 @@ import {
   CONSULT_LEAD_STATUS,
   consultLeadStatusMeta,
   CONSULT_CHANNEL_LABELS,
+  CONSULT_LEAD_SOURCES,
+  CONSULT_LEAD_SOURCE_LABELS,
+  leadSourceOf,
   accountManagers,
 } from '../mock/data';
 
@@ -40,8 +43,14 @@ function contactText(lead) {
   return tel ? `${lead.dialCode || '+852'} ${lead.contact}` : lead.contact;
 }
 
+// 来源标签（2026-12-14）：项目咨询 / 立即咨询 / RWA 服务。老快照缺少 source 时由 leadSourceOf 推导。
+function sourceLabel(lead) {
+  return CONSULT_LEAD_SOURCE_LABELS[leadSourceOf(lead)] || '立即咨询';
+}
+
 export default function AdminLeads({ admin }) {
   const [filter, setFilter] = useState('all');
+  const [sourceFilter, setSourceFilter] = useState('all');
   const [keyword, setKeyword] = useState('');
   const [selected, setSelected] = useState(null);
   const [note, setNote] = useState('');
@@ -67,7 +76,11 @@ export default function AdminLeads({ admin }) {
   const kw = keyword.trim().toLowerCase();
   const rows = leads
     .filter((l) => (filter === 'all' ? true : l.status === filter))
-    .filter((l) => !kw || [l.name, l.contact, l.projectTitle, l.note, contactText(l)].some((v) => String(v || '').toLowerCase().includes(kw)));
+    .filter((l) => (sourceFilter === 'all' ? true : leadSourceOf(l) === sourceFilter))
+    .filter((l) => !kw || [
+      l.name, l.contact, l.email, l.message, l.ref, l.projectTitle, l.note,
+      sourceLabel(l), contactText(l),
+    ].some((v) => String(v || '').toLowerCase().includes(kw)));
 
   const open = (lead) => {
     setSelected(lead);
@@ -89,14 +102,16 @@ export default function AdminLeads({ admin }) {
     apply({ managerId: managerId || null, note: note.trim() }, '归属与备注已保存');
   };
 
-  const copyContact = async () => {
+  const copyText = async (text, label) => {
     try {
-      await navigator.clipboard.writeText(contactText(selected));
-      setMsg('联系方式已复制');
+      await navigator.clipboard.writeText(text);
+      setMsg(`${label}已复制`);
     } catch (e) {
       setMsg('复制失败，请手动选择');
     }
   };
+
+  const copyContact = () => copyText(contactText(selected), '联系方式');
 
   return (
     <div className="admin-page">
@@ -119,11 +134,23 @@ export default function AdminLeads({ admin }) {
         ))}
         <input
           className="admin-search-input"
-          placeholder="搜索姓名 / 联系方式 / 项目 / 备注"
-          aria-label="搜索姓名 / 联系方式 / 项目 / 备注"
+          placeholder="搜索姓名 / 联系方式 / 电邮 / 项目 / 备注"
+          aria-label="搜索姓名 / 联系方式 / 电邮 / 项目 / 备注"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
         />
+      </div>
+
+      <div className="admin-filter-row">
+        {[{ key: 'all', label: '全部来源' }, ...CONSULT_LEAD_SOURCES.map((s) => ({ key: s, label: CONSULT_LEAD_SOURCE_LABELS[s] }))].map((f) => (
+          <button
+            key={f.key}
+            className={`admin-filter-btn ${sourceFilter === f.key ? 'active' : ''}`}
+            onClick={() => setSourceFilter(f.key)}
+          >
+            {f.label}
+          </button>
+        ))}
       </div>
 
       {msg ? <p className="text-muted admin-header-summary" style={{ marginBottom: 8 }}>{msg}</p> : null}
@@ -155,8 +182,9 @@ export default function AdminLeads({ admin }) {
               </span>
               <span className="col-contact">{contactText(l)}</span>
               <span className="col-project">
-                {l.projectTitle || '—'}
-                {l.projectId ? <span className="text-muted text-sm"> · {l.projectId}</span> : null}
+                {sourceLabel(l)}
+                {l.projectTitle ? <span className="text-muted text-sm"> · {l.projectTitle}</span> : null}
+                {l.ref ? <span className="text-muted text-sm"> · {l.ref}</span> : null}
               </span>
               <span className="col-date">{l.submittedAt}</span>
               <span className="col-owner">{manager ? manager.name : <span className="text-muted">未分配</span>}</span>
@@ -207,10 +235,25 @@ export default function AdminLeads({ admin }) {
               </div>
 
               <p className="admin-form-hint">
-                来源：{selected.projectTitle || '探索页立即咨询'}
-                {selected.projectId ? `（${selected.projectId}）` : ''} · 提交 {selected.submittedAt}
+                来源：{sourceLabel(selected)}
+                {selected.projectTitle ? ` · ${selected.projectTitle}` : ''}
+                {selected.projectId ? `（${selected.projectId}）` : ''}
+                {selected.ref ? ` · 查询编号 ${selected.ref}` : ''} · 提交 {selected.submittedAt}
                 {selected.userId ? ` · 账号 ${selected.userId}` : ' · 游客留资（无账号）'}
               </p>
+
+              {selected.email || selected.message ? (
+                <div className="form-group">
+                  <label className="form-label">查询内容</label>
+                  {selected.email ? (
+                    <div className="admin-lead-contact">
+                      <span>电邮：{selected.email}</span>
+                      <button className="btn-icon" title="复制电邮" aria-label="复制电邮" onClick={() => copyText(selected.email, '电邮')}><Copy size={15} /></button>
+                    </div>
+                  ) : null}
+                  {selected.message ? <p className="admin-form-hint">留言：{selected.message}</p> : null}
+                </div>
+              ) : null}
 
               <div className="form-group">
                 <label className="form-label">归属客户经理</label>
