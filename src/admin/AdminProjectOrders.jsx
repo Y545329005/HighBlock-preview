@@ -88,7 +88,7 @@ export default function AdminProjectOrders({ navigate, detailId }) {
       : kind === 'refund' ? refundProjectOrder(id)
         : cancelProjectOrder(id);
     if (!res.ok) { setMsg(res.error); return; }
-    setMsg(kind === 'confirm' ? '已确权，份额已计入客户持仓' : kind === 'refund' ? '已标记未获配，额度已解冻' : '订单已撤销');
+    setMsg(kind === 'confirm' ? '已确权，份额已计入客户持仓' : kind === 'refund' ? '未获配，冻结金额已解冻' : '订单已撤销');
     refresh();
   };
   const reviewAct = (id, pass) => {

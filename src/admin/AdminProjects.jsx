@@ -18,7 +18,7 @@ import {
    现版分三块：
      基础信息（title / titleEn / sector / note / featured / rank / 封面）
      研究档案（dossier：概览事实 + 业务 / 财务 / 风险 / 融资，双语）
-     发售条款（projectOfferings：可认购 / 额度已满 / 无 → 纯咨询）
+     发售条款（projectOfferings：可认购 / 认购已结束 / 无 → 纯咨询）
    研究与发售分开保存：发售状态不触发档案发布指纹（2026-12-05 口径）。
    来源链接、图表数据仍由导入脚本维护，本版不编辑（页面上不假装可编）。 */
 
@@ -432,7 +432,7 @@ export default function AdminProjects({ admin = null }) {
   const statusPill = (pid) => {
     const st = projectStatusOf(pid);
     if (st === 'open') return <span className="status-badge admin-status-approved">可认购</span>;
-    if (st === 'wait') return <span className="status-badge admin-status-pending">额度已满</span>;
+    if (st === 'wait') return <span className="status-badge admin-status-pending">认购已结束</span>;
     return <span className="status-badge admin-status-closed">纯咨询</span>;
   };
 
@@ -454,7 +454,7 @@ export default function AdminProjects({ admin = null }) {
           ['all', '全部'],
           ['featured', '精选'],
           ['open', '可认购'],
-          ['wait', '额度已满'],
+          ['wait', '认购已结束'],
           ['ended', '纯咨询'],
         ].map(([k, label]) => (
           <button key={k} className={`admin-filter-btn ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{label}</button>
@@ -638,7 +638,7 @@ export default function AdminProjects({ admin = null }) {
                             <label className="form-label">状态</label>
                             <select className="form-input" value={form.offering.status} onChange={(e) => setOffering({ status: e.target.value })}>
                               <option value="open">可认购</option>
-                              <option value="wait">额度已满</option>
+                              <option value="wait">认购已结束</option>
                             </select>
                           </div>
                           <div className="form-group">
@@ -964,7 +964,7 @@ export default function AdminProjects({ admin = null }) {
                 {offering ? (
                   <>
                     <span>{offering.currency} {formatExactAmount(offering.minAmount)} 起</span>
-                    <span className="text-muted text-sm">{st === 'open' ? '可认购' : '额度已满'}</span>
+                    <span className="text-muted text-sm">{st === 'open' ? '可认购' : '认购已结束'}</span>
                   </>
                 ) : (
                   <span className="text-muted">纯咨询</span>
