@@ -104,7 +104,7 @@ export default function ConsultPage({ goBack, setToast, isLoggedIn = false, proj
         subtitle={done ? t('您的客户经理会尽快与您联络') : t('请留下您的联系方式，我们会尽快与您联络')}
         compact={done}
         showLogin={!isLoggedIn}
-        onBack={() => goBack('#events')}
+        onBack={() => goBack('#home')}
       />
 
       <div className="auth-body">

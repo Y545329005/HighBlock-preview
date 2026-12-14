@@ -1515,6 +1515,12 @@
   min-height: 32px;
 }
 
+/* 2026-12-15 页头迁移后探索只剩「右侧动作」（游客咨询胶囊 / embed 返回键） */
+.hb-disc-head--end {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .hb-disc-side {
   display: flex;
   align-items: center;
@@ -1615,7 +1621,11 @@
    37px 的字顶与 28px 的胶囊底只隔 10px，读起来挤。上距取 --hb-s4（18），
    与页头自身 18px 上留白同一档；下距维持 12px，页签基线不动。 */
 .hb-disc-title .hb-display {
-  margin: var(--hb-s4) 0 12px;
+  margin: 0 0 12px;
+}
+/* 动作行存在时（游客 / embed）标题与动作行之间留 18px；登录态内容头无动作行不再空一截 */
+.hb-disc-head + .hb-disc-title .hb-display {
+  margin-top: var(--hb-s4);
 }
 
 /* 统计位与标题同基线，且必须落在右上角动作（EN / 铃铛）下方：

@@ -9,7 +9,7 @@ import { PI_ROUTES } from '../lib/contentTier';
 // hash 解析：#path/param/param2/param3?query（与 App.jsx 原实现逐字等价）
 export function parseHash(hash) {
   // hash 里可能带 query string（如 #project/p3?reset=1），先剥离 ? 及后面的内容
-  const h = (hash.replace(/^#/, '').split('?')[0]) || 'events';
+  const h = (hash.replace(/^#/, '').split('?')[0]) || 'home';
   const parts = h.split('/');
   const path = parts[0];
   const param = parts[1] || null;
@@ -172,13 +172,14 @@ export function resolveGate({ path, param, isLoggedIn, user }) {
     }
   }
   if (KYC_PATHS.has(path) && path !== 'kyc-submitted') {
-    return { type: 'redirect', to: 'events' };
+    return { type: 'redirect', to: 'home' };
   }
   // 已登录访问 auth 页（2026-12-02 实测）：renderAppPage 没有 login/register 等 case，
   // 放行会落到 default 渲染资讯页——表现为「地址栏是 #login，页面却是探索列表、底部菜单还消失」。
-  // 登录态没有理由停在 auth 页，统一回探索；KYC/PI 未过的用户由下一轮判定接走。
+  // 登录态没有理由停在 auth 页，统一回首页（2026-12-15 兜底统一为默认落点）；
+  // KYC/PI 未过的用户由下一轮判定接走。
   if (isLoggedIn && AUTH_PATHS.has(path)) {
-    return { type: 'redirect', to: 'events' };
+    return { type: 'redirect', to: 'home' };
   }
   return null;
 }

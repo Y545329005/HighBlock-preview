@@ -13,8 +13,10 @@
 //    数据只走 getPlatformTotalHKD / getFundPortfolio，不在这里自己加。
 import {
   ArrowDownToLine, ChevronRight, FileSignature, FolderOpen,
-  Headphones, Landmark, MessageCircle, Repeat,
+  Headphones, Landmark, MessageCircle, Repeat, UserRound,
 } from 'lucide-react';
+import EnvSwitch from '../components/EnvSwitch';
+import AuthNudge from '../components/AuthNudge';
 import {
   KYC_STATUS, contentText, currentUser, formatMoney,
   getFundPortfolio, getLiveProjects,
@@ -115,26 +117,49 @@ export default function Home({ navigate, isLoggedIn = true }) {
   return (
     <div className="hb-app">
       <div className="hb-page">
+        {/* 全局工具行（2026-12-15 从探索页头迁来，方案 A）：头像 → 我的、
+            投资 / Web3 环境切换、在线客服 / 游客立即咨询；下方才是问候与资产。 */}
+        <div className="hb-home-tools">
+          <div className="hb-disc-side">
+            <button
+              type="button"
+              className="hb-headbtn hb-disc-me"
+              onClick={() => navigate('#profile')}
+              aria-label={t('我的')}
+            >
+              <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+          <EnvSwitch
+            active="invest"
+            onInvest={() => navigate('#home')}
+            onWeb3={() => navigate('#wallet')}
+            onWeb3Intent={() => { import('./wallet/WalletApp'); }}
+          />
+          <div className="hb-disc-side hb-disc-side--end">
+            {isLoggedIn ? (
+              <button
+                type="button"
+                className="hb-headbtn"
+                onClick={() => navigate('#support')}
+                aria-label={t('在线客服')}
+              >
+                <Headphones size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            ) : (
+              <a className="hb-consult-pill" href="#consult">
+                <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
+                {t('立即咨询')}
+              </a>
+            )}
+          </div>
+        </div>
+
         <header className="hb-home-head">
           <div>
             <h1 className="hb-home-hi">{t('您好')}</h1>
             <p className="hb-home-date">{dateText}</p>
           </div>
-          {isLoggedIn ? (
-            <button
-              type="button"
-              className="hb-headbtn"
-              onClick={() => navigate('#support')}
-              aria-label={t('在线客服')}
-            >
-              <Headphones size={18} strokeWidth={1.8} aria-hidden="true" />
-            </button>
-          ) : (
-            <a className="hb-consult-pill" href="#consult">
-              <MessageCircle size={15} strokeWidth={2} aria-hidden="true" />
-              {t('立即咨询')}
-            </a>
-          )}
         </header>
 
         {kycOk ? (
@@ -160,6 +185,10 @@ export default function Home({ navigate, isLoggedIn = true }) {
                 </div>
               )}
             </section>
+
+            {/* 认证进度条（2026-12-15 从探索页头迁来）：首页已有认证/登录卡片的
+                非 KYC / 游客分支不重复渲染，这里只补 KYC 已过的 PI 认证触点。 */}
+            <AuthNudge navigate={navigate} isLoggedIn={isLoggedIn} />
 
             {ops.cards.length ? (
               <section className={`hb-home-ops${ops.cards.length === 1 ? ' is-single' : ''}`}>

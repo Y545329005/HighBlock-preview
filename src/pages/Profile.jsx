@@ -42,7 +42,7 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
   // 73px 的顶栏本来是 44px 返回键 + 留白撑起来的，删标题省不了它；并进来才是真省。
   // 320 下邮箱会省略号收尾（.hb-profile-email 已是 nowrap + ellipsis），不折行。
   const backButton = (
-    <button className="hb-back hb-profile-back" aria-label={t('返回')} onClick={() => goBack('#events')}>
+    <button className="hb-back hb-profile-back" aria-label={t('返回')} onClick={() => goBack('#home')}>
       <ArrowLeft size={20} />
     </button>
   );

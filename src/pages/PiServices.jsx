@@ -43,7 +43,7 @@ export default function PiServices({ navigate, goBack, isLoggedIn = false }) {
     <div className="hb-app">
       <div className="hb-page">
         <div className="hb-detailbar">
-          <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#events')}>
+          <button className="hb-back" aria-label={t('返回')} onClick={() => goBack('#home')}>
             <ArrowLeft size={20} />
           </button>
           <span className="hb-detailbar-title">{t('专业投资者服务')}</span>

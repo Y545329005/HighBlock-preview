@@ -8,7 +8,7 @@ import { getDiscoverSegment, isDiscoverPath } from '../shell/discover';
 // （时间敏感 × 可行动）+ 待确权 + 快捷。它不承担内容流：档案/路演/研究仍在探索。
 // 默认落点与登录后落点都是首页（见 App.jsx 的 HOME_TRACK 与 AuthPages.finishLogin）。
 //
-// 「我的」仍不占格：入口在探索页头左上角头像（DiscoverHeader），底层路由仍是二级页。
+// 「我的」仍不占格：入口在首页顶部左上角头像（Home），底层路由仍是二级页。
 const TABS = [
   { key: 'home', label: '首页', icon: Home },
   { key: 'discover', label: '探索', icon: Compass },

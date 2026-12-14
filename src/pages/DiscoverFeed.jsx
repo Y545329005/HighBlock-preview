@@ -174,7 +174,6 @@ export default function DiscoverFeed({
             ) : undefined
           }
           isLoggedIn={isLoggedIn}
-          showMe={!embed}
         />
 
         <div className="hb-body">

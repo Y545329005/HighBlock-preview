@@ -184,7 +184,7 @@ export default function App() {
   // 新 hash == 栈顶 → 弹栈（页面内 goBack / 浏览器 back / 浏览器 forward 的统一入口）；
   // 否则 → 压入上一页（前进导航）。navigate 本身不手动压栈，全靠 hashchange 校正。
   const navStackRef = useRef([]);
-  const lastHashRef = useRef(hash.full || 'projects');
+  const lastHashRef = useRef(hash.full || 'home');
   // goBack 走 fallback（栈空）时的「返回语义」标记：hashchange 消费后即清。
   // fallback 跳转若被按前进压栈，深链直入详情→返回列表后子页残留在栈里，
   // 下次返回时「栈顶优先」弹回子页——列表⇄详情双返回键页成死循环
@@ -196,9 +196,9 @@ export default function App() {
       const newHash = parseHash(window.location.hash);
       const newFull = newHash.full || 'projects';
       const prevFull = lastHashRef.current;
-      // 钱包环境来路（2026-12-13）：胶囊「投资」回进入前那一页，深链落探索。
+      // 钱包环境来路（2026-12-13）：胶囊「投资」回进入前那一页，深链落首页（2026-12-15）。
       if (!String(prevFull).startsWith('wallet') && String(newFull).startsWith('wallet')) {
-        setWalletEntry(prevFull ? `#${prevFull}` : '#projects');
+        setWalletEntry(prevFull ? `#${prevFull}` : '#home');
       }
       // 赛道地图下线（2026-12-06）：运行期旧深链同样落回项目列表。
       // replaceState 不触发 hashchange，所以这里手动 setHash。
@@ -226,7 +226,7 @@ export default function App() {
     };
     window.addEventListener('hashchange', onHashChange);
     if (!window.location.hash || window.location.hash === '#') {
-      window.location.hash = 'events';
+      window.location.hash = 'home';
     }
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
@@ -384,7 +384,7 @@ export default function App() {
         // 公开研究对所有身份开放；未确认 PI 的用户在项目交易层看到锁定卡，
         // 点基金等 PI 路由时由路由层落 #pi-services。演示账号 u3（KYC 已过、PI 未认证）
         // 因此能直接看到「研究公开 / 交易锁定」的真实形态，而不是被甩去认证流程页。
-        navigate('events');
+        navigate('home');
       } else if (submittedStatuses.includes(account.kyc_status)) {
         navigate('kyc-submitted');
       } else {

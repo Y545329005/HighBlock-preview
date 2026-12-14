@@ -2814,12 +2814,22 @@
    1. 运营位不得复用资产卡的深蓝渐变——有图 vs 纯色，一眼区分（2026-12-14 反馈）；
    2. 双格只排两列、只有一格时整宽 16:9，不硬凑第二格。
    ========================================================================== */
+/* 首页全局工具行（2026-12-15 从探索页头迁来·方案 A）：三栏镜像原 hb-disc-head，
+   中间环境胶囊真正居中。 */
+.hb-home-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--hb-s2);
+  min-height: 32px;
+  padding-top: var(--hb-s4);
+}
 .hb-home-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--hb-s3);
-  padding-top: var(--hb-s4);
+  padding-top: var(--hb-s3);
 }
 .hb-home-hi {
   margin: 0;
