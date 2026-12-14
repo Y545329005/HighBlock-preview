@@ -146,8 +146,8 @@ export default function FundOperation({ mode, navigate, goBack }) {
     const bc = selectedCard;
     if (!bc) {
       setError(isDeposit
-        ? t('请选择付款银行卡（可用本人名下银行卡首充验证）')
-        : t('请先添加并验证一张 {cur} 收款银行卡').replace('{cur}', activeCurrency));
+        ? t('请选择付款户口（可用本人名下户口首充验证）')
+        : t('请先添加并验证一个 {cur} 收款户口').replace('{cur}', activeCurrency));
       return;
     }
     if (!isDeposit) {
@@ -186,7 +186,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
       ok = submitWithdrawRequest(opts);
     }
     if (!ok) {
-      setError(isDeposit ? t('入金申请提交失败，请检查付款卡与凭证') : t('可用余额不足、未达最低提现金额或收款卡未通过验证'));
+      setError(isDeposit ? t('入金申请提交失败，请检查付款户口与凭证') : t('可用余额不足、未达最低提现金额或收款户口未通过验证'));
       return;
     }
     // 提交成功 → 跳转资金申请详情页（新申请 unshift 到头部，取最新一条）
@@ -280,21 +280,21 @@ export default function FundOperation({ mode, navigate, goBack }) {
         })()}
 
         <div className="form-group">
-          <label className="form-label">{t('收款银行卡（白名单）')}</label>
+          <label className="form-label">{t('收款户口（白名单）')}</label>
           {/* 2026-10-29：原生 select 弹系统下拉（Web 感），改为触发按钮 + 底部选项弹层 */}
           <button
             type="button"
             className="form-input fund-card-trigger"
             onClick={() => cardOptions.length > 0 && setCardPickerOpen(true)}
-            aria-label={t('收款银行卡（白名单）')}
+            aria-label={t('收款户口（白名单）')}
           >
             <span className={selectedCard ? '' : 'text-muted'}>
-              {selectedCard ? `${selectedCard.bank} ${selectedCard.maskedNo} · ${selectedCard.currency}` : t('暂无 {cur} 白名单银行卡，请先完成验证').replace('{cur}', activeCurrency)}
+              {selectedCard ? `${selectedCard.bank} ${selectedCard.maskedNo} · ${selectedCard.currency}` : t('暂无 {cur} 白名单户口，请先完成验证').replace('{cur}', activeCurrency)}
             </span>
             <ChevronDown size={16} className="fund-card-trigger-chevron" />
           </button>
           {cardOptions.length === 0 && (
-            <p className="form-error">{t('暂无 {cur} 白名单银行卡，请先完成验证').replace('{cur}', activeCurrency)}</p>
+            <p className="form-error">{t('暂无 {cur} 白名单户口，请先完成验证').replace('{cur}', activeCurrency)}</p>
           )}
         </div>
 
@@ -529,7 +529,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
     </>
   );
 
-  // 选卡弹层：充值「从」行与提现「收款银行卡」共用同一份卡与选中态。
+  // 选卡弹层：充值「从」行与提现「收款户口」共用同一份卡与选中态。
   // 2026-11-04：充值列本人全部有效卡（未验证卡标注「首充 ≥1万加白」）；出金只列已验证卡。
   const cardOptions = isDeposit ? myCards : whitelistedCards.filter(c => c.currency === activeCurrency);
   const selectedCard = cardOptions.find(c => c.id === bankCard) || cardOptions[0] || null;
@@ -561,14 +561,14 @@ export default function FundOperation({ mode, navigate, goBack }) {
       <div className="sheet-mask" onClick={() => setCardPickerOpen(false)} />
       <div className="sheet">
         <div className="sheet-header">
-          <h3>{t('选择银行卡')}</h3>
+          <h3>{t('选择银行户口')}</h3>
           <button className="btn-icon" aria-label={t('关闭')} onClick={() => setCardPickerOpen(false)}><X size={18} /></button>
         </div>
         {cardOptions.length === 0 ? (
           <p className="text-muted text-sm sheet-sub">
             {isDeposit
-              ? t('暂无可用银行卡，请先添加银行卡')
-              : t('暂无 {cur} 白名单银行卡，请先完成验证').replace('{cur}', activeCurrency)}
+              ? t('暂无可用银行户口，请先添加银行户口')
+              : t('暂无 {cur} 白名单户口，请先完成验证').replace('{cur}', activeCurrency)}
           </p>
         ) : (
           <div className="fund-card-options">
@@ -581,7 +581,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
           </div>
         )}
         <button type="button" className="btn btn-outline btn-sm btn-full" onClick={() => { setCardPickerOpen(false); navigate('#bank-cards'); }}>
-          {t('管理银行卡')}
+          {t('管理银行户口')}
         </button>
       </div>
     </>
@@ -604,23 +604,23 @@ export default function FundOperation({ mode, navigate, goBack }) {
       <p className="text-muted text-sm fund-operation-note">
         {isDeposit
           ? t('资金进入 HighBlock 客户资金账户，财务按参考代码核对到账后上账。')
-          : `${t('提现打款至本人白名单银行卡，财务复核后汇出。')}`}
+          : `${t('提现打款至本人白名单户口，财务复核后汇出。')}`}
       </p>
 
       {!isDeposit && !hasNoCard && renderWithdraw()}
 
       {!isDeposit && hasNoCard && (
         <div className="card fund-empty-card">
-          <p>{t('暂无绑定银行卡，无法提现')}</p>
-          <p className="text-muted text-sm">{t('提现仅支持本人已验证的白名单银行卡，绑卡并通过验证后即可发起。')}</p>
+          <p>{t('暂无绑定银行户口，无法提现')}</p>
+          <p className="text-muted text-sm">{t('提现仅支持本人已验证的白名单户口，绑定并通过验证后即可发起。')}</p>
           <button className="btn btn-outline btn-sm" onClick={() => navigate('#bank-cards')}>{t('去添加')}</button>
         </div>
       )}
 
       {isDeposit && myCards.length === 0 && (
         <div className="card fund-empty-card">
-          <p>{t('暂无可用银行卡，请先添加银行卡')}</p>
-          <p className="text-muted text-sm">{t('添加银行卡后，用该卡首充 ≥1万 HKD 等值即可自动加入白名单。')}</p>
+          <p>{t('暂无可用银行户口，请先添加银行户口')}</p>
+          <p className="text-muted text-sm">{t('添加银行户口后，用该户口首充 ≥1万 HKD 等值即可自动加入白名单。')}</p>
           <button className="btn btn-outline btn-sm" onClick={() => navigate('#bank-cards')}>{t('去添加')}</button>
         </div>
       )}
@@ -635,9 +635,9 @@ export default function FundOperation({ mode, navigate, goBack }) {
                 type="button"
                 className="fund-pay-select fund-pay-trigger"
                 onClick={() => setCardPickerOpen(true)}
-                aria-label={t('付款银行卡')}
+                aria-label={t('付款户口')}
               >
-                {selectedCard ? `${selectedCard.bank} · ${selectedCard.maskedNo}` : t('选择银行卡')}
+                {selectedCard ? `${selectedCard.bank} · ${selectedCard.maskedNo}` : t('选择银行户口')}
               </button>
               <ChevronDown size={16} />
             </div>

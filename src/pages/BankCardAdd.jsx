@@ -9,7 +9,7 @@ import { useLang } from '../i18n';
 import AgreementModal from '../components/AgreementModal';
 import BottomPicker from '../components/BottomPicker';
 
-// 添加银行卡（2026-11-04 由底部弹层改为独立页）
+// 添加银行户口（2026-11-04 由底部弹层改为独立页）
 // 原因：表单含「银行 / 开户地区 / 币种 / 卡号 / 凭证」5 项，弹层高度已接近整屏；
 // 且内部还要叠协议弹窗、失败要保留已填内容——这些都是页面语义，不是弹层语义。
 // 账户类型不再是表单项：业务只接受个人单名账户，给一个只有单一选项的下拉等于让用户做无意义操作，
@@ -26,7 +26,7 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
   const { t, lang } = useLang();
   const [form, setForm] = useState({
     bank: BANK_OPTIONS[0],
-    // 入口带币种（从银行卡页当前页签传进来）
+    // 入口带币种（从银行户口页当前页签传进来）
     currency: currency || 'HKD',
     region: 'HK',
     cardNo: '',
@@ -44,8 +44,8 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
     if (!agreed) { setError(t('请先阅读并同意服务协议')); return; }
     if (!form.bank.trim()) { setError(t('请填写开户银行名称')); return; }
     const digits = form.cardNo.replace(/\D/g, '');
-    if (digits.length < 8) { setError(t('请输入有效的银行卡号（至少 8 位数字）')); return; }
-    if (!proof) { setError(t('请上传银行卡照片或开户证明')); return; }
+    if (digits.length < 8) { setError(t('请输入有效的户口号码（至少 8 位数字）')); return; }
+    if (!proof) { setError(t('请上传开户证明（月结单或开户文件）')); return; }
 
     const res = addBankCard({
       bank: form.bank.trim(),
@@ -60,7 +60,7 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
     });
     if (!res.ok) { setError(res.error || t('添加失败，请检查填写内容后重试')); return; }
     recordAgreement({ type: 'bank-card', agreementIds: ['bank-card-service'] });
-    if (setToast) setToast(t('银行卡已添加，可直接用于充值'));
+    if (setToast) setToast(t('银行户口已添加，可直接用于充值'));
     navigate('#bank-cards');
   };
 
@@ -73,7 +73,7 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
           <button className="back-btn" onClick={() => goBack('#bank-cards')} aria-label={t('返回')}>
             <ArrowLeft size={20} />
           </button>
-          <h1>{t('添加银行卡')}</h1>
+          <h1>{t('添加银行户口')}</h1>
         </div>
       </div>
 
@@ -121,10 +121,10 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">{t('银行卡号')}</label>
+            <label className="form-label">{t('户口号码')}</label>
             <input
               className="form-input"
-              placeholder={t('请输入银行卡号')}
+              placeholder={t('请输入户口号码')}
               inputMode="numeric"
               value={form.cardNo}
               onChange={e => { setForm(f => ({ ...f, cardNo: e.target.value })); setError(''); }}
@@ -132,7 +132,7 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">{t('银行卡照片 / 开户证明')}</label>
+            <label className="form-label">{t('开户证明（月结单或开户文件）')}</label>
             <label className="fund-evidence-box" style={{ display: 'block' }}>
               <input
                 type="file"
@@ -154,7 +154,7 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
                 <div className="fund-evidence-empty">
                   <Upload size={20} />
                   <strong>{t('点击上传')}</strong>
-                  <span className="text-muted text-sm">{t('用于核对账户姓名与卡号')}</span>
+                  <span className="text-muted text-sm">{t('用于核对账户姓名与户口号码')}</span>
                 </div>
               )}
             </label>
@@ -173,7 +173,7 @@ export default function BankCardAdd({ navigate, goBack, setToast, currency }) {
                 href="#bank-card-service"
                 onClick={e => { e.preventDefault(); e.stopPropagation(); setViewingDoc('bank-card-service'); }}
               >
-                {t('《银行卡及出入金条款》')}
+                {t('《银行户口及出入金条款》')}
               </a>
             </span>
           </div>

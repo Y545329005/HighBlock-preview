@@ -15,7 +15,7 @@ import '../ui/kit.css';
 import '../ui/bridge.css';
 
 // 用户侧三态（2026-11-09 定版）：「待验证」= 等首充加白（≥1万 HKD 等值）；
-// 「已停用」= 平台风控切断（用户不能自行恢复，只能解绑后重新添加并重新首充）。
+// 「已停用」= 平台风控切断（用户不能自行恢复，只能移除后重新添加并重新首充）。
 const cardStatusMeta = {
   [BANK_CARD_STATUS.VERIFIED]: { label: '已验证', cls: 'is-ok' },
   [BANK_CARD_STATUS.UNVERIFIED]: { label: '待验证', cls: 'is-warn' },
@@ -35,12 +35,12 @@ const CARD_ORDER = {
   [BANK_CARD_STATUS.VERIFIED]: 2,
 };
 
-// 银行卡管理（2026-11-04；2026-11-05 收敛）
-// 银行卡管理（2026-11-04；2026-11-05 收敛；2026-11-09 链路重排）
+// 银行户口管理（2026-11-04；2026-11-05 收敛）
+// 银行户口管理（2026-11-04；2026-11-05 收敛；2026-11-09 链路重排）
 // 链路：添加卡（个人单名 + 开户地区 + 卡照/开户证明）→ 立即生效（可打款）
 //       → 用该卡充值 ≥1万 HKD 等值 → 财务核销核对（付款人姓名 + 卡资料）→ 自动加白
-// 2026-11-05：取消「停用」。它与「解绑」在用户视角没有区别（都释放名额、都受在途提现拦截、
-// 都不能用于出入金），两项并存只会让菜单多一个含义重叠的选项。卡片右上角直接给「解绑」。
+// 2026-11-05：取消「停用」。它与「移除」在用户视角没有区别（都受在途提现拦截、
+// 都不能用于出入金），两项并存只会让菜单多一个含义重叠的选项。卡片右上角直接给「移除」。
 export default function BankCards({ navigate, goBack, setToast }) {
   const { t, lang } = useLang();
   const [freezeBlocked, setFreezeBlocked] = useState(false);
@@ -63,7 +63,7 @@ export default function BankCards({ navigate, goBack, setToast }) {
 
   const refresh = () => {
     setCards(ownedCards());
-    // 解绑会改变列表长度，只在页面已经滚下去时回到顶部：避免停在半截页签上
+    // 移除会改变列表长度，只在页面已经滚下去时回到顶部：避免停在半截页签上
     if (typeof window !== 'undefined' && window.scrollY > 0) window.scrollTo({ top: 0 });
   };
 
@@ -84,7 +84,7 @@ export default function BankCards({ navigate, goBack, setToast }) {
     setConfirmRemove(null);
     setRemoveError('');
     refresh();
-    if (setToast) setToast(t('银行卡已解绑'));
+    if (setToast) setToast(t('银行户口已移除'));
   };
 
   // 状态说明：徽标只给状态词，这里给「下一步该做什么」
@@ -95,7 +95,7 @@ export default function BankCards({ navigate, goBack, setToast }) {
     if (c.whitelistStatus === BANK_CARD_STATUS.UNVERIFIED) {
       return t('首充 ≥1万 HKD 等值后加白');
     }
-    if (c.whitelistStatus === BANK_CARD_STATUS.SUSPENDED) return t('已停用：{reason}。请解绑后重新添加本人银行卡并完成首充验证。').replace('{reason}', c.reviewReason || t('风控停用'));
+    if (c.whitelistStatus === BANK_CARD_STATUS.SUSPENDED) return t('已停用：{reason}。请移除后重新添加本人银行户口并完成首充验证。').replace('{reason}', c.reviewReason || t('风控停用'));
     return '';
   };
 
@@ -104,12 +104,12 @@ export default function BankCards({ navigate, goBack, setToast }) {
       <div className="subpage-sticky">
         <div className="page-header">
           <button className="back-btn" onClick={() => goBack('#asset')} aria-label={t('返回')}><ArrowLeft size={20} /></button>
-          <h1>{t('银行卡管理')}</h1>
+          <h1>{t('银行户口管理')}</h1>
           <div className="page-header-actions">
-            <button className="btn-icon" aria-label={t('银行卡使用说明')} onClick={() => setShowInfo(true)}>
+            <button className="btn-icon" aria-label={t('银行户口使用说明')} onClick={() => setShowInfo(true)}>
               <HelpCircle size={20} />
             </button>
-            <button className="btn-icon" aria-label={t('添加银行卡')} onClick={openAdd}>
+            <button className="btn-icon" aria-label={t('添加银行户口')} onClick={openAdd}>
               <Plus size={22} />
             </button>
           </div>
@@ -137,7 +137,7 @@ export default function BankCards({ navigate, goBack, setToast }) {
               onClick={() => setActiveCurrency(cur.key)}
             >
               {cur.key}
-              {hasVerifyTodo(cur.key) && <span className="segment-dot" aria-label={t('有待验证的银行卡')} />}
+              {hasVerifyTodo(cur.key) && <span className="segment-dot" aria-label={t('有待验证的银行户口')} />}
             </button>
           );
         })}
@@ -145,16 +145,16 @@ export default function BankCards({ navigate, goBack, setToast }) {
 
       {cards.length === 0 && (
         <div className="bank-cards-empty">
-          <p className="text-muted">{t('暂无绑定银行卡')}</p>
-          <button className="btn btn-outline btn-sm" onClick={openAdd}>{t('添加银行卡')}</button>
+          <p className="text-muted">{t('暂无绑定银行户口')}</p>
+          <button className="btn btn-outline btn-sm" onClick={openAdd}>{t('添加银行户口')}</button>
         </div>
       )}
 
       {/* 该币种下没有卡：给「加这个币种的卡」而不是全局空态（其他币种可能有卡） */}
       {cards.length > 0 && activeCards.length === 0 && (
         <div className="bank-cards-empty">
-          <p className="text-muted">{t('暂无 {cur} 银行卡').replace('{cur}', activeCurrency)}</p>
-          <button className="btn btn-outline btn-sm" onClick={openAdd}>{t('添加银行卡')}</button>
+          <p className="text-muted">{t('暂无 {cur} 银行户口').replace('{cur}', activeCurrency)}</p>
+          <button className="btn btn-outline btn-sm" onClick={openAdd}>{t('添加银行户口')}</button>
         </div>
       )}
 
@@ -174,7 +174,7 @@ export default function BankCards({ navigate, goBack, setToast }) {
                 className="bank-card-unbind"
                 onClick={() => { setConfirmRemove(c); setRemoveError(''); }}
               >
-                {t('解绑')}
+                {t('移除')}
               </button>
             </div>
 
@@ -198,20 +198,19 @@ export default function BankCards({ navigate, goBack, setToast }) {
       })}
 
       {/* 说明弹层：只留客户需要知道的（规则 / 门槛 / 限制）。
-          名额用量在页签上，不在途提现的限制在实际操作失败时就地提示，都不重复写。 */}
+          在途提现的限制在实际操作失败时就地提示，不重复写。 */}
       {showInfo && (
         <>
           <div className="sheet-mask" onClick={() => setShowInfo(false)} />
           <div className="sheet">
             <div className="sheet-header">
-              <h3>{t('银行卡使用说明')}</h3>
+              <h3>{t('银行户口使用说明')}</h3>
               <button className="btn-icon" onClick={() => setShowInfo(false)} aria-label={t('关闭')}><X size={18} /></button>
             </div>
             <div className="bank-card-info">
               <ul className="bank-card-info-list">
-                <li>{t('出入金仅限「已验证」银行卡。')}</li>
-                <li>{t('新卡添加后立即生效，可直接用于充值打款；用该卡入金满 1 万 HKD（或等值）并经财务确认到账后自动加入白名单。')}</li>
-                <li>{t('每个币种最多 3 张。')}</li>
+                <li>{t('出入金仅限「已验证」银行户口。')}</li>
+                <li>{t('新户口添加后立即生效，可直接用于充值打款；用该户口入金满 1 万 HKD（或等值）并经财务确认到账后自动加入白名单。')}</li>
                 <li>{t('仅支持个人单名账户，开户地区须在香港或证监会合资格地区。')}</li>
               </ul>
             </div>
@@ -225,16 +224,16 @@ export default function BankCards({ navigate, goBack, setToast }) {
           <div className="sheet-mask" onClick={() => { setConfirmRemove(null); setRemoveError(''); }} />
           <div className="sheet">
             <div className="sheet-header">
-              <h3>{t('解绑银行卡')}</h3>
+              <h3>{t('移除银行户口')}</h3>
               <button className="btn-icon" onClick={() => { setConfirmRemove(null); setRemoveError(''); }} aria-label={t('关闭')}><X size={18} /></button>
             </div>
             <p className="text-muted text-sm sheet-sub">
-              {t('确认解绑')} {confirmRemove.bank}（{confirmRemove.maskedNo}）？{t('解绑后将无法用于出入金，重新添加后需完成首充验证。')}
+              {t('确认移除')} {confirmRemove.bank}（{confirmRemove.maskedNo}）？{t('移除后将无法用于出入金，重新添加后需完成首充验证。')}
             </p>
             {removeError && <p className="form-error">{removeError}</p>}
             <div className="bank-card-confirm-actions">
               <button className="btn btn-outline btn-full" onClick={() => { setConfirmRemove(null); setRemoveError(''); }}>{t('取消')}</button>
-              <button className="btn btn-danger btn-full" onClick={() => unbindCard(confirmRemove.id)}>{t('确认解绑')}</button>
+              <button className="btn btn-danger btn-full" onClick={() => unbindCard(confirmRemove.id)}>{t('确认移除')}</button>
             </div>
           </div>
         </>

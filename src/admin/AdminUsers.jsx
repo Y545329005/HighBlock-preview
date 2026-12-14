@@ -45,13 +45,13 @@ const FILTERS = [
 
 const PAGE_SIZE = 8;
 
-// 协议签署留痕（2026-12-06）：注册 / 开户 / 银行卡 / PI / 数字资产 / 自动扫入六类都有记录，
+// 协议签署留痕（2026-12-06）：注册 / 开户 / 银行户口 / PI / 数字资产 / 自动扫入六类都有记录，
 // 此前后台只显示后两类，合规按客户查签署原件只能翻审计日志。类型是「应有同意面」的清单：
 // 没有记录的显示未签署，回答的是「这个客户的同意面完整吗」。
 const AGREEMENT_TYPES = [
   { type: 'register', label: '用户协议（注册）' },
   { type: 'onboarding', label: '开户协议三件套' },
-  { type: 'bank-card', label: '银行卡服务协议' },
+  { type: 'bank-card', label: '银行户口服务协议' },
   { type: 'pi', label: '专业投资者声明' },
   { type: 'digital-asset', label: '数字资产服务' },
   { type: 'mmf-sweep', label: '闲置资金自动扫入授权' },
@@ -235,7 +235,7 @@ export default function AdminUsers({ navigate, detailId, admin }) {
   };
   // P-4 通知触达历史（mock：全员 + 发给当前用户的定向通知；接后端按 userId 过滤收件箱）
   const selNotif = sel && sel.userId === currentUser.id ? notifications.filter(n => !n.toUserId || n.toUserId === currentUser.id) : [];
-  // 2026-08-15 银行卡（mock：bankCards 加 userId，按 sel.userId 过滤；u1 有 2 张卡）
+  // 2026-08-15 银行户口（mock：bankCards 加 userId，按 sel.userId 过滤；u1 有 2 个户口）
   const selBankCards = sel ? bankCards.filter(c => c.userId === sel.userId) : [];
   // P-5 联系方式可点击（tel 去空格横线）
 
@@ -393,7 +393,7 @@ export default function AdminUsers({ navigate, detailId, admin }) {
               </div>
             </div>
 
-            {/* 2026-08-15 银行卡卡（mock 单用户场景下展示 u1 的 2 张；其他用户空态）
+            {/* 2026-08-15 银行户口块（mock 单用户场景下展示 u1 的 2 个；其他用户空态）
                2026-08-16 重设计：分行布局（银行分行 / maskedNo · 币种），币种改中性色 */}
             <AdminBankCards cards={selBankCards} admin={admin} variant="list" onManage={() => setTab('actions')} />
 
@@ -676,7 +676,7 @@ export default function AdminUsers({ navigate, detailId, admin }) {
                   )}
                 </div>
 
-                {/* 银行卡风控（2026-11-09）：与整户冻结同属风控职责，同列在操作 tab */}
+                {/* 银行户口风控（2026-11-09）：与整户冻结同属风控职责，同列在操作 tab */}
                 <AdminBankCards cards={selBankCards} admin={admin} />
               </>
             )}

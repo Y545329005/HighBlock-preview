@@ -476,15 +476,15 @@ export function jurisdictionLabel(code, lang = 'zh-CN') {
   return j.zh;
 }
 
-// ========== 银行卡状态机（2026-11-04，2026-11-09 定版三态） ==========
-// ★ 2026-11-05 曾取消「已停用」：当时指的是**用户侧自我停用开关**（与解绑在用户视角无区分度，
-//   都释放名额、都不能出入金），故只保留「解绑」。
+// ========== 银行户口状态机（2026-11-04，2026-11-09 定版三态） ==========
+// ★ 2026-11-05 曾取消「已停用」：当时指的是**用户侧自我停用开关**（与移除在用户视角无区分度，
+//   都同样不再占用白名单、都不能出入金），故只保留「移除」。
 // ★ 2026-11-09 恢复「已停用」，含义不同：**平台侧风控停用**（合规/运营切断涉案、冒用、
-//   资料造假的卡），卡保留在客户列表并显示原因，用户不能自行恢复，只能解绑后重新添加并重新首充。
+//   资料造假的卡），卡保留在客户列表并显示原因，用户不能自行恢复，只能移除后重新添加并重新首充。
 //   对应集团《统一法币出入金整体方案》§5.5 四态口径（此前本项目缺停用态的裁量已撤回）。
 // 卡片状态单一事实源（whitelistStatus）：待首充（unverified）/ 已验证（verified）/ 已停用（suspended）。
-// 加白由首充核销自动完成（参考代码 + 到账付款人姓名与客户实名一致 + 卡资料），后台没有「审核通过」动作；
-// 唯一人工动作 = 风控停用（必填原因）与误停用恢复（按 suspendedFrom 还原、校验名额）。
+// 加白由首充核销自动完成（参考代码 + 到账付款人姓名与客户实名一致 + 户口资料），后台没有「审核通过」动作；
+// 唯一人工动作 = 风控停用（必填原因）与误停用恢复（按 suspendedFrom 还原）。
 // 旧字段 reviewStatus（已通过/已拒绝）于迁移 63 清理，不再产生。
 export const BANK_CARD_STATUS = {
   UNVERIFIED: 'unverified',
@@ -505,11 +505,11 @@ export const bankCards = [
     branch: '香港',
     holder: 'ZHANG SAN',
     maskedNo: '**** 4567',
-    cardNo: '6222 0234 5678 4567',  // 完整卡号（mock 演示值，接后端由真实账户体系提供；用户侧展示用 maskedNo，审核抽屉授权查看 cardNo）
+    cardNo: '6222 0234 5678 4567',  // 完整户口号码（mock 演示值，接后端由真实账户体系提供；用户侧展示用 maskedNo，审核抽屉授权查看 cardNo）
     type: '香港账户',
     accountType: 'personal',       // 个人单名账户（联名账户不接受，会议纪要）
     region: 'HK',                  // 开户国家/地区（ISO code，SFC 合资格名单）
-    proofImage: DEMO_CARD_PROOF,   // 卡照/开户证明（演示占位图）
+    proofImage: DEMO_CARD_PROOF,   // 开户证明（演示占位图）
     currency: 'HKD',
     whitelistStatus: 'verified',   // 已通过白名单验证（演示预置）
     verifiedAt: '2026-07-28 10:22:00',
@@ -589,7 +589,7 @@ export const bankCards = [
   },
   {
     // 跨境已验证卡（新加坡开户）——演示「本地/跨境两档出金费率」：
-    // 香港卡走本地（0%），此卡走跨境（0.5%）；同时它把 HKD 有效卡凑满 3 张，可演示名额上限。
+    // 香港户口走本地（0%）、此户口走跨境（0.5%），用这两个户口演示本地／跨境两档出金费率。
     id: 'bc14',
     userId: 'u1',
     bank: '星展银行（新加坡）',
@@ -624,21 +624,14 @@ export const bankCards = [
     suspendedFrom: 'unverified',   // 停用前为待首充（恢复后回到待首充）
     suspendedAt: '2026-08-21 11:20:00',
     suspendedBy: '李合规',
-    reviewReason: '开户证明与持卡人不一致',
+    reviewReason: '开户证明与户口持有人不一致',
     verifiedAt: null,
     verifiedAmount: null,
   },
 ];
 
-// 名额统计：每币种「待首充 + 已验证」计数（已停用不占名额，与解绑一致）
-export function countActiveCards(currency, userId = currentUser.id) {
-  return bankCards.filter(c => c.userId === userId
-    && c.currency === String(currency || '').toUpperCase()
-    && c.whitelistStatus !== BANK_CARD_STATUS.SUSPENDED).length;
-}
-
-// 该卡是否有在途出金（有则不可解绑）
-// 该卡在途提现笔数（2026-11-04：提示里带笔数——只说「有在途提现」时，用户会以为所有卡都被拦，
+// 该户口是否有在途出金（有则不可移除）
+// 该户口在途提现笔数（2026-11-04：提示里带笔数——只说「有在途提现」时，用户会以为所有卡都被拦，
 // 分不清是卡的问题还是系统的问题）
 export function countPendingWithdrawOnCard(card) {
   if (!card) return 0;
@@ -3892,7 +3885,7 @@ export function receiptOf(type, id, userId = currentUser.id) {
         fields: [
           { label: '入金方式', value: r.method },
           { label: '银行', value: r.bank },
-          { label: '银行卡', value: r.cardNo ? `尾号 ${String(r.cardNo).replace(/\s/g, '').slice(-4)}` : '' },
+          { label: '银行户口', value: r.cardNo ? `尾号 ${String(r.cardNo).replace(/\s/g, '').slice(-4)}` : '' },
           { label: '银行参考号', value: r.bankRef },
           { label: '付款方备注', value: r.payerRef },
           { label: '转账时间', value: r.transferDate || r.createdAt },
@@ -3916,7 +3909,7 @@ export function receiptOf(type, id, userId = currentUser.id) {
       fields: [
         { label: '入金方式', value: tx.method },
         { label: '银行', value: tx.bank },
-        { label: '银行卡', value: tx.cardNo ? `尾号 ${String(tx.cardNo).replace(/\s/g, '').slice(-4)}` : '' },
+        { label: '银行户口', value: tx.cardNo ? `尾号 ${String(tx.cardNo).replace(/\s/g, '').slice(-4)}` : '' },
         { label: '参考号', value: tx.reference },
         { label: '入账时间', value: tx.createdAt },
       ],
@@ -7586,25 +7579,25 @@ export const agreements = [
     effectiveAt: '2026-09-01',
     // 2026-11-04：由「服务协议」改为「条款」——原文只有三节规则，没有变更/终止/争议解决，
     // 叫「协议」会让人以为已是双方合意的定稿文本。本文本为原型自拟，确认事项见待确认清单 C-11。
-    title: AG('银行卡及出入金条款', '銀行卡及出入金條款', 'Bank Card and Transfer Terms'),
+    title: AG('银行户口及出入金条款', '銀行卡及出入金條款', 'Bank Card and Transfer Terms'),
     sections: [
       { h: AG('一、白名单机制', '一、白名單機制', '1. Whitelist Mechanism'), p: AG(
-        '出入金仅限您名下已通过白名单验证的银行卡。新卡须由本人账户向平台收款账户完成指定金额验证转账，经财务核对到账后方可加入白名单。',
-        '出入金僅限您名下已通過白名單驗證的銀行卡。新卡須由本人賬戶向平台收款賬戶完成指定金額驗證轉賬，經財務核對到賬後方可加入白名單。',
+        '出入金仅限您名下已通过白名单验证的银行户口。新户口须由本人账户向平台收款账户完成指定金额验证转账，经财务核对到账后方可加入白名单。',
+        '出入金僅限您名下已通過白名單驗證的銀行卡。新户口須由本人賬戶向平台收款賬戶完成指定金額驗證轉賬，經財務核對到賬後方可加入白名單。',
         'Transfers are allowed only via your own whitelisted bank cards. A new card must pass a verification transfer from your own account, confirmed by the Platform, before being whitelisted.'
       ) },
       { h: AG('二、账户同名要求', '二、賬戶同名要求', '2. Same-Name Requirement'), p: AG(
-        '出入金银行卡持卡人必须与您在本平台实名身份一致。第三方代付/代收将被拒绝入账并触发合规审查。',
-        '出入金銀行卡持卡人必須與您在本平台實名身份一致。第三方代付/代收將被拒絕入賬並觸發合規審查。',
+        '出入金户口持有人必须与您在本平台实名身份一致。第三方代付/代收将被拒绝入账并触发合规审查。',
+        '出入金銀行卡户口持有人必須與您在本平台實名身份一致。第三方代付/代收將被拒絕入賬並觸發合規審查。',
         'Cards must be held in your own verified name. Third-party payments will be rejected and may trigger compliance review.'
       ) },
       { h: AG('三、信息保管', '三、信息保管', '3. Data Handling'), p: AG(
-        '您提供的银行卡信息仅用于出入金处理与合规核验，平台将依法加密存储并按隐私政策限制使用。',
+        '您提供的户口信息仅用于出入金处理与合规核验，平台将依法加密存储并按隐私政策限制使用。',
         '您提供的銀行卡信息僅用於出入金處理與合規核驗，平台將依法加密存儲並按隱私政策限制使用。',
         'Card information is used solely for transfer processing and compliance checks, stored encrypted and used in accordance with the Privacy Policy.'
       ) },
       { h: AG('四、条款变更', '四、條款變更', '4. Changes'), p: AG(
-        '本平台可因监管要求或业务调整更新本条款，更新后在应用内提示；继续使用银行卡相关服务即视为接受更新后的条款。',
+        '本平台可因监管要求或业务调整更新本条款，更新后在应用内提示；继续使用银行户口相关服务即视为接受更新后的条款。',
         '本平台可因監管要求或業務調整更新本條款，更新後在應用內提示；繼續使用銀行卡相關服務即視為接受更新後的條款。',
         'These Terms may be updated for regulatory or business reasons and will be notified in the app; continued use of card services constitutes acceptance of the updated Terms.'
       ) },
@@ -7746,7 +7739,7 @@ export const E_SIGNATURE_NOTICE_TEXT = AG(
 );
 
 // ---- 协议签署留痕（2026-09-15 · 全局统一台账） ----
-// type: register(注册) / pi(PI 声明) / bank-card(银行卡协议) / terms-update(条款更新重同意)
+// type: register(注册) / pi(PI 声明) / bank-card(银行户口协议) / terms-update(条款更新重同意)
 //       / digital-asset(数字资产服务) / mmf-sweep(闲置资金自动申购授权，2026-12-06)
 // （2026-09-15 裁决：KYC 内声明/电子签署移除，KYC 不再产生签署留痕）
 export const agreementRecords = [
@@ -10203,12 +10196,12 @@ export function getPendingKyc() {
 export function approveKycSubmission(kid, operator = '系统') {
   const k = kycSubmissions.find(x => x.id === kid);
   if (!k || k.status !== KYC_STATUS.PENDING_REVIEW) return { ok: false, error: '单据状态已变化' };
-  // 2026-11-04 开户闭环（会议纪要「KYC 最后一步转账验证，开户成功时首卡可用」）：
-  // 有首卡但未完成首充加白时，不允许开户成功——否则用户开户后没有可用出入金卡，
+  // 2026-11-04 开户闭环（会议纪要「KYC 最后一步转账验证，开户成功时首个户口可用」）：
+  // 有首个户口但未完成首充加白时，不允许开户成功——否则用户开户后没有可用出入金卡，
   // 与 RO 口径矛盾。系统校验，不靠演示顺序兜底。
   const firstCard = bankCards.find(c => c.userId === k.userId && c.firstCard);
   if (firstCard && firstCard.whitelistStatus !== BANK_CARD_STATUS.VERIFIED) {
-    return { ok: false, error: '首卡首充尚未确认到账，暂不能完成开户（请先在资金审核确认首充）' };
+    return { ok: false, error: '首个户口首充尚未确认到账，暂不能完成开户（请先在资金审核确认首充）' };
   }
   k.status = KYC_STATUS.APPROVED;
   k.history = k.history || [];
@@ -10539,10 +10532,10 @@ export const depositRequests = [
 ];
 
 // ========== KYC 中间态演示种子（2026-11-05） ==========
-// 银行转账认证（KYC 第 4 步）落地后，种子里没有任何「已提交 KYC + 首卡待首充」的中间态：
-// 后台 KYC 列表的「待首充」标识、抽屉的「银行转账认证」区块、以及「首卡未加白拒绝开户」
+// 银行转账认证（KYC 第 4 步）落地后，种子里没有任何「已提交 KYC + 首个户口待首充」的中间态：
+// 后台 KYC 列表的「待首充」标识、抽屉的「银行转账认证」区块、以及「首个户口未加白拒绝开户」
 // 这条门控分支在演示里恒空。此种子补一个完整链路：
-//   KYC 待审核（郑嘉文）→ 首卡 bc-k8 待验证 → 首充单 dr-k8 待确认到账
+//   KYC 待审核（郑嘉文）→ 首个户口 bc-k8 待验证 → 首充单 dr-k8 待确认到账
 // 演示路径：后台资金审核确认 dr-k8 到账 → bc-k8 自动加白 → 后台 KYC 审核可正常通过；
 // 不确认直接点通过 → 被数据层门控拒绝并给出原因。
 const KYC_MID_CARD = {
@@ -10596,7 +10589,7 @@ const KYC_MID_SUBMISSION = {
   status: KYC_STATUS.PENDING_REVIEW,
   submittedAt: '2026-11-04 15:20:11',
   rejectReason: null,
-  history: [{ at: '2026-11-04 15:20:11', operator: '系统', action: 'submitted', note: '用户提交认证资料（含首卡与首充登记）' }],
+  history: [{ at: '2026-11-04 15:20:11', operator: '系统', action: 'submitted', note: '用户提交认证资料（含首个户口与首充登记）' }],
   profile: {
     fullName: '郑嘉文',
     fullNameEn: 'CHENG KA MAN',
@@ -10629,7 +10622,7 @@ const KYC_MID_SUBMISSION = {
     usPerson: false,
     tin: '',
     crsDeclared: true,
-    // 第 4 步完成标记：首卡已提交、首充单待确认（加白前不能开户）
+    // 第 4 步完成标记：首个户口已提交、首充单待确认（加白前不能开户）
     bankTransferSubmitted: true,
     firstCardId: 'bc-mid',
   },
@@ -10725,7 +10718,7 @@ export function approveDepositRequest(reqId, { actualAmount, actualCurrency, ban
     : bankCards.find(c => c.userId === req.userId && c.cardNo && c.cardNo === req.cardNo);
   const pendingVerify = depositCard && depositCard.whitelistStatus === BANK_CARD_STATUS.UNVERIFIED;
   if (pendingVerify && toHkd(cur, credited) < CARD_VERIFY_THRESHOLD_HKD) {
-    return { ok: false, error: `该卡首次充值未达加白门槛（≥1万 HKD 或等值），请拒绝并原路退回` };
+    return { ok: false, error: `该户口首次充值未达加白门槛（≥1万 HKD 或等值），请拒绝并原路退回` };
   }
   // 按单据归属记账：演示账户走全局钱包，其他客户只更各自账户（护栏见 applyWalletDelta）
   // 资金去向（2026-11-13 RO 补充会议）：委托账户 B 的钱进流水账本，不进 wallet——
@@ -11407,28 +11400,28 @@ export function rejectExchangeRequest(reqId, reason, operator = '') {
   return true;
 }
 
-// ========== 银行卡白名单验证（2026-08-19 老板确认：≥1万 HKD 或等值 USD 转账白名单前置） ==========
-// 用户向平台收款账户转账验证款（附言标记）→ 财务核对到账 → 卡片置白名单（验证款计入可用余额）
-// ========== 银行卡管理（2026-11-04 重构：四态 + 卡审核 + 首充加白） ==========
-// 链路：添加卡（账户类型仅个人 + 开户地区 + 卡照/开户证明）→ 后台卡审核 →
-//       审核通过 = 待验证 → 用该卡充值 ≥1万 HKD 等值 → 财务确认到账时自动加白。
+// ========== 银行户口白名单验证（2026-08-19 老板确认：≥1万 HKD 或等值 USD 转账白名单前置） ==========
+// 用户向平台收款账户转账验证款（附言标记）→ 财务核对到账 → 户口置白名单（验证款计入可用余额）
+// ========== 银行户口管理（2026-11-04 重构：四态 + 首充加白） ==========
+// 链路：添加户口（账户类型仅个人 + 开户地区 + 开户证明）→ 立即生效（待验证）→
+//       用该户口充值 ≥1万 HKD 等值 → 财务确认到账时自动加白。上限已取消（2026-12-14）。
 // 独立白名单验证单已下线：验证款就是充值款（见 submitDepositRequest / approveDepositRequest）。
 
-// 添加银行卡：数据层单口（冻结兜底 + 归属当前用户 + 四条校验 + 快照提交）
+// 添加银行户口：数据层单口（冻结兜底 + 归属当前用户 + 三条校验 + 快照提交）
 // 校验：①仅个人单名账户（联名拒绝）②开户地区在 SFC 合资格名单（含香港）
-//       ③每币种「待验证+已验证」≤ 3 ④卡照/开户证明必传
+//       ③开户证明必传
 export function addBankCard({ bank, branch, holder, cardNo, type, currency, accountType, region, proofImage } = {}) {
   if (getFreezeState().frozen) return { ok: false, error: '安全冻结生效中，暂不能变更出金账户' };
   const digits = String(cardNo || '').replace(/\D/g, '');
-  if (!bank || !holder || digits.length < 8) return { ok: false, error: '请填写有效的银行卡信息' };
+  if (!bank || !holder || digits.length < 8) return { ok: false, error: '请填写有效的户口信息' };
   if (accountType !== 'personal') return { ok: false, error: '仅接受个人单名账户，联名账户不支持' };
   if (!JURISDICTION_CODES.has(region)) return { ok: false, error: '开户国家/地区不在合资格名单内' };
-  if (!proofImage) return { ok: false, error: '请上传银行卡照片或开户证明' };
+  if (!proofImage) return { ok: false, error: '请上传开户证明（月结单或开户文件）' };
   const cur = String(currency || 'HKD').toUpperCase();
-  // 同一张卡不允许重复绑定（2026-11-04）：重复卡会把同一笔钱记到两张卡上，
-  // 后台按卡核对首充时无法判断该给哪张加白。已拒绝的卡仍算占用，需先解绑。
+  // 同一个户口不允许重复绑定（2026-11-04）：重复户口会把同一笔钱记到两个户口上，
+  // 后台按卡核对首充时无法判断该给哪张加白。已拒绝的卡仍算占用，需先移除。
   if (bankCards.some(c => c.userId === currentUser.id && String(c.cardNo || '').replace(/\D/g, '') === digits)) {
-    return { ok: false, error: '这张卡已添加过，请勿重复提交' };
+    return { ok: false, error: '这个户口已添加过，请勿重复提交' };
   }
   bankCards.push({
     id: `bc${Date.now()}`,
@@ -11449,21 +11442,20 @@ export function addBankCard({ bank, branch, holder, cardNo, type, currency, acco
   });
   pushNotification({
     type: 'wallet',
-    title: '银行卡已添加',
-    body: '{bank}（**** {digits}）已生效，可直接用于充值打款。用该卡充值 ≥1万 HKD 等值并在平台登记，财务确认到账后即加入白名单。', args: { bank, digits: digits.slice(-4) },
+    title: '银行户口已添加',
+    body: '{bank}（**** {digits}）已生效，可直接用于充值打款。用该户口充值 ≥1万 HKD 等值并在平台登记，财务确认到账后即加入白名单。', args: { bank, digits: digits.slice(-4) },
   });
-  logAudit({ operator: currentUser.name || '投资人', category: 'fundProduct', action: 'apply', target: '银行卡', targetId: '', note: `添加银行卡：${bank}（**** ${digits.slice(-4)}）· ${region} · ${cur}` });
+  logAudit({ operator: currentUser.name || '投资人', category: 'fundProduct', action: 'apply', target: '银行户口', targetId: '', note: `添加银行户口：${bank}（**** ${digits.slice(-4)}）· ${region} · ${cur}` });
   Storage.save();
   return { ok: true };
 }
 
 // 后台风控停用 / 恢复（2026-11-09 定版）：加白由首充核销自动完成，后台不再有「审核通过」动作，
 // 唯一人工动作 = 风控停用（涉案/冒用/资料造假）与误停用恢复，责任角色为合规 / 运营。
-// 停用保留卡片与历史数据（用户需解绑后重新添加并重新首充）；suspendedFrom 记录停用前状态用于恢复。
-// 停用卡不占每币种名额（与解绑一致），因此恢复前必须校验名额，否则会出现超额有效卡。
+// 停用保留户口与历史数据（用户需移除后重新添加并重新首充）；suspendedFrom 记录停用前状态用于恢复。
 export function suspendBankCard(cardId, operator = '', reason = '') {
   const card = bankCards.find(c => c.id === cardId);
-  if (!card || card.whitelistStatus === BANK_CARD_STATUS.SUSPENDED) return { ok: false, error: '卡片不存在或已停用' };
+  if (!card || card.whitelistStatus === BANK_CARD_STATUS.SUSPENDED) return { ok: false, error: '户口不存在或已停用' };
   if (!String(reason || '').trim()) return { ok: false, error: '请填写停用原因' };
   card.suspendedFrom = card.whitelistStatus;   // verified | unverified（恢复时还原）
   card.whitelistStatus = BANK_CARD_STATUS.SUSPENDED;
@@ -11472,18 +11464,18 @@ export function suspendBankCard(cardId, operator = '', reason = '') {
   card.reviewReason = String(reason).trim();   // 沿用 reviewReason 存停用原因（不搬字段，减少迁移风险）
   pushNotification({
     type: 'wallet',
-    title: '银行卡已停用',
-    body: '{bank}（{no}）已被停用：{reason}。该卡不可用于出入金；如需继续使用，请解绑后重新添加本人银行卡并完成首充验证。',
+    title: '银行户口已停用',
+    body: '{bank}（{no}）已被停用：{reason}。该户口不可用于出入金；如需继续使用，请移除后重新添加本人银行户口并完成首充验证。',
     args: { bank: card.bank, no: card.maskedNo, reason: card.reviewReason },
   }, card.userId);
-  logAudit({ operator: operator || '运营后台', category: 'fundProduct', action: 'reject', target: card.holder, targetId: card.id, note: `风控停用银行卡：${card.reviewReason}` });
+  logAudit({ operator: operator || '运营后台', category: 'fundProduct', action: 'reject', target: card.holder, targetId: card.id, note: `风控停用银行户口：${card.reviewReason}` });
   Storage.save();
   return { ok: true };
 }
 
 export function restoreBankCard(cardId, operator = '', reason = '') {
   const card = bankCards.find(c => c.id === cardId);
-  if (!card || card.whitelistStatus !== BANK_CARD_STATUS.SUSPENDED) return { ok: false, error: '卡片不存在或未停用' };
+  if (!card || card.whitelistStatus !== BANK_CARD_STATUS.SUSPENDED) return { ok: false, error: '户口不存在或未停用' };
   if (!String(reason || '').trim()) return { ok: false, error: '请填写恢复原因' };
   card.whitelistStatus = card.suspendedFrom === BANK_CARD_STATUS.VERIFIED
     ? BANK_CARD_STATUS.VERIFIED
@@ -11492,34 +11484,34 @@ export function restoreBankCard(cardId, operator = '', reason = '') {
   card.restoredBy = operator || '运营后台';
   pushNotification({
     type: 'wallet',
-    title: '银行卡已恢复',
+    title: '银行户口已恢复',
     body: '{bank}（{no}）已恢复使用（{reason}）。',
     args: { bank: card.bank, no: card.maskedNo, reason: String(reason).trim() },
   }, card.userId);
-  logAudit({ operator: operator || '运营后台', category: 'fundProduct', action: 'update', target: card.holder, targetId: card.id, note: `恢复银行卡：${String(reason).trim()}` });
+  logAudit({ operator: operator || '运营后台', category: 'fundProduct', action: 'update', target: card.holder, targetId: card.id, note: `恢复银行户口：${String(reason).trim()}` });
   Storage.save();
   return { ok: true };
 }
 
-// 解绑银行卡（2026-11-05 起唯一的下卡动作：INV-5「删」冻结期数据层兜底；有在途出金的卡不可解绑）
-// 解绑 = 从用户银行卡列表移除，历史单据仍保留卡号快照（后台可查）。
-// 名额随之释放；重新添加同一张卡需要重新首充加白（无需再走卡审核，2026-11-09 起）。
+// 移除银行户口（2026-11-05 起唯一的下卡动作：INV-5「删」冻结期数据层兜底；有在途出金的卡不可移除）
+// 移除 = 从用户银行户口列表移除，历史单据仍保留户口号码快照（后台可查）。
+// 重新添加同一个户口需要重新首充加白（无需再走人工审核，2026-11-09 起）。
 export function removeBankCard(cardId) {
   if (getFreezeState().frozen) return { ok: false, error: '安全冻结生效中，暂不能变更出金账户' };
   const idx = bankCards.findIndex(c => c.id === cardId && c.userId === currentUser.id);
-  if (idx < 0) return { ok: false, error: '卡片不存在' };
+  if (idx < 0) return { ok: false, error: '户口不存在' };
   const pendingW = countPendingWithdrawOnCard(bankCards[idx]);
-  if (pendingW > 0) return { ok: false, error: `该卡有 ${pendingW} 笔在途提现，打款完成后再解绑` };
+  if (pendingW > 0) return { ok: false, error: `该户口有 ${pendingW} 笔在途提现，打款完成后再移除` };
   const card = bankCards[idx];
   bankCards.splice(idx, 1);
-  logAudit({ operator: currentUser.name || '投资人', category: 'fundProduct', action: 'update', target: '银行卡', targetId: card.id, note: `解绑银行卡：${card.bank} ${card.maskedNo}` });
+  logAudit({ operator: currentUser.name || '投资人', category: 'fundProduct', action: 'update', target: '银行户口', targetId: card.id, note: `移除银行户口：${card.bank} ${card.maskedNo}` });
   Storage.save();
   return { ok: true };
 }
 
 // ========== KYC 第 4 步：银行转账认证（2026-11-04 · 集团《个人KYC-银行转账认证》） ==========
 // 交易所口径：KYC 末步用本人借记账户首充 ≥1万 HKD → 首充卡自动加白，开户完成即可出入金。
-// 原型实现：创建首卡（审核直通——KYC 材料已背书，等同集团「人工审核」校验方式）→ 创建首充单
+// 原型实现：创建首个户口（审核直通——KYC 材料已背书，等同集团「人工审核」校验方式）→ 创建首充单
 // （待财务确认到账）→ 提交 KYC 进入审核。财务确认首充时走 approveDepositRequest 的自动加白。
 export function submitKycBankTransfer({ currency, accountType, region, bank, cardNo, proofImage, amount, evidence, refNo, transferDate } = {}) {
   if (getFreezeState().frozen) return { ok: false, error: '安全冻结生效中' };
@@ -11527,9 +11519,9 @@ export function submitKycBankTransfer({ currency, accountType, region, bank, car
   if (!['HKD', 'USD'].includes(cur)) return { ok: false, error: '首充币种仅支持 HKD / USD' };
   const regionCode = accountType === 'overseas' ? region : 'HK';
   if (!JURISDICTION_CODES.has(regionCode)) return { ok: false, error: '开户国家/地区不在合资格名单内' };
-  if (!proofImage) return { ok: false, error: '请上传银行卡照片或开户证明' };
+  if (!proofImage) return { ok: false, error: '请上传开户证明（月结单或开户文件）' };
   const digits = String(cardNo || '').replace(/\D/g, '');
-  if (digits.length < 8) return { ok: false, error: '请输入有效的银行卡号' };
+  if (digits.length < 8) return { ok: false, error: '请输入有效的户口号码' };
   const num = Number(amount) || 0;
   if (num <= 0) return { ok: false, error: '请输入首充金额' };
   if (toHkd(cur, num) < CARD_VERIFY_THRESHOLD_HKD) {
@@ -13023,7 +13015,7 @@ export function bindGa(secret) {
   return { ok: true, secret: sec.ga.secret };
 }
 
-export function unbindGaCurrent() { // 紧急登录强制解绑用
+export function unbindGaCurrent() { // 紧急登录强制移除用
   const sec = getUserSecurity();
   const had = sec.ga.bound;
   sec.ga = { bound: false, secret: null, boundAt: null };
@@ -13091,7 +13083,7 @@ export function startEmergencyLogin() {
   return { ok: true };
 }
 
-// 全部验证项完成瞬间：强制解绑 + 动态冻结 + 进入阻断式重绑中间态（持久化，刷新不丢）
+// 全部验证项完成瞬间：强制移除 + 动态冻结 + 进入阻断式重绑中间态（持久化，刷新不丢）
 // 注意：getUserSecurity() 每次返回新 merged 对象——本函数全程单 get 单 save，禁止中途调用
 // 其它 get+save 型函数（如 triggerSecurityFreeze），否则外层 save 会把内部写入回滚
 export function completeEmergencyUnbind() {
@@ -13106,8 +13098,8 @@ export function completeEmergencyUnbind() {
   }
   sec.emergency = { stage: 'rebind-required', at: formatNow(), dynamicHours, kyc1 };
   saveUserSecurity(currentUser.id, sec);
-  pushSecurityAlert('账户安全项已紧急重置（GA 与通行密钥已解绑）');
-  pushSecurityHistory('紧急重置：解绑 GA/通行密钥', '紧急登录');
+  pushSecurityAlert('账户安全项已紧急重置（GA 与通行密钥已移除）');
+  pushSecurityHistory('紧急重置：移除 GA/通行密钥', '紧急登录');
   return { ok: true, dynamicHours, kyc1 };
 }
 
@@ -13279,7 +13271,7 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
 // 6：2026-08-13 用户管理 + 审计日志（新增 getInvestorUsers / disabledUserIds / auditLogs / userAccountManagers 持久化）——旧快照（5）缺新字段，重置展示完整 mock
 // 7：2026-08-14 资金运营重构（dr1/wr1 预置数据补 currency 字段——数据结构变更）——旧快照（6）dr1 无 currency 导致 approveDepositRequest 的 req.currency.toLowerCase() 崩溃，重置展示完整字段
 // 8：2026-08-14 资金功能补单号（各实体加 orderNo 业务单号 + bankRef 外部银行参考号 + genOrderNo 生成函数——数据结构变更）——旧快照（7）缺单号字段，重置展示完整 mock
-// 9：2026-08-14 资金审核抽屉整改（dr1/wr1 拆 bank/cardNo 字段 + bankCards 补 cardNo 完整卡号 + 提交函数拆参——数据结构变更）——旧快照（8）bankCard 单字符串不兼容，重置
+// 9：2026-08-14 资金审核抽屉整改（dr1/wr1 拆 bank/cardNo 字段 + bankCards 补 cardNo 完整户口号码 + 提交函数拆参——数据结构变更）——旧快照（8）bankCard 单字符串不兼容，重置
 // 10：2026-08-14 资金审核体验（deposit/withdrawRequests 扩充至各 4 条覆盖 pending/approved/rejected 多用户多币种——数据集合变更）——旧快照（9）仅各 1 条，重置体验筛选 4 态
 // 11：2026-08-14 资金流水查询体验（transactions 4→22 条覆盖 5 类型 + 06-08 月多日期区间——数据集合变更）——旧快照（10）仅 4 条，重置体验类型/时间/搜索/分页
 // 12：2026-08-14 投后分红（新增 dividendRequests + holdings.dividendReceived + transactions type dividend——数据结构变更）——旧快照（11）无分红实体，重置展示新功能
@@ -13341,7 +13333,7 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
 //     ——exchangeRequests / transactions 均属快照恢复范围，不升版老快照会复活换汇单与流水
 // 48：2026-11-02 bankCards 补 bc9（吴世昌 ****7711，vr1 白名单验证单引用的卡）+ 白名单抽屉批准校验返回值。
 //     ——bankCards 属快照恢复范围（本日刚入快照），升版前旧快照（无 bc9）恢复后 vr1 审批仍因找不到卡静默失败
-// 49：2026-11-02 vr1/bc9 归属 u13 → u6（吴世昌用户档案 INV-0006 = u6；u13 为种子幽灵 id，用户页银行卡归档与
+// 49：2026-11-02 vr1/bc9 归属 u13 → u6（吴世昌用户档案 INV-0006 = u6；u13 为种子幽灵 id，用户页银行户口归档与
 //     定向通知按 userId 过滤时对不上人）——verificationRequests/bankCards 属快照恢复范围，须升版
 // 49→50（2026-11-02）：资金流水新增 reqId（审批流水 → 用户侧资金申请详情回链）；旧快照的流水无该字段，升版重置业务数据使新链路生效（语言/登录态保留）
 // 50→51（2026-11-02）：fo-seed-4 驳回理由改现行流程口径（合规复核未通过）；fundOrders 属快照恢复范围，不升版旧快照保留旧文案
@@ -13358,24 +13350,24 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
 //     usd 余额 130,000→150,000 并种入 USD 待处理充值单 dr12 / 提现单 wr5。
 //     platformAccounts 的 restore 是「删光当前键再按快照重建」，不升版会把 withdrawUsd 删掉；
 //     单据数组同属恢复范围，不升版旧快照里没有这两条 USD 待办，审核分支在后台恒空。
-// 56→57（2026-11-03）：白名单验证单补 cardNo 完整卡号快照（vr1/vr2 + submitCardVerification），
-//     验证抽屉「卡号」对齐充值/出金单显示明文——此前只有验证单显示脱敏 ****，审核口径不一致；
+// 56→57（2026-11-03）：白名单验证单补 cardNo 完整户口号码快照（vr1/vr2 + submitCardVerification），
+//     验证抽屉「户口号码」对齐充值/出金单显示明文——此前只有验证单显示脱敏 ****，审核口径不一致；
 //     verificationRequests 属快照恢复范围，不升版旧快照的验证单无该字段，抽屉兜底回退 maskedNo。
-// 57→58（2026-11-04）：银行卡四态 + 卡审核 + 首充加白 + 出金费用 + 撤单。
+// 57→58（2026-11-04）：银行户口四态 + 卡审核 + 首充加白 + 出金费用 + 撤单。
 //     bankCards 新增 accountType/region/proofImage/reviewStatus（属快照恢复范围，旧快照缺字段会让
 //     地区空白、名额计数异常、审核列表错乱）；verificationRequests 下线（验证并入充值链路）；
 //     withdrawRequests 新增 feeRate/feeAmount/netAmount/cardId/region 快照与 cancelled 终态。
 //     load 时为旧快照逐条补默认字段（「默认值为底 + 快照覆盖」不作废）。
 // 58→59（2026-11-04）：wr1 由待审核改为已打款（见种子注释：三张已验证卡都挂在途单会让「停用」
 //     在演示里永远失败）。withdrawRequests 属快照恢复范围，不升版旧快照里 wr1 仍是 pending。
-// 59→60（2026-11-05）：取消「已停用」态（只留解绑），种子 bc12（已停用卡）移除。
+// 59→60（2026-11-05）：取消「已停用」态（只留移除），种子 bc12（已停用卡）移除。
 //     bankCards 属快照恢复范围，不升版旧快照里仍会读到 whitelistStatus='disabled' 的卡，
 //     而代码已无该状态分支——这类卡会以「未知状态」出现在列表里。
-// 60→61（2026-11-05）：补 KYC 中间态演示种子（郑嘉文 k8 + 首卡 bc-k8 + 首充单 dr-k8）。
+// 60→61（2026-11-05）：补 KYC 中间态演示种子（郑嘉文 k8 + 首个户口 bc-k8 + 首充单 dr-k8）。
 //     kycSubmissions / bankCards / depositRequests 均属快照恢复范围，不升版旧快照里没有这条链路，
 //     后台「待首充」标识与「银行转账认证」抽屉区块在老浏览器里恒空。迁移为追加（按 id 去重），不清空现有数据。
-// 61→62（2026-11-09）：银行卡取消前置人工审核。新添加卡直通「已通过、待首充」，卡资料随首充核销
-//     一并核对（参考代码 + 到账付款人姓名与客户实名一致 + 卡资料），后台改事后复核（仅拒绝）。
+// 61→62（2026-11-09）：银行户口取消前置人工审核。新添加卡直通「已通过、待首充」，户口资料随首充核销
+//     一并核对（参考代码 + 到账付款人姓名与客户实名一致 + 户口资料），后台改事后复核（仅拒绝）。
 //     bankCards 属快照恢复范围，旧快照里 reviewStatus='pending' 的卡在新链路下没有审核队列可进，
 //     会永远卡在「审核中」且不可用于充值——迁移统一转 approved（待首充）。
 // 69→70（2026-12-01）：演示数据补齐「状态 × 参与方式」六种组合（验收时发现线下只有已过期一场）。
@@ -13413,7 +13405,7 @@ const SNAPSHOT_MIGRATIONS = {
   // 71 → 72：项目模型重建（2026-12-01）。项目由「申购标的」改为「投研档案」，72 条整批替换，
   // p1..p6 的语义已变（旧 QuantumCore 等虚构公司不再存在），旧快照里的项目内容、咨询记录、
   // 项目发布档案与新种子不同源——留着会拼出「旧公司内容 + 新审批单」的混合体。
-  // 处理：整批回种子重建；路演与项目解绑。基金持仓/委托等其它域不受影响。
+  // 处理：整批回种子重建；路演与项目移除。基金持仓/委托等其它域不受影响。
   71: (data) => {
     delete data.projects;
     delete data.subscriptions;
@@ -13464,13 +13456,13 @@ const SNAPSHOT_MIGRATIONS = {
     }
     return data;
   },
-  // 59 → 60：取消「已停用」态（只留解绑）。
+  // 59 → 60：取消「已停用」态（只留移除）。
   // 旧快照里 whitelistStatus='disabled' 的卡在新代码里没有任何分支会处理，会以未定义状态
-  // 出现在列表并继续占用名额。这类卡转为「已拒绝」（用户可见、可自行解绑重加）。
+  // 出现在列表且状态为空。这类卡转为「已拒绝」（用户可见、可自行移除重加）。
   59: (data) => {
     if (Array.isArray(data.bankCards)) {
       data.bankCards = data.bankCards.map(c => (c && c.whitelistStatus === 'disabled')
-        ? { ...c, whitelistStatus: 'rejected', reviewStatus: 'rejected', reviewReason: '该卡已解绑（历史数据迁移）' }
+        ? { ...c, whitelistStatus: 'rejected', reviewStatus: 'rejected', reviewReason: '该户口已移除（历史数据迁移）' }
         : c);
     }
     return data;
@@ -13483,8 +13475,8 @@ const SNAPSHOT_MIGRATIONS = {
     data.depositRequests = addOnce(data.depositRequests, KYC_MID_DEPOSIT);
     return data;
   },
-  // 61 → 62：银行卡取消前置人工审核。旧快照里 reviewStatus='pending' 的卡统一转「已通过、待首充」
-  // （新链路下卡资料随首充核销核对）。纯数据变换：只改 reviewStatus，不动 whitelistStatus / 验证字段。
+  // 61 → 62：银行户口取消前置人工审核。旧快照里 reviewStatus='pending' 的卡统一转「已通过、待首充」
+  // （新链路下户口资料随首充核销核对）。纯数据变换：只改 reviewStatus，不动 whitelistStatus / 验证字段。
   61: (data) => {
     if (Array.isArray(data.bankCards)) {
       data.bankCards = data.bankCards.map(c => (c && c.reviewStatus === 'pending')
@@ -13493,7 +13485,7 @@ const SNAPSHOT_MIGRATIONS = {
     }
     return data;
   },
-  // 62 → 63：银行卡状态机收敛（2026-11-09）。「已拒绝」改为「已停用」（平台侧风控停用，可恢复），
+  // 62 → 63：银行户口状态机收敛（2026-11-09）。「已拒绝」改为「已停用」（平台侧风控停用，可恢复），
   // 删除 reviewStatus 子态（单一事实源 = whitelistStatus）。suspendedFrom 供恢复还原：
   // 原卡验证过（verifiedAt 有值）→ verified，否则 → unverified。
   62: (data) => {
@@ -15267,11 +15259,11 @@ export const Storage = {
         withdrawalFeeConfig: withdrawalFeeConfig, // 出金费率配置（2026-11-04：后台可配，刷新保留）
         fundFeeConfig: fundFeeConfig,             // 基金申赎费率配置（2026-11-20：后台可配，刷新保留；与 FUND_FEE_RATE 同对象，序列化只落此键）
         verifyCodeConfig: verifyCodeConfig,       // 验证码发送开关（2026-11-30 配置位，刷新保留）
-        bankCards: bankCards,                    // 银行卡持久化（2026-11-02 修复：此前缺键，加卡/解绑刷新即回滚；
+        bankCards: bankCards,                    // 银行户口持久化（2026-11-02 修复：此前缺键，加卡/移除刷新即回滚；
                                                  // 旧快照缺此键时恢复守卫跳过、保留代码默认值，故无需升快照版本）
         exitEvents: exitEvents,                   // 持仓退出·事件驱动分配（2026-08-21 重构，替代 exitRequests）
         dividendRequests: dividendRequests,   // 投后分红（2026-08-14）
-        agreementRecords: agreementRecords,   // 协议签署留痕（2026-09-15 · 注册/KYC/PI/银行卡/条款重同意）
+        agreementRecords: agreementRecords,   // 协议签署留痕（2026-09-15 · 注册/KYC/PI/银行户口/条款重同意）
         // 闲置资金自动申购（2026-12-06）：开关与保留金额刷新保留；签署证据在 agreementRecords
         mmfSweep: mmfSweep,
         agreements: agreements,               // 协议文案（2026-11-03 · 后台法务维护协议内容，保存刷新保留）
@@ -15709,7 +15701,7 @@ export const Storage = {
       if (Array.isArray(data.bankCards)) {
         bankCards.length = 0;
         // 2026-11-04 字段迁移：旧快照的卡没有四态/地区/审核字段——按「默认值为底」补齐，
-        // 否则已白卡会以 undefined 状态出现在列表、名额计数与审核队列。
+        // 否则已白卡会以 undefined 状态出现在列表与审核队列。
         data.bankCards.forEach(c => bankCards.push({
           accountType: 'personal',
           region: 'HK',
@@ -16175,7 +16167,7 @@ export const ANOMALY_RULES = {
   R004: { id: 'R004', name: '频繁入金', description: '同一用户7天内入金次数 ≥ 3笔', riskLevel: RISK_LEVEL.MEDIUM },
   R005: { id: 'R005', name: '频繁获配顺延', description: '同一用户30天内 ≥ 2次 allocated → unallocated', riskLevel: RISK_LEVEL.MEDIUM },
   R006: { id: 'R006', name: '入出金倒挂', description: '同一用户90天内出金 > 入金', riskLevel: RISK_LEVEL.HIGH },
-  R007: { id: 'R007', name: '关联账户', description: '不同用户使用相同银行卡/IP/地址', riskLevel: RISK_LEVEL.HIGH },
+  R007: { id: 'R007', name: '关联账户', description: '不同用户使用相同银行户口/IP/地址', riskLevel: RISK_LEVEL.HIGH },
 };
 
 /**
@@ -16279,7 +16271,7 @@ export function runAnomalyDetection(userId, eventType, eventData = {}) {
     if (count30 >= 2) fire('R005');
   }
 
-  // R007 关联账户（相同银行卡/IP/地址）：由入金/出金事件在存在关联线索时显式触发
+  // R007 关联账户（相同银行户口/IP/地址）：由入金/出金事件在存在关联线索时显式触发
   if (eventType === 'deposit' || eventType === 'withdraw') {
     if (eventData.relatedAccounts) fire('R007');
   }
@@ -17021,7 +17013,7 @@ export const MANDATE_LEDGER_TYPES = {
   DEPOSIT: 'deposit',            // 外部入金
   TRANSFER_IN: 'transfer_in',    // 现金账户 A → 委托账户 B
   TRANSFER_OUT: 'transfer_out',  // 委托账户 B → 现金账户 A
-  WITHDRAW: 'withdraw',          // 出金到银行卡（法规待 RO 确认，本轮只记账不开放入口）
+  WITHDRAW: 'withdraw',          // 出金到银行户口（法规待 RO 确认，本轮只记账不开放入口）
   TRADE: 'trade',                // 交易结算（1b 起由交易复核自动生成）
   FEE: 'fee',                    // 管理费/设立费/表现费（协议 12，从组合扣减）
   DIVIDEND: 'dividend',          // 股息/分红（协议 11.5(d)，按已收估值）

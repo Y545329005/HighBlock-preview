@@ -7,7 +7,7 @@ import AgreementSections from './AgreementSections';
 import PrivacyList from '../pages/PrivacyList';
 
 // 协议详情弹窗（2026-09-15 · 对齐公司协议签署实践：点击协议名称弹窗展示全文，按当前界面语言切换）
-// 全局协议（使用条款/隐私政策/风险披露/PI 条款/银行卡协议）统一走此组件
+// 全局协议（使用条款/隐私政策/风险披露/PI 条款/银行户口协议）统一走此组件
 // 2026-09-15 audit 修复：role=dialog + aria-modal + Esc 关闭（Esc 为真实键盘路径，ImageLightbox 注释有先例但未实现）；UI 标签接入 t()
 // 2026-11-16：正文渲染抽到 AgreementSections，与委托协议页共用同一套章节/段落语法
 // 2026-11-25：正文《个人信息收集清单》三语字样渲染为内链（法务 docx 批注「请添加链接」）——

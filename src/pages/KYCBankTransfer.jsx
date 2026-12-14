@@ -14,7 +14,7 @@ import {
 // 首充卡自动加白，开户成功即可用于后续出入金。原型在线下转账 + 财务确认的形态下落地：
 // 本页创建首卡（待验证）与首充单（待财务确认到账），财务确认时自动加白。
 //
-// 2026-11-05 版式重排（用户反馈「页面太长、输入负担重」+ RO「KYC 时须完成银行卡充值加白才能开户」）：
+// 2026-11-05 版式重排（用户反馈「页面太长、输入负担重」+ RO「KYC 时须完成银行户口充值加白才能开户」）：
 // 由 4 卡（动能/收款账户/首卡/首充登记）并为 3 卡——引导 → 汇款银行账户 → 转账信息（收款账户与登记合并）。
 // 转账日期不再预填当前时间：用户「先转账、后回来登记」，预填等于替用户假填「已转账」。
 const BANK_OPTIONS = ['汇丰银行', '中国银行（香港）', '星展银行', '渣打银行', '恒生银行'];
@@ -100,8 +100,8 @@ export default function KYCBankTransfer({ navigate, goBack }) {
   const submit = () => {
     const num = parseFloat(amount) || 0;
     if (!bank.trim()) { setError(t('请填写开户银行名称')); return; }
-    if (!cardNo.trim()) { setError(t('请输入本人银行卡号')); return; }
-    if (!proof) { setError(t('请上传银行卡照片或开户证明')); return; }
+    if (!cardNo.trim()) { setError(t('请输入本人户口号码')); return; }
+    if (!proof) { setError(t('请上传开户证明（月结单或开户文件）')); return; }
     if (num <= 0) { setError(t('请输入首充金额')); return; }
     if (!transferDate) { setError(t('请选择转账日期')); return; }
     if (!receipt) { setError(t('请上传转账凭证')); return; }
@@ -139,7 +139,7 @@ export default function KYCBankTransfer({ navigate, goBack }) {
         <div className="kyc-card">
           <div className="kyc-card-title">{t('开户最后一步')}</div>
           <p className="kyc-card-desc">
-            {t('请从本人名下的银行账户转出一笔不少于 1 万 HKD（或等值 USD）的款项，再回来填写转账信息。款项到账后即完成开户，这张卡也可立即用于出入金。')}
+            {t('请从本人名下的银行账户转出一笔不少于 1 万 HKD（或等值 USD）的款项，再回来填写转账信息。款项到账后即完成开户，这个户口也可立即用于出入金。')}
           </p>
         </div>
 
@@ -187,17 +187,17 @@ export default function KYCBankTransfer({ navigate, goBack }) {
             )}
           </div>
           <div className="kyc-form-group">
-            <label className="kyc-form-label">{t('银行卡号')}</label>
+            <label className="kyc-form-label">{t('户口号码')}</label>
             <input
               className="kyc-form-input"
               inputMode="numeric"
-              placeholder={t('请输入本人银行卡号')}
+              placeholder={t('请输入本人户口号码')}
               value={cardNo}
               onChange={e => { setCardNo(e.target.value); setError(''); }}
             />
           </div>
           <div className="kyc-form-group">
-            <label className="kyc-form-label">{t('银行卡照片 / 开户证明')}</label>
+            <label className="kyc-form-label">{t('开户证明（月结单或开户文件）')}</label>
             <label className={`kyc-upload-zone ${proof ? 'has-file' : ''}`}>
               <input
                 type="file"
@@ -217,8 +217,8 @@ export default function KYCBankTransfer({ navigate, goBack }) {
               ) : (
                 <>
                   <div className="kyc-upload-icon"><Upload size={24} /></div>
-                  <div className="kyc-upload-text">{t('点击上传银行卡照片或开户证明')}</div>
-                  <div className="kyc-upload-hint">{t('用于核对账户姓名与卡号')}</div>
+                  <div className="kyc-upload-text">{t('点击上传开户证明（月结单或开户文件）')}</div>
+                  <div className="kyc-upload-hint">{t('用于核对账户姓名与户口号码')}</div>
                 </>
               )}
             </label>

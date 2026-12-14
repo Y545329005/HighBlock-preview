@@ -1,10 +1,10 @@
-// 客户详情 · 银行卡区块（2026-11-09 方案 B；同日二次迭代）
-// 分工：资料 tab = 只读列表（银行 / 卡号 / 币种 / 状态 + 加白溯源或停用原因）；
+// 客户详情 · 银行户口区块（2026-11-09 方案 B；同日二次迭代）
+// 分工：资料 tab = 只读列表（银行 / 户口号码 / 币种 / 状态 + 加白溯源或停用原因）；
 //      操作 tab = 同一列表 + 停用/恢复动作（与账户状态并列，同属风控职责）。
 // 状态单一事实源 = whitelistStatus（待首充 / 已验证 / 已停用）。
 // 停用必填原因（进审计 + 通知用户）；恢复按 suspendedFrom 还原并校验每币种名额（数据层做）。
 // 卡片数据是模块级数组，数据层函数直接改对象属性——组件内 tick 触发重渲染即可拿到新值。
-// 视觉：紧凑行式（grid 列对齐，多行成表），停用卡整行淡红底；完整卡号点开后在第二行展示，不挤压列宽。
+// 视觉：紧凑行式（grid 列对齐，多行成表），停用户口整行淡红底；完整户口号码点开后在第二行展示，不挤压列宽。
 import { useState } from 'react';
 import { CreditCard, ShieldAlert, RotateCcw, ShieldCheck } from 'lucide-react';
 import { BANK_CARD_STATUS, suspendBankCard, restoreBankCard } from '../mock/data';
@@ -41,12 +41,12 @@ export default function AdminBankCards({ cards, admin, variant = 'manage', onMan
   return (
     <div className="card kyc-review-block" key={tick}>
       <div className="admin-bank-head-row">
-        <h4 className="card-title"><CreditCard size={14} /> 银行卡（{cards.length}）</h4>
+        <h4 className="card-title"><CreditCard size={14} /> 银行户口（{cards.length}）</h4>
         {onManage && <button className="admin-bank-manage-link" onClick={onManage}>管理 ›</button>}
       </div>
 
       {cards.length === 0 ? (
-        <div className="admin-bank-empty">暂未绑定银行卡</div>
+        <div className="admin-bank-empty">暂未绑定银行户口</div>
       ) : (
         <div className="admin-bank-list">
           {cards.map(c => {
@@ -69,13 +69,13 @@ export default function AdminBankCards({ cards, admin, variant = 'manage', onMan
                       </button>
                     ) : (
                       <button className="btn btn-sm btn-outline admin-bank-act" onClick={() => start(c.id, 'suspend')}>
-                        <ShieldAlert size={13} /> 停用该卡
+                        <ShieldAlert size={13} /> 停用该户口
                       </button>
                     )
                   )}
                 </div>
 
-                {/* 加白追溯只在操作 tab 出现（停卡判断依据）；资料 tab 靠状态 badge 表达，不重复 */}
+                {/* 加白追溯只在操作 tab 出现（停用户口判断依据）；资料 tab 靠状态 badge 表达，不重复 */}
                 {isVerified && variant === 'manage' && (
                   <div className="admin-bank-meta">
                     <ShieldCheck size={12} />
@@ -103,7 +103,7 @@ export default function AdminBankCards({ cards, admin, variant = 'manage', onMan
                       onChange={e => { setReason(e.target.value); if (error) setError(''); }}
                     />
                     {acting.mode === 'suspend' && (
-                      <p className="admin-bank-form-hint">停用后该卡不可出入金，用户需解绑后重新添加并完成首充验证。</p>
+                      <p className="admin-bank-form-hint">停用后该户口不可出入金，用户需移除后重新添加并完成首充验证。</p>
                     )}
                     {error && <div className="form-error">{error}</div>}
                     <div className="admin-bank-form-btns">

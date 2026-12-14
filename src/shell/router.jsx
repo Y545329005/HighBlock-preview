@@ -9,7 +9,7 @@ import { DigitalAssetBoundary } from '../components/ServiceGate';
 import { isFeatureLocked } from '../mock/features';
 
 // APP 端页面按需加载（2026-09-24 主包瘦身 Phase 1 模式延续：36 页全部 lazy）
-// 2026-10-16 首期裁剪：资产树 13 页路由摘除（钱包/出入金/换汇/银行卡/持仓/报告等线上账本页，
+// 2026-10-16 首期裁剪：资产树 13 页路由摘除（钱包/出入金/换汇/银行户口/持仓/报告等线上账本页，
 // 文件保留不删，二期按「线下转账+凭证登记」新形态恢复）；
 // 2026-10-19：#subscriptions 汇总页摘除（无入口死页 + 死循环，见下方 case 区注释），
 // my-subscription 保留（项目详情内直达），spv-sign 保持摘除
@@ -377,12 +377,12 @@ function renderAppPageInner(path, param, ctx) {
       );
     // case 'wallet' 2026-11-02 摘除（死页：全仓无正向入口，仅子页返回兜底引用——兜底已改 #asset），
     // #wallet 深链落 default 资讯页。二期恢复 = lazy 清单 + 本 case + Wallet.jsx 头注释三处同步
-    // 2026-10-28：APP 侧收口——银行卡（白名单验证 + eDDA 授权）、交易流水接回。
+    // 2026-10-28：APP 侧收口——银行户口（白名单验证 + eDDA 授权）、交易流水接回。
     // 这两页文件一直在，只是首期裁剪时摘了入口；eDDA 的「模拟授权」按钮已改为跳本页授权。
     // 换汇 2026-11-02 口径收口：入口/路由/数据层三层拦截（见上方 case 区注释）
     case 'bank-cards':
       return <BankCards navigate={navigate} goBack={goBack} setToast={setToast} />;
-    // 添加银行卡（2026-11-04）：由底部弹层改为独立页；param 传当前选中币种，如 #bank-card-add/USD
+    // 添加银行户口（2026-11-04）：由底部弹层改为独立页；param 传当前选中币种，如 #bank-card-add/USD
     case 'bank-card-add':
       return <BankCardAdd navigate={navigate} goBack={goBack} setToast={setToast} currency={param} />;
     case 'transactions':

@@ -2211,7 +2211,7 @@ input, select, textarea {
   margin-bottom: 18px;
 }
 
-/* 长表单弹层（添加银行卡）：内容超过一屏时内部滚动，避免标题与关闭按钮被顶出屏外 */
+/* 长表单弹层（添加银行户口）：内容超过一屏时内部滚动，避免标题与关闭按钮被顶出屏外 */
 .sheet-tall {
   max-height: 88vh;
   overflow-y: auto;
@@ -4302,7 +4302,7 @@ input, select, textarea {
   opacity: 0.75;
 }
 
-/* ===== 银行卡管理 ===== */
+/* ===== 银行户口管理 ===== */
 .btn-danger {
   background: var(--danger);
   color: var(--bg-card);
@@ -4503,7 +4503,7 @@ input, select, textarea {
   gap: 10px;
 }
 
-/* ===== 银行卡白名单（2026-08-19；2026-10-29 eDDA 授权卡下线，相关样式一并移除） ===== */
+/* ===== 银行户口白名单（2026-08-19；2026-10-29 eDDA 授权卡下线，相关样式一并移除） ===== */
 /* 状态行：徽标（状态词）+ 说明（下一步动作）。2026-11-04 起不再用裸图标表达状态。 */
 .bank-card-whitelist {
   display: flex;
@@ -4878,7 +4878,7 @@ input, select, textarea {
   flex-direction: column;
   gap: var(--space-3);
   margin: var(--space-3) 0;
-  /* 卡多时（充值侧最多 9 张）列表内部滚动，标题与「管理银行卡」固定不动；
+  /* 卡多时（充值侧最多 9 张）列表内部滚动，标题与「管理银行户口」固定不动；
      overscroll-behavior 滚到底后不再穿透到底层入金页（2026-11-10 标注反馈） */
   max-height: 45vh;
   overflow-y: auto;
@@ -4930,7 +4930,7 @@ input, select, textarea {
   color: var(--primary);
 }
 
-/* 「管理」：卡是页面前提，但用户不知道它从哪来 —— 一行小字直达银行卡管理 */
+/* 「管理」：卡是页面前提，但用户不知道它从哪来 —— 一行小字直达银行户口管理 */
 .fund-pay-manage {
   position: relative;
   flex-shrink: 0;
@@ -7759,7 +7759,7 @@ input, select, textarea {
   margin-bottom: var(--space-2);
 }
 
-/* ===== 银行卡 · 新增卡协议勾选（2026-09-15） ===== */
+/* ===== 银行户口 · 新增卡协议勾选（2026-09-15） ===== */
 .bank-card-agree-label {
   flex: 1;
   font-size: var(--text-sm);
@@ -9987,7 +9987,7 @@ input, select, textarea {
   max-width: 240px;
 }
 
-/* 添加银行卡页（2026-11-04）：复用 kyc-content / kyc-card / kyc-actions 三段式；
+/* 添加银行户口页（2026-11-04）：复用 kyc-content / kyc-card / kyc-actions 三段式；
    表单高度超过一屏，提交条吸底而不是沉到文档末尾 */
 .bank-card-add-page .kyc-actions {
   position: sticky;

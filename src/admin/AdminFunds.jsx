@@ -43,8 +43,8 @@ const filtersForTab = (tabKey) => (tabKey === 'deposits' ? REQ_FILTERS : REQ_FIL
 
 // tabs（同域多类并列内容，任务优先）：充值/提现审核
 // 2026-11-04：白名单验证单并入充值链路（验证款=充值款），「白名单审核」tab 下线。
-// 2026-11-09：加白由核销自动完成，银行卡不再是资金审核的任务队列——原「银行卡复核」页签删除，
-// 卡状态查看与风控停用/恢复归入客户详情（用户管理 / 我的客户），责任角色为合规 / 运营。
+// 2026-11-09：加白由核销自动完成，银行户口不再是资金审核的任务队列——原「银行户口复核」页签删除，
+// 户口状态查看与风控停用/恢复归入客户详情（用户管理 / 我的客户），责任角色为合规 / 运营。
 const TABS = [
   // 入金=Download（钱落进账户）、出金=Upload（钱提出去）；与 Wallet/AssetOverview 入出金方向一致（2026-10-29 对调修正）
   { key: 'deposits', label: '充值审核', icon: Download },
@@ -259,9 +259,9 @@ function StatusCard({ userName, status, approvedLabel, children }) {
   );
 }
 
-// 银行卡号展示（2026-11-04 · 集团数据脱敏规则）：默认只显示后四位；
+// 户口号码展示（2026-11-04 · 集团数据脱敏规则）：默认只显示后四位；
 // 「查看明文」需要一次显式动作，并记审计日志（who / 哪张单 / 什么时间）。
-export function CardNoRow({ value, operator, targetId, label = '银行卡号' }) {
+export function CardNoRow({ value, operator, targetId, label = '户口号码' }) {
   const [shown, setShown] = useState(false);
   const digits = String(value || '').replace(/\s/g, '');
   const masked = digits ? `**** ${digits.slice(-4)}` : '—';
@@ -275,7 +275,7 @@ export function CardNoRow({ value, operator, targetId, label = '银行卡号' })
             className="btn btn-sm btn-outline"
             style={{ marginLeft: 8 }}
             onClick={() => {
-              logAudit({ operator: operator || '运营后台', category: 'fundProduct', action: 'view', target: '银行卡号明文', targetId, note: `查看银行卡号明文：${masked}` });
+              logAudit({ operator: operator || '运营后台', category: 'fundProduct', action: 'view', target: '户口号码明文', targetId, note: `查看户口号码明文：${masked}` });
               setShown(true);
             }}
           >
@@ -289,7 +289,7 @@ export function CardNoRow({ value, operator, targetId, label = '银行卡号' })
 
 // 资金申请详情抽屉（充值/提现共用；URL 化 #admin/funds/{tab}/{id}，2026-08-14 补 tabs 边界）
 // 2026-08-19：充值抽屉增加凭证展示 + 「要求补传凭证」动作（线下充值异常处理）
-// 2026-11-04：卡号改脱敏 + 查看明文留痕；充值抽屉提示首充加白；提现抽屉显示费率/手续费/净到账
+// 2026-11-04：户口号码改脱敏 + 查看明文留痕；充值抽屉提示首充加白；提现抽屉显示费率/手续费/净到账
 function RequestDrawer({ kind, req, onClose, onApprove, onReject, onRequestEvidence, operator }) {
   const [depositForm, setDepositForm] = useState({ actualAmount: '', bankRef: '', actualCurrency: req.currency }); // 2026-08-19：入金可改实际到账金额；2026-08-20 方案 B：不预填，按银行流水/回单手工录入（配「与登记一致」快捷按钮）；2026-10-29：币种可纠错
   const [depositFormError, setDepositFormError] = useState('');
@@ -312,7 +312,7 @@ function RequestDrawer({ kind, req, onClose, onApprove, onReject, onRequestEvide
   // 取不到 = 该币种没有配置打款账户，这是配置缺失，不是「随便找个账户打」。
   const payeeAccount = kind === 'withdraw' ? platformWithdrawAccount(req.currency) : null;
   // 入金核销的可纠错币种 = 平台真正有落点的币种（有收款账户 + 有钱包 + 有出金出口）。
-  // 此前下拉含 CNY/CNH，但两者映射同一个 cny 钱包且无对应产品与收款卡——
+  // 此前下拉含 CNY/CNH，但两者映射同一个 cny 钱包且无对应产品与收款户口——
   // 选了等于把钱记进一个既不能投也不能提的账本。
   // 但单据自身的币种必须保留：历史单有 CNY（dr9），若选项里没有它，受控 select 会显示成第一个
   // 选项而 state 仍是 CNY——财务看到 HKD、实际记 CNY，正是最不该出现的错账。
@@ -349,7 +349,7 @@ function RequestDrawer({ kind, req, onClose, onApprove, onReject, onRequestEvide
       }
       // 2026-11-09 方案 A：首充加白是白名单审批，未勾选核对项不得执行（防止「只是确认钱到了」的心智认知顺手加白）
       if (isFirstDeposit && !verifyAck) {
-        setApproveError('本单将把该卡加入资金白名单，请先勾选「我已核对」确认项');
+        setApproveError('本单将把该户口加入资金白名单，请先勾选「我已核对」确认项');
         return;
       }
       res = onApprove(req.id, { actualAmount: String(credited), actualCurrency: depositForm.actualCurrency, bankRef: depositForm.bankRef.trim() });
@@ -417,11 +417,11 @@ function RequestDrawer({ kind, req, onClose, onApprove, onReject, onRequestEvide
           )}
           {/* 2026-10-29：参考代码是财务把银行入账对上账户的最强键（用户已写进汇款备注），放在金额之后紧邻核销动作 */}
           {kind === 'deposit' && req.refCode && <div className="kyc-review-row"><span>参考代码</span><strong className="date-iso">{req.refCode}</strong></div>}
-          {/* 2026-11-09：核销即卡资料核对点——到账付款人姓名必须与本行实名一致（银行入账记录，伪造不了） */}
+          {/* 2026-11-09：核销即户口资料核对点——到账付款人姓名必须与本行实名一致（银行入账记录，伪造不了） */}
           {kind === 'deposit' && req.userName && <div className="kyc-review-row"><span>客户实名</span><strong>{req.userName}</strong></div>}
           {req.method && <div className="kyc-review-row"><span>通道</span><strong>{req.method}</strong></div>}
           <div className="kyc-review-row"><span>{kind === 'deposit' ? '付款银行' : '收款银行'}</span><strong>{req.bank || '—'}</strong></div>
-          <CardNoRow value={req.cardNo} operator={operator} targetId={req.id} label={kind === 'deposit' ? '付款银行卡号' : '收款银行卡号'} />
+          <CardNoRow value={req.cardNo} operator={operator} targetId={req.id} label={kind === 'deposit' ? '付款户口号码' : '收款户口号码'} />
           <div className="kyc-review-row"><span>申请单号</span><strong className="date-iso">{req.orderNo}</strong></div>
           <div className="kyc-review-row"><span>申请时间</span><strong>{req.createdAt}</strong></div>
           {req.transferDate && <div className="kyc-review-row"><span>用户报转账时间</span><strong>{req.transferDate}</strong></div>}
@@ -445,12 +445,12 @@ function RequestDrawer({ kind, req, onClose, onApprove, onReject, onRequestEvide
         {kind === 'deposit' && req.status === 'pending' && isFirstDeposit && (
           <div className="card kyc-review-block admin-fund-card admin-verify-ack-card">
             <div className="card-title">首充加白（本单核销后生效）</div>
-            <div className="kyc-review-row"><span>付款卡</span><strong>{depositCard.bank} {depositCard.maskedNo}（{depositCard.currency}）</strong></div>
-            <div className="kyc-review-row"><span>核销后</span><strong>该卡加入资金白名单（已验证，可用于出入金）</strong></div>
+            <div className="kyc-review-row"><span>付款户口</span><strong>{depositCard.bank} {depositCard.maskedNo}（{depositCard.currency}）</strong></div>
+            <div className="kyc-review-row"><span>核销后</span><strong>该户口加入资金白名单（已验证，可用于出入金）</strong></div>
             <div className="kyc-review-row"><span>门槛</span><strong>实际到账 ≥1万 HKD 等值；不足门槛请拒绝并原路退回</strong></div>
             <label className="admin-verify-ack">
               <input type="checkbox" checked={verifyAck} onChange={e => { setVerifyAck(e.target.checked); if (approveError) setApproveError(''); }} />
-              <span>我已核对：到账付款账号与登记卡号一致、付款人姓名与客户实名一致、卡资料与持卡人一致</span>
+              <span>我已核对：到账付款账号与登记户口号码一致、付款人姓名与客户实名一致、户口资料与户口持有人一致</span>
             </label>
           </div>
         )}
@@ -575,7 +575,7 @@ function RequestDrawer({ kind, req, onClose, onApprove, onReject, onRequestEvide
               <>
                 {kind === 'deposit' && <div className="kyc-review-row"><span>实际到账</span><strong>{formatExactAmount(req.actualAmount ?? req.amount)}</strong></div>}
                 {kind === 'deposit' && depositCard && depositCard.verifiedByReqId === req.id && (
-                  <div className="kyc-review-row"><span>首充加白</span><strong>本单已将该卡（{depositCard.maskedNo}）加入资金白名单</strong></div>
+                  <div className="kyc-review-row"><span>首充加白</span><strong>本单已将该户口（{depositCard.maskedNo}）加入资金白名单</strong></div>
                 )}
                 <div className="kyc-review-row"><span>处理时间</span><strong>{req.handledAt} · {req.handledBy}</strong></div>
               </>
@@ -719,7 +719,7 @@ export default function AdminFunds({ navigate, tab, detailId, admin }) {
   const operator = admin?.name || '运营后台';
 
   // 待处理盘口（任务优先摘要）：充值含 requires_evidence（2026-11-02 待补凭证计入待办）
-  // 银行卡不再是待办队列（2026-11-09 加白由核销自动完成，卡状态归入客户详情）
+  // 银行户口不再是待办队列（2026-11-09 加白由核销自动完成，户口状态归入客户详情）
   const pendingDeposits = depositRequests.filter(r => r.status === 'pending' || r.status === 'requires_evidence');
   const pendingWithdraws = withdrawRequests.filter(r => r.status === 'pending');
   const pendingExchanges = exchangeRequests.filter(r => r.status === 'pending');

@@ -21,7 +21,7 @@ const heroAmountSize = r => (r === 2 ? 'wallet-hero-value-xs' : r === 1 ? 'walle
 const balanceAmountSize = r => (r === 2 ? 'wallet-balance-item-amount-xs' : r === 1 ? 'wallet-balance-item-amount-sm' : '');
 
 // 钱包（2026-10-28 基金一期）：资金公共模块的明细页
-// 动作四格：充值 / 提现 / 银行卡 + 资金申请入口。换汇 2026-11-02 口径收口（资金审查 A）：
+// 动作四格：充值 / 提现 / 银行户口 + 资金申请入口。换汇 2026-11-02 口径收口（资金审查 A）：
 // 首期不做换汇，入口与路由摘除（Exchange.jsx 文件保留、数据层 submitExchangeRequest 兜底拦截），
 // 留着入口就是「能下单但单据无处可寻」的半闭环。
 const CURRENCIES = ['HKD', 'USD', 'CNH'].map(code => ({ code, ...CURRENCY_META[code] }));
@@ -83,7 +83,7 @@ export default function Wallet({ navigate, goBack }) {
         </div>
       </div>
 
-      {/* 操作：充值 / 提现 / 银行卡（换汇入口 2026-11-02 口径收口摘除） */}
+      {/* 操作：充值 / 提现 / 银行户口（换汇入口 2026-11-02 口径收口摘除） */}
       <div className="wallet-actions-grid">
         <button className="wallet-action-item" onClick={() => navigate('#fund-operation/deposit')}>
           {/* 入金=钱落进账户（Download 落托盘）；出金=钱提出去（Upload 升出）。行业通用方向（Binance/券商/银行 APP 同款） */}
@@ -96,7 +96,7 @@ export default function Wallet({ navigate, goBack }) {
         </button>
         <button className="wallet-action-item" onClick={() => navigate('#bank-cards')}>
           <CreditCard size={24} className="wallet-action-icon" />
-          <span className="wallet-action-label">{t('银行卡')}</span>
+          <span className="wallet-action-label">{t('银行户口')}</span>
         </button>
       </div>
 
