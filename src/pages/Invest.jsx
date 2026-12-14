@@ -32,11 +32,11 @@ import '../ui/modules.css';
 //
 // 本页只回答三层里最高频的一层：
 //   ① 值多少、赚多少 → hero：持仓市值 + 收益胶囊（眼睛可遮罩）
-//   ② 钱在哪 → 项目 / 基金两个一级页签（只放文字，金额在卡头/行内）
+//   ② 钱在哪 → 基金 / 项目两个一级页签（只放文字，金额在卡头/行内）
 //   ③ 结构 / 收益从哪来 → 组合结构（服务宫格），不占首屏
 //
 // 页面顺序：
-//   标题 → 平台资产入口 → 持仓市值 → 待确权条（一笔进回执 / 多笔进认购进度）→ 服务宫格 → 项目/基金页签 → 历史 → 页脚
+//   标题 → 平台资产入口 → 持仓市值 → 服务宫格 → 基金/项目页签 → 历史 → 页脚
 //
 // 2026-12-06 三轮（用户标注）：
 //   · Tab 只留「项目 / 基金」文字，用与探索页同款的一级页签（金色下划线、墨色文字）；
@@ -44,6 +44,13 @@ import '../ui/modules.css';
 //   · 待确权条不再排「缴款日」：线上认购是下单即冻结、确权自动扣款，没有另行缴款；
 //     条上只报「已冻结」，一笔直接进回执，多笔进「认购进度」列表（原缴款计划页改造）。
 //   · hero 去掉收益构成三格与成本行，只留市值与收益；三格不再搬到别处（避免换个地方堆）。
+//
+// 2026-12-14（用户标注）：
+//   · 页签换成「基金 / 项目」，默认落基金（项目退第二格）；页签顺序与默认值一起改，
+//     并加模块级记忆，否则从项目详情返回会被甩回基金。
+//   · 待确权行改落「认购进度」#payment-plan：回执回答「我签了什么」，进度页回答
+//     「到哪一步、还要不要我操作」。进度页此前全站零入口（只能深链打开），此行成为它的入口；
+//     行内再进回执，单据不丢。历史折叠里的已退款 / 已撤销是终态单据，仍直接进回执。
 //
 // 过程记录归各自详情：动态 / 退出进度 / 分红 → #holding/:id；咨询 → #profile → #inquiries。
 // 基金状态（赎回中 / 锁定期至）留在基金页，本页只回答「持有什么、现在值多少」。
@@ -55,6 +62,11 @@ const md = (v) => (v ? String(v).slice(5, 10) : '');
 const MASK = '••••';
 // 待确权条上的冻结金额：只做状态展示，走概览口径（整数不带 .00）。
 const CCY = { USD: 'US$', CNY: 'CN¥', HKD: 'HK$' };
+
+// 页签记忆（模块级、不落 localStorage）：进基金/持仓详情返回会重挂本页，
+// 组件的 useState 初值会回到默认值。默认已改成基金，若不记这一笔，
+// 「项目签 → 项目详情 → 返回」会被甩回基金，等于丢了浏览位置（2026-11-16 同款）。
+let rememberedListTab = null;
 
 // 行首 monogram：拉丁词取 2–4 个字母（AIDC），中文名取首字（國）；都不是就取首字符。
 // 不做「两字缩写」——中文名缩成两个字会与旁边的字段抢注意力，方块只负责定位行。
@@ -92,7 +104,7 @@ function HoldingRow({ mono, name, pill, meta, value, pnl, pnlDown, date, onOpen 
 }
 
 // 待确权行（2026-12-06 四轮）：不是持仓，没有市值/收益/估值，三列一律 `--`；
-// 金额在副行（已冻结），状态用「待确权」胶囊。整行进该笔认购回执。
+// 金额在副行（已冻结），状态用「待确权」胶囊。整行进「认购进度」（#payment-plan）。
 function PendingRow({ name, meta, onOpen }) {
   const { t } = useLang();
   return (
@@ -121,8 +133,12 @@ export default function Invest({ navigate, isLoggedIn = true }) {
   const { t, lang } = useLang();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
-  // null = 跟随数据落点：两类都有时默认项目；只有一类时直接落那一类。
-  const [listTab, setListTab] = useState(null);
+  // null = 跟随数据落点：两类都有时默认基金；只有一类时直接落那一类。
+  const [listTab, setListTab] = useState(() => rememberedListTab);
+  const changeListTab = (key) => {
+    rememberedListTab = key;
+    setListTab(key);
+  };
 
   // 游客态（2026-12-02）：写死内容的静态页面，不是图片。见 InvestGuest.jsx 头注释。
   if (!isLoggedIn) {
@@ -169,8 +185,10 @@ export default function Invest({ navigate, isLoggedIn = true }) {
   const hasFund = fundPf.rows.length > 0;
   // 两类都有才出页签；只有一类时直接展示列表，不造一个空切换。
   const showTabs = hasProjectItems && hasFund;
+  // 记忆值可能已不可达（项目全部退出 / 基金全部赎回后只剩一类）：回落到仍在的那一类。
+  const rememberedReachable = listTab === 'projects' ? hasProjectItems : listTab === 'funds' ? hasFund : false;
   const activeTab = showTabs
-    ? (listTab === 'funds' ? 'funds' : 'projects')
+    ? (rememberedReachable ? listTab : 'funds')
     : (hasFund ? 'funds' : hasProjectItems ? 'projects' : null);
 
   const historyCount = doneExits.length + closed.length;
@@ -281,10 +299,10 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                     fill
                     ariaLabel={t('持仓')}
                     value={activeTab}
-                    onChange={setListTab}
+                    onChange={changeListTab}
                     items={[
-                      { key: 'projects', label: t('项目列表') },
                       { key: 'funds', label: t('基金列表') },
+                      { key: 'projects', label: t('项目列表') },
                     ]}
                   />
                 </div>
@@ -299,7 +317,9 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                     </span>
                   </div>
                   {/* 待确权订单不是持仓，但用户要求把它放进项目列表，用「待确权」状态行。
-                      没有市值/收益/估值，三列显式给 `--`；金额放在副行（已冻结）。 */}
+                      没有市值/收益/估值，三列显式给 `--`；金额放在副行（已冻结）。
+                      2026-12-14：点行进「认购进度」（#payment-plan），不是直接进回执——
+                      回执是签约那一刻的单据，回答不了「现在到哪一步」。进度页行内再进回执。 */}
                   {pending.map((o) => {
                     const project = getLiveProjectById(o.projectId);
                     const name = project ? projectTitle(project, lang) : o.projectId;
@@ -308,7 +328,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                         key={o.id}
                         name={name}
                         meta={`${t('已冻结')} ${CCY[o.currency] || 'HK$'}${formatMoney(o.amount)}`}
-                        onOpen={() => navigate(`#subscription-doc/${o.id}`)}
+                        onOpen={() => navigate('#payment-plan')}
                       />
                     );
                   })}
