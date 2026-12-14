@@ -281,7 +281,6 @@ function EmptyWallet({ navigate, goBack }) {
             <WalletIcon style={{ width: 28, height: 28, stroke: 'var(--hb-text)', opacity: .8 }} />
           </div>
           <p className="w-title" style={{ marginTop: 14 }}>{t('还没有钱包')}</p>
-          <p className="w-note">{t('创建新钱包，或导入已有钱包。')}</p>
         </div>
         <div className="w-actions" style={{ marginTop: 22 }}>
           <button type="button" className="w-btn w-btn--block" style={{ gridColumn: '1 / -1' }} onClick={() => navigate('#wallet/setup')}>
@@ -291,7 +290,6 @@ function EmptyWallet({ navigate, goBack }) {
             {t('导入已有钱包')}
           </button>
         </div>
-        <p className="w-note w-center">{t('助记词、私钥与密码都不上传服务器。')}</p>
       </div>
     </div>
   );
@@ -574,7 +572,6 @@ function Setup({ navigate, goBack, initial, setToast }) {
             <button type="button" className={words === 12 ? 'is-on' : ''} onClick={() => setWords(12)}>{t('12 词')}</button>
             <button type="button" className={words === 24 ? 'is-on' : ''} onClick={() => setWords(24)}>{t('24 词')}</button>
           </div>
-          <p className="w-note">{t('24 词更难被穷举，抄写也更长。')}</p>
           <div className="w-switchrow" style={{ marginTop: 10 }}>
             <span className="t">Passphrase<i>{t('在主助记词外加一道密码，生成隐藏钱包。丢失后无法找回。')}</i></span>
             <button type="button" className={`w-switch${passphrase ? ' is-on' : ''}`} onClick={() => setPassphrase((v) => !v)} aria-label="Passphrase" />
@@ -638,7 +635,6 @@ function Setup({ navigate, goBack, initial, setToast }) {
         <div className="w-page w-center" style={{ paddingTop: 120 }}>
           <div style={{ width: 56, height: 56, borderRadius: 999, border: '3px solid var(--hb-panel)', borderTopColor: 'var(--hb-gold)', margin: '0 auto', animation: 'w-spin .9s linear infinite' }} />
           <p className="w-title" style={{ marginTop: 18 }}>{t('正在创建钱包')}</p>
-          <p className="w-note">{t('全部在本机完成。')}</p>
         </div>
       </div>
     );
@@ -779,7 +775,6 @@ function Setup({ navigate, goBack, initial, setToast }) {
           <p className="w-lead">{t('导入只在本机处理，私钥与助记词不会上传。')}</p>
           <button type="button" className="w-card" style={{ width: '100%', textAlign: 'left', border: 0, cursor: 'pointer', font: 'inherit', color: 'var(--hb-text)' }} onClick={() => setStep('import-mnemonic')}>
             <h3>{t('助记词')}</h3>
-            <p>{t('12 / 24 词，可含 Passphrase；恢复后可继续新建账户与地址。')}</p>
           </button>
           <button type="button" className="w-card" style={{ width: '100%', textAlign: 'left', border: 0, cursor: 'pointer', font: 'inherit', color: 'var(--hb-text)' }} onClick={() => setStep('import-key')}>
             <h3>{t('私钥')}</h3>
@@ -863,7 +858,7 @@ function CoinDetail({ code, navigate, goBack }) {
           </button>
         ))}
         <button type="button" className="w-rowlink" onClick={() => navigate(`#wallet/addresses/${chainKey}`)}>
-          <span className="t">{t('管理地址')}<i>{t('同一链可以创建多个地址，收款分开好隔离风险')}</i></span>
+          <span className="t">{t('管理地址')}</span>
           <ChevronRight className="go" />
         </button>
         <div className="w-label" style={{ marginTop: 18 }}>{t('最近记录')}</div>
@@ -890,7 +885,6 @@ function AddressList({ chain, navigate, goBack }) {
     <div className="hb-app w-app w-no-nav">
       <TopBar title={chain === 'BTC' ? t('BTC 地址') : t('EVM 地址')} onBack={() => goBack(`#wallet/coin/${chainCode}`)} />
       <div className="w-page">
-        <p className="w-note">{t('同一代币可有多个地址，收款分开好隔离风险；默认地址用于首页收款。')}</p>
         {list.map((a) => (
           <div key={a.id} className="w-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -908,7 +902,6 @@ function AddressList({ chain, navigate, goBack }) {
         ))}
         <div className="w-card" style={{ background: 'var(--hb-bg)', boxShadow: 'inset 0 0 0 1px var(--hb-line)' }}>
           <b style={{ fontSize: 14 }}>{t('新建地址')}</b>
-          <p>{t('为当前账户派生一个新地址，不增加新账户。')}</p>
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <input
               value={label}
@@ -1035,7 +1028,7 @@ function Send({ code, navigate, goBack, setToast }) {
             <div className="w-kv"><span>{t('预计到账')}</span><b>{tier === 'fast' ? t('1 分钟') : tier === 'slow' ? t('30 分钟') : t('5 分钟')}</b></div>
           </div>
           <div className="w-switchrow">
-            <span className="t">{t('用稳定币付手续费')}<i>{payDisabled ? t('这笔交易不支持用稳定币付手续费。') : t('改用 USDT 支付网络费，不动用主币余额。')}</i></span>
+            <span className="t">{t('用稳定币付手续费')}{payDisabled ? <i>{t('这笔交易不支持用稳定币付手续费。')}</i> : null}</span>
             <button
               type="button"
               role="switch"
@@ -1071,7 +1064,7 @@ function Send({ code, navigate, goBack, setToast }) {
           {risk === 'high' ? (
             <div className="w-banner w-banner--danger">
               <AlertTriangle />
-              <div><b>{t('高风险地址')}</b><p>{t('命中风险名单；链上广播后不可撤回。')}</p></div>
+              <div><b>{t('高风险地址')}</b><p>{t('命中风险名单，无法继续。')}</p></div>
             </div>
           ) : (
             <div className="w-banner w-banner--info"><Shield /><div><b>{t('AML 通过')}</b><p>{t('地址与交易均无风险命中。')}</p></div></div>
@@ -1222,7 +1215,8 @@ function TxDetail({ id, navigate, goBack, setToast }) {
         {tx.risk === 'high' ? (
           <div className="w-card w-card--danger">
             <h3>{t('AML 高风险')}</h3>
-            <p>{t(tx.note)}{t('建议暂停使用该地址收款，资金隔离后再处理。')}</p>
+            <p>{t(tx.note)}</p>
+            <p>{t('建议暂停使用该地址收款，资金隔离后再处理。')}</p>
           </div>
         ) : (
           <div className="w-banner w-banner--info"><Shield /><div><b>{t('AML 通过')}</b><p>{t(tx.note)}</p></div></div>
@@ -1232,7 +1226,7 @@ function TxDetail({ id, navigate, goBack, setToast }) {
           <div className="w-kv"><span>{t('交易哈希')}</span><b style={{ wordBreak: 'break-all', textAlign: 'left', maxWidth: '62%' }}>{tx.hash}</b></div>
           <div className="w-kv"><span>{t('网络费')}</span><b>{tx.fee ? `${tx.fee.qty} ${tx.fee.coin}` : '—'}</b></div>
         </div>
-        <p className="w-note">{t('AML 结果来自本地检测，不等同于司法认定；链上交易不可撤回。')}</p>
+        <p className="w-note">{t('链上交易不可撤回。')}</p>
         {tx.risk === 'high' && !tx.handled ? (
           <div style={{ marginTop: 18 }}>
             <button type="button" className="w-btn w-btn--ghost w-btn--block" onClick={() => { markHandled(tx.id); setToast?.(t('已标记为已处理')); }}>{t('标记为已处理')}</button>
@@ -1272,7 +1266,6 @@ function AddressBook({ navigate, goBack }) {
             </button>
           ))}
         </div>
-        <p className="w-note">{t('新增时地址会即时做 AML 检测；高风险不允许保存。')}</p>
       </div>
     </div>
   );
@@ -1302,7 +1295,7 @@ function AddAddress({ navigate, goBack }) {
             <button key={n} type="button" className={`w-chip${nets.includes(n) ? ' is-on' : ''}`} onClick={() => toggle(n)}>{n}</button>
           ))}
         </div>
-        <p className="w-note">{t('BSC / POL 与 ETH 同址，可一次勾选；BTC 地址独立。')}</p>
+        <p className="w-note">{t('BTC 单独地址；EVM 链共用')}</p>
         <div style={{ marginTop: 18 }}>
           <button
             type="button"
@@ -1326,22 +1319,17 @@ function Protection({ goBack }) {
       <TopBar title={t('交易防护')} onBack={() => goBack('#wallet/settings')} />
       <div className="w-page">
         <div className="w-switchrow">
-          <span className="t">{t('转出高风险地址阻断')}<i>{t('命中即不允许继续；在确认页能看到命中项')}</i></span>
+          <span className="t">{t('转出高风险地址阻断')}<i>{t('命中即拦截')}</i></span>
           <button type="button" className={`w-switch${w.protection.blockOutgoing ? ' is-on' : ''}`} onClick={() => toggleProtection('blockOutgoing')} aria-label={t('转出阻断')} />
         </div>
         <div className="w-switchrow">
-          <span className="t">{t('转入高风险提醒')}<i>{t('只标记和提醒，不替你拒收；链上无法拦截入账')}</i></span>
+          <span className="t">{t('转入高风险提醒')}<i>{t('只标记，不拒收')}</i></span>
           <button type="button" className={`w-switch${w.protection.alertIncoming ? ' is-on' : ''}`} onClick={() => toggleProtection('alertIncoming')} aria-label={t('转入提醒')} />
         </div>
         <div className="w-switchrow">
           <span className="t">{t('地址白名单')}<i>{t('开启后只能向地址簿中的地址发送')}</i></span>
           <button type="button" className={`w-switch${w.protection.whitelist ? ' is-on' : ''}`} onClick={() => toggleProtection('whitelist')} aria-label={t('地址白名单')} />
         </div>
-        <div className="w-card">
-          <h3>{t('检测范围')}</h3>
-          <p>{t('转入、转出、地址簿新增都会触发地址 AML；交易确认后额外做一次交易 AML。检测结果只在本机展示。')}</p>
-        </div>
-        <p className="w-note">{t('关闭阻断后，确认页仍会提示风险，由你自己决定是否继续。')}</p>
       </div>
     </div>
   );
@@ -1466,15 +1454,15 @@ function Settings({ navigate, goBack, setToast }) {
         <p className="w-lead">{nm(wallet.name)} · {wallet.backedUp ? t('已备份') : t('未备份')}</p>
         <div className="w-list" style={{ marginTop: 12 }}>
           <button type="button" className="w-rowlink" onClick={() => navigate('#wallet/password')}>
-            <span className="t">{t('修改钱包密码')}<i>{t('至少 12 位，可用来解锁钱包')}</i></span><ChevronRight className="go" />
+            <span className="t">{t('修改钱包密码')}<i>{t('至少 12 位，可解锁钱包')}</i></span><ChevronRight className="go" />
           </button>
           {(wallet.words || []).length ? (
             <button type="button" className="w-rowlink" onClick={() => openBackup('words')}>
-              <span className="t">{t('查看助记词')}<i>{t('需要 PIN 验证；助记词是找回钱包的唯一方式')}</i></span><ChevronRight className="go" />
+              <span className="t">{t('查看助记词')}<i>{t('助记词是找回钱包的唯一方式')}</i></span><ChevronRight className="go" />
             </button>
           ) : null}
           <button type="button" className="w-rowlink" onClick={() => openBackup('key')}>
-            <span className="t">{t('导出私钥')}<i>{t('只用于导入到其他钱包；需要 PIN 验证')}</i></span><ChevronRight className="go" />
+            <span className="t">{t('导出私钥')}<i>{t('用于导入到其他钱包')}</i></span><ChevronRight className="go" />
           </button>
           <div className="w-switchrow">
             <span className="t">{t('生物识别与 PIN')}<i>{w.biometric ? t('可用指纹或面容解锁') : t('已关闭，只能用 PIN 或钱包密码解锁')}</i></span>
@@ -1495,7 +1483,7 @@ function Settings({ navigate, goBack, setToast }) {
             <span className="t">{t('钱包管理')}<i>{w.wallets.length} {t('个钱包')}</i></span><ChevronRight className="go" />
           </button>
           <button type="button" className="w-rowlink" onClick={() => setAbout(true)}>
-            <span className="t">{t('关于钱包')}<i>{t('自托管说明与数据口径')}</i></span><ChevronRight className="go" />
+            <span className="t">{t('关于钱包')}</span><ChevronRight className="go" />
           </button>
           <button type="button" className="w-rowlink" onClick={() => { lockWallet(); navigate('#wallet/unlock'); }}>
             <span className="t">{t('锁定钱包')}</span><Lock style={{ width: 15, height: 15, color: 'var(--hb-muted)' }} />
@@ -1553,7 +1541,7 @@ function Settings({ navigate, goBack, setToast }) {
         ) : (
           <PinSheet
             title={backupMode === 'words' ? t('查看助记词') : t('导出私钥')}
-            note={t('先验证 6 位 PIN。内容只在这次验证后显示，关闭即隐藏。')}
+            note={backupMode === 'words' ? t('助记词只在这次验证后显示，关闭即隐藏。') : t('私钥只在这次验证后显示，关闭即隐藏。')}
             onPass={() => setRevealed(true)}
             onClose={closeGate}
           />
@@ -1583,7 +1571,6 @@ function Settings({ navigate, goBack, setToast }) {
           <div className="w-sheet" onClick={(e) => e.stopPropagation()}>
             <h3>{t('关于钱包')}</h3>
             <p className="w-note">{t('资产在链上。助记词与私钥只存在这台设备，平台不托管，也无法代为找回或撤销链上交易。')}</p>
-            <p className="w-note">{t('行情、AML 结果与手续费为本地数据，不代表真实市场报价。')}</p>
             <button type="button" className="w-btn w-btn--block" style={{ marginTop: 14 }} onClick={() => setAbout(false)}>{t('知道了')}</button>
           </div>
         </div>
@@ -1699,7 +1686,6 @@ function MarketDetail({ code, goBack }) {
           <div className="w-kv"><span>{t('24h 成交')}</span><b>{stat[1]}</b></div>
           <div className="w-kv"><span>{t('流通量')}</span><b>{stat[2]}</b></div>
         </div>
-        <p className="w-note">{t('行情只读，不提供交易入口。')}</p>
       </div>
     </div>
   );
@@ -1731,7 +1717,6 @@ function Discover({ navigate, goBack }) {
             </button>
           ))}
         </div>
-        <p className="w-note">{t('这里只展示目录；连接与签名需要真实 DApp，不在本期。')}</p>
       </div>
       <WalletNav current="discover" navigate={navigate} hasWallet />
       {pick ? (
@@ -1739,7 +1724,6 @@ function Discover({ navigate, goBack }) {
           <div className="w-sheet" onClick={(e) => e.stopPropagation()}>
             <h3>{pick.name}</h3>
             <p className="w-note">{t(pick.desc)}</p>
-            <p className="w-note">{t('真实钱包里点开是内置浏览器与连接/签名；这一步需要真实 DApp，不在本期。')}</p>
             <button type="button" className="w-btn w-btn--block" style={{ marginTop: 14 }} onClick={() => setPick(null)}>{t('知道了')}</button>
           </div>
         </div>
