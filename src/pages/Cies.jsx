@@ -1,24 +1,23 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ChevronRight, Download, FileText, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, FileText, HelpCircle } from 'lucide-react';
 import {
-  CIES_ACCOUNT_STATUS, CIES_DOC_STATUS, CIES_CATEGORIES,
-  ciesAccountOf, ciesConfig, ciesDocRequestsOf, ciesDocTypeOf, getCiesUsage,
-  submitCiesDocRequest, currentUser, KYC_STATUS, formatMoney,
+  CIES_DOC_STATUS, ciesConfig, ciesDocRequestsOf, ciesDocTypeOf,
+  getCiesProofSummary, submitCiesDocRequest, formatExactAmount,
 } from '../mock/data';
 import { useLang } from '../i18n';
-import { HbButton, HbCard, HbNote, HbSheet } from '../ui/components';
+import { HbButton, HbCard, HbSheet } from '../ui/components';
+import DateWheelPicker from '../components/DateWheelPicker';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
 
-// 投资移民配套（2026-12-10）
+// 投资移民配套（2026-12-10 立；2026-12-15 收敛为「证明清单」）
 //
-// 边界（官方口径）：我们只做投资侧——受委聘金融中介机构的指定账户、获许资产核对、
-// 交易类文件出具。不代办入境申请、不出净资产履行规定文件（执业会计师）、
-// 不做物业估值、不承接 HK$300 万 HKIC 组合的收款认配（由 HKIC 成立及监督）。
-//
-// 因此这页没有「案件阶段」：阶段属于入境处与申请人自己的顾问，平台上没有事实源。
-// 页面上只有两件我们说得准的事：指定账户里有什么、能出哪几份交易文件。
+// 边界：平台不开设 CIES 指定账户、不主张受委聘金融中介身份——
+// 只出具「本平台资产与交易」的证明文件，供客户交给执业会计师 / 顾问：
+//   平台资产证明、交易记录、资金流水（按抬头、语种出具，1–2 个工作日）。
+// 不做：净资产证明、获许资产合规判断、入境申请、HKIC 组合。
+// 金额只写「本平台持有」；是否属于 CIES 获许资产由执业会计师判断。
 
 const DOC_STATUS = {
   [CIES_DOC_STATUS.PENDING]: { label: '待签发', tone: 'gold' },
@@ -33,10 +32,43 @@ const today = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-export default function Cies({ navigate, goBack, setToast, isLoggedIn = false }) {
-  const { t } = useLang();
+const shortRef = (r) => r.docNo || String(r.createdAt || '').slice(5, 10);
+
+// 日期触发器 + 内嵌滚轮（APP 端禁用原生 date 控件，2026-11-18）
+function DateTrigger({ t, lang, value, active, onToggle, onChange, yearNow }) {
+  return (
+    <>
+      <button
+        type="button"
+        className="hb-field-trigger"
+        aria-expanded={active}
+        onClick={onToggle}
+      >
+        <span className={value ? '' : 'is-placeholder'}>{value || t('选择日期')}</span>
+        <ChevronDown size={16} aria-hidden="true" className={active ? 'cies-caret is-open' : 'cies-caret'} />
+      </button>
+      {active ? (
+        <div className="cies-wheel">
+          <DateWheelPicker
+            value={value}
+            onChange={onChange}
+            t={t}
+            lang={lang}
+            minYear={2020}
+            maxYear={yearNow}
+            initialYear={yearNow}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export default function Cies({ navigate, goBack, setToast }) {
+  const { t, lang } = useLang();
   const [tick, setTick] = useState(0);
   const [sheet, setSheet] = useState('');
+  const [dateEdit, setDateEdit] = useState('');
   const [form, setForm] = useState(() => ({
     type: 'statement',
     basisDate: today(),
@@ -48,32 +80,34 @@ export default function Cies({ navigate, goBack, setToast, isLoggedIn = false })
     address: '',
   }));
   const [error, setError] = useState('');
-  const [preview, setPreview] = useState(null);
 
-  const account = isLoggedIn ? ciesAccountOf() : null;
-  const usage = useMemo(() => getCiesUsage(), [tick]);
+  const summary = useMemo(() => getCiesProofSummary(), [tick]);
   const requests = useMemo(() => ciesDocRequestsOf(), [tick]);
-  const kycOk = currentUser.kyc_status === KYC_STATUS.APPROVED;
-  const canApply = Boolean(account && account.status === CIES_ACCOUNT_STATUS.OPENED && kycOk);
+  const yearNow = new Date().getFullYear();
 
   const openSheet = (type) => {
     setForm((f) => ({ ...f, type, basisDate: today(), periodFrom: '', periodTo: '' }));
+    setDateEdit('');
     setError('');
     setSheet('apply');
   };
 
   const submit = () => {
-    if (form.type !== 'statement' && (!form.periodFrom || !form.periodTo)) {
-      setError('请选择完整的起止期间');
-      return;
+    if (form.type !== 'statement') {
+      if (!form.periodFrom || !form.periodTo) {
+        setError('请选择完整的起止期间');
+        return;
+      }
+      if (form.periodFrom > form.periodTo) {
+        setError('结束日期不能早于开始日期');
+        return;
+      }
     }
-    const periodLabel = form.type === 'statement'
-      ? ''
-      : `${form.periodFrom} ${t('至')} ${form.periodTo}`;
     const res = submitCiesDocRequest({
       type: form.type,
       basisDate: form.basisDate,
-      periodLabel,
+      periodFrom: form.periodFrom,
+      periodTo: form.periodTo,
       recipient: form.recipient,
       language: form.language,
       delivery: form.delivery,
@@ -86,6 +120,36 @@ export default function Cies({ navigate, goBack, setToast, isLoggedIn = false })
     setSheet('');
     setTick((n) => n + 1);
     if (setToast) setToast(t('申请已提交，1–2 个工作日内签发'));
+  };
+
+  // 每类证明显示「覆盖多少」：资产证明给金额，两类记录给近 12 个月笔数
+  const amountLine = (key) => {
+    if (key === 'statement') return `HK$ ${formatExactAmount(summary.totalHKD, 'HKD')}`;
+    const n = key === 'contract_note' ? summary.tradeCount : summary.flowCount;
+    return t('近 12 个月 {n} 笔').replace('{n}', n);
+  };
+
+  const latestOf = (key) => requests.find((r) => r.type === key) || null;
+
+  const renderRecord = (r, className) => {
+    const meta = DOC_STATUS[r.status] || DOC_STATUS[CIES_DOC_STATUS.PENDING];
+    const openable = r.status === CIES_DOC_STATUS.ISSUED || r.status === CIES_DOC_STATUS.SENT;
+    const Tag = openable ? 'button' : 'div';
+    return (
+      <Tag
+        {...(openable ? { type: 'button', onClick: () => navigate(`#cies-doc/${r.id}`) } : {})}
+        className={className}
+        key={r.id}
+      >
+        <div className="cies-rec-main">
+          <strong>{t(ciesDocTypeOf(r.type)?.label || r.type)}</strong>
+          <span>{r.periodLabel} · {t(r.recipient)}</span>
+          <span className="cies-rec-no">{r.docNo || r.createdAt}</span>
+        </div>
+        <span className="cies-tag" data-tone={meta.tone}>{t(meta.label)}</span>
+        {openable ? <ChevronRight size={15} aria-hidden="true" /> : null}
+      </Tag>
+    );
   };
 
   return (
@@ -101,161 +165,98 @@ export default function Cies({ navigate, goBack, setToast, isLoggedIn = false })
                 {t('投资移民配套')}
               </h1>
             </div>
+            <button
+              type="button"
+              className="cies-help"
+              aria-label={t('CIES 投资规定')}
+              onClick={() => setSheet('rules')}
+            >
+              <HelpCircle size={18} aria-hidden="true" />
+            </button>
           </div>
         </div>
 
         <div className="hb-body">
-          <div className="cies-hero">
-            <div className="cies-hero-eyebrow">{t('资本投资者入境计划 · CIES')}</div>
-            <div className="cies-hero-num">HK$ {formatMoney(ciesConfig.netAssetMin)}</div>
-            <div className="cies-hero-sub">
-              {t('{a} 获许投资资产 ＋ {b} HKIC 组合（另计）')
-                .replace('{a}', `HK$ ${formatMoney(ciesConfig.investmentRequired)}`)
-                .replace('{b}', `HK$ ${formatMoney(ciesConfig.hkicAmount)}`)}
-            </div>
-            <div className="cies-hero-note">
-              {t('本平台只做投资与文件：不代办入境申请，不提供移民／法律／税务意见，不保证审批结果。净资产由执业会计师核证，300 万组合由 HKIC 安排。')}
-            </div>
-          </div>
-
           <div className="cies-sect">
-            <h2>{t('指定账户')}</h2>
-            <small>{account ? t('已开立') : t('未开立')}</small>
-          </div>
-          {account ? (
-            <HbCard>
-              <div className="cies-acct">
-                <div className="cies-acct-main">
-                  <strong>{account.accountNo}</strong>
-                  <span>{t('开户日')} {account.openedAt}</span>
-                </div>
-                <span className="cies-tag" data-tone="ok">{t('受委聘金融中介机构')}</span>
-              </div>
-              <div className="cies-acct-foot">
-                <ShieldCheck size={14} aria-hidden="true" />
-                <span>
-                  {account.appointment === 'notified'
-                    ? t('已向 CIES 办公室通报委聘（{date}）').replace('{date}', account.appointedAt || '—')
-                    : t('委聘通报处理中')}
-                </span>
-              </div>
-            </HbCard>
-          ) : (
-            <HbCard>
-              <p className="cies-empty">{t('尚未开立指定账户。指定账户须以本人名义开立，只持有获许投资资产。')}</p>
-              <HbButton block onClick={() => navigate('#advisor')}>{t('联系客户经理')}</HbButton>
-            </HbCard>
-          )}
-
-          <div className="cies-sect">
-            <h2>{t('获许资产核对')}</h2>
-            <small>{t('仅本平台内')}</small>
-          </div>
-          <HbCard>
-            <div className="cies-sum">
-              <div><span>{t('需配置')}</span><b>{formatMoney(usage.required)}</b></div>
-              <div><span>{t('已配置')}</span><b>{formatMoney(usage.invested)}</b></div>
-              <div><span>{t('尚余')}</span><b className={usage.remaining > 0 ? 'is-warn' : ''}>{formatMoney(usage.remaining)}</b></div>
-            </div>
-
-            {usage.cats.map((c) => (
-              <div className="cies-cat" key={c.key}>
-                <div className="cies-cat-head">
-                  <b>{t(c.label)}</b>
-                  <span>
-                    {formatMoney(c.used)}
-                    {c.cap > 0 ? ` / ${t('上限')} ${formatMoney(c.cap)}` : ''}
-                  </span>
-                </div>
-                <div className="cies-bar">
-                  <i style={{ width: c.cap > 0 ? `${Math.min(100, (c.used / c.cap) * 100)}%` : c.used > 0 ? '100%' : '0%' }} className={c.over ? 'is-over' : ''} />
-                </div>
-                {c.key === 'residential' ? (
-                  <div className="cies-cat-note">
-                    {t('{date} 起购入的住宅物业才计入；此前的持有不计。').replace('{date}', ciesConfig.residentialEligibleFrom)}
-                  </div>
-                ) : null}
-                {c.over ? <div className="cies-cat-note is-over">{t('超出该类上限，超出的部分不计入获许投资资产。')}</div> : null}
-              </div>
-            ))}
-
-            <div className="cies-hkic">
-              <b>{t('HKIC 组合')} {formatMoney(usage.hkic)}</b>
-              <span>{t('另计，不占 2,700 万额度；由 HKIC 成立及监督。')}</span>
-            </div>
-            <p className="cies-fine">
-              {t('物业类资产不在本平台持有，需由您的会计师／顾问另行证明；此处只核对平台内部分。')}
-            </p>
-          </HbCard>
-
-          <div className="cies-sect">
-            <h2>{t('交易文件')}</h2>
+            <h2>{t('证明文件')}</h2>
             <small>{t('{n}–{m} 个工作日').replace('{n}', ciesConfig.processingDays.split('–')[0] || '1').replace('{m}', ciesConfig.processingDays.split('–')[1] || '2')}</small>
           </div>
           <HbCard flush>
-            {ciesConfig.docTypes.map((d) => (
-              <div className="cies-doc" key={d.key}>
-                <div className="cies-doc-ico"><FileText size={16} aria-hidden="true" /></div>
-                <div className="cies-doc-main">
-                  <strong>{t(d.label)}</strong>
-                  <span>{t(d.note)}</span>
-                </div>
-                <button
-                  type="button"
-                  className="cies-apply"
-                  disabled={!canApply}
-                  onClick={() => openSheet(d.key)}
-                >
-                  {t('申请')}
-                </button>
-              </div>
-            ))}
-          </HbCard>
-          {!canApply ? (
-            <p className="cies-fine">
-              {kycOk ? t('指定账户开立后才能出具文件。') : t('完成身份认证后可申请交易文件。')}
-            </p>
-          ) : null}
-
-          <div className="cies-sect">
-            <h2>{t('申请记录')}</h2>
-            <small>{requests.length ? `${requests.length} ${t('份')}` : ''}</small>
-          </div>
-          {requests.length === 0 ? (
-            <HbCard><p className="cies-empty">{t('还没有申请记录。')}</p></HbCard>
-          ) : (
-            <HbCard flush>
-              {requests.map((r) => {
-                const meta = DOC_STATUS[r.status] || DOC_STATUS[CIES_DOC_STATUS.PENDING];
-                return (
+            {ciesConfig.docTypes.map((d) => {
+              const latest = latestOf(d.key);
+              const meta = latest ? (DOC_STATUS[latest.status] || DOC_STATUS[CIES_DOC_STATUS.PENDING]) : null;
+              const openable = latest && (latest.status === CIES_DOC_STATUS.ISSUED || latest.status === CIES_DOC_STATUS.SENT);
+              const latestText = latest
+                ? t('最近 {ref} · {status}').replace('{ref}', shortRef(latest)).replace('{status}', t(meta.label))
+                : t('尚无记录');
+              return (
+                <div className="cies-doc" key={d.key}>
+                  <div className="cies-doc-ico"><FileText size={16} aria-hidden="true" /></div>
+                  <div className="cies-doc-main">
+                    <strong>{t(d.label)}</strong>
+                    <span className="cies-doc-amt">{amountLine(d.key)}</span>
+                    <span className="cies-doc-scope">{t(d.note)}</span>
+                    {latest && openable ? (
+                      <button
+                        type="button"
+                        className="cies-doc-latest"
+                        onClick={() => navigate(`#cies-doc/${latest.id}`)}
+                      >
+                        {latestText} ›
+                      </button>
+                    ) : (
+                      <span className={`cies-doc-latest${latest ? '' : ' is-muted'}`}>{latestText}</span>
+                    )}
+                  </div>
                   <button
                     type="button"
-                    className="cies-rec"
-                    key={r.id}
-                    onClick={() => (r.status === CIES_DOC_STATUS.ISSUED || r.status === CIES_DOC_STATUS.SENT ? setPreview(r) : null)}
+                    className="cies-apply"
+                    onClick={() => openSheet(d.key)}
                   >
-                    <div className="cies-rec-main">
-                      <strong>{t(ciesDocTypeOf(r.type)?.label || r.type)}</strong>
-                      <span>{r.periodLabel} · {t(r.recipient)}</span>
-                      <span className="cies-rec-no">{r.docNo || r.createdAt}</span>
-                    </div>
-                    <span className="cies-tag" data-tone={meta.tone}>{t(meta.label)}</span>
-                    {r.status === CIES_DOC_STATUS.ISSUED || r.status === CIES_DOC_STATUS.SENT
-                      ? <ChevronRight size={15} aria-hidden="true" />
-                      : null}
+                    {t('申请')}
                   </button>
-                );
-              })}
-            </HbCard>
-          )}
+                </div>
+              );
+            })}
+            {requests.length > 0 ? (
+              <button type="button" className="cies-all" onClick={() => setSheet('records')}>
+                <span>{t('全部记录')}</span>
+                <span>{requests.length} {t('份')}<ChevronRight size={15} aria-hidden="true" /></span>
+              </button>
+            ) : null}
+          </HbCard>
 
-          <HbNote>
-            {t('文件只涵盖本平台持有的资产与交易；净资产证明由您聘用的执业会计师出具，入境申请由入境事务处审批。')}
-          </HbNote>
+          <p className="cies-boundary">
+            {t('仅涵盖本平台持有的资产与交易；净资产与获许投资资格由您的执业会计师核证，平台不判断，亦不代办入境申请。')}
+          </p>
         </div>
       </div>
 
-      <HbSheet open={sheet === 'apply'} title={t('申请交易文件')} onClose={() => setSheet('')}>
+      <HbSheet open={sheet === 'rules'} title={t('CIES 投资规定')} onClose={() => setSheet('')}>
+        <div className="cies-rules">
+          <div className="hb-kv"><span>{t('净资产')}</span><b>HK$ {formatExactAmount(ciesConfig.netAssetMin, 'HKD')}</b></div>
+          <div className="hb-kv"><span>{t('获许投资')}</span><b>HK$ {formatExactAmount(ciesConfig.investmentRequired, 'HKD')}</b></div>
+          <div className="hb-kv"><span>{t('HKIC 组合（另计）')}</span><b>HK$ {formatExactAmount(ciesConfig.hkicAmount, 'HKD')}</b></div>
+          <div className="cies-ref-sub">{t('分类上限')}</div>
+          <div className="hb-kv"><span>{t('基金 · LPF／OFC')}</span><b>HK$ {formatExactAmount(ciesConfig.caps.fund, 'HKD')}</b></div>
+          <div className="hb-kv"><span>{t('非住宅物业')}</span><b>HK$ {formatExactAmount(ciesConfig.caps.non_residential, 'HKD')}</b></div>
+          <div className="hb-kv"><span>{t('住宅物业')}</span><b>HK$ {formatExactAmount(ciesConfig.caps.residential, 'HKD')}</b></div>
+          <p className="cies-fine">
+            {t('{date} 起购入的住宅物业才计入；此前的持有不计。').replace('{date}', ciesConfig.residentialEligibleFrom)}
+          </p>
+          <p className="cies-fine">{t('规则参考，非本平台核对结果。')}</p>
+        </div>
+      </HbSheet>
+
+      <HbSheet open={sheet === 'records'} title={t('全部记录')} onClose={() => setSheet('')}>
+        {requests.length === 0 ? (
+          <p className="cies-empty">{t('还没有申请记录。')}</p>
+        ) : (
+          <div className="cies-reclist">{requests.map((r) => renderRecord(r, 'cies-rec'))}</div>
+        )}
+      </HbSheet>
+
+      <HbSheet open={sheet === 'apply'} title={t('申请证明文件')} onClose={() => setSheet('')}>
         <div className="cies-form">
           <div className="cies-field">
             <label>{t('文件类型')}</label>
@@ -265,7 +266,11 @@ export default function Cies({ navigate, goBack, setToast, isLoggedIn = false })
                   key={d.key}
                   type="button"
                   className={`cies-chip${form.type === d.key ? ' is-on' : ''}`}
-                  onClick={() => { setForm((f) => ({ ...f, type: d.key })); setError(''); }}
+                  onClick={() => {
+                    setForm((f) => ({ ...f, type: d.key }));
+                    setDateEdit('');
+                    setError('');
+                  }}
                 >
                   {t(d.label)}
                 </button>
@@ -276,17 +281,43 @@ export default function Cies({ navigate, goBack, setToast, isLoggedIn = false })
           {form.type === 'statement' ? (
             <div className="cies-field">
               <label>{t('基准日')}</label>
-              <input className="cies-input" type="date" value={form.basisDate} onChange={(e) => setForm((f) => ({ ...f, basisDate: e.target.value }))} />
+              <DateTrigger
+                t={t}
+                lang={lang}
+                value={form.basisDate}
+                active={dateEdit === 'basis'}
+                onToggle={() => setDateEdit((v) => (v === 'basis' ? '' : 'basis'))}
+                onChange={(v) => setForm((f) => ({ ...f, basisDate: v }))}
+                yearNow={yearNow}
+              />
             </div>
           ) : (
-            <div className="cies-field">
-              <label>{t('期间')}</label>
-              <div className="cies-range">
-                <input className="cies-input" type="date" value={form.periodFrom} onChange={(e) => setForm((f) => ({ ...f, periodFrom: e.target.value }))} />
-                <span>{t('至')}</span>
-                <input className="cies-input" type="date" value={form.periodTo} onChange={(e) => setForm((f) => ({ ...f, periodTo: e.target.value }))} />
+            <>
+              <div className="cies-field">
+                <label>{t('开始日期')}</label>
+                <DateTrigger
+                  t={t}
+                  lang={lang}
+                  value={form.periodFrom}
+                  active={dateEdit === 'from'}
+                  onToggle={() => setDateEdit((v) => (v === 'from' ? '' : 'from'))}
+                  onChange={(v) => setForm((f) => ({ ...f, periodFrom: v }))}
+                  yearNow={yearNow}
+                />
               </div>
-            </div>
+              <div className="cies-field">
+                <label>{t('结束日期')}</label>
+                <DateTrigger
+                  t={t}
+                  lang={lang}
+                  value={form.periodTo}
+                  active={dateEdit === 'to'}
+                  onToggle={() => setDateEdit((v) => (v === 'to' ? '' : 'to'))}
+                  onChange={(v) => setForm((f) => ({ ...f, periodTo: v }))}
+                  yearNow={yearNow}
+                />
+              </div>
+            </>
           )}
 
           <div className="cies-field">
@@ -336,50 +367,10 @@ export default function Cies({ navigate, goBack, setToast, isLoggedIn = false })
             </div>
           ) : null}
 
-          <p className="cies-fine">{t('只涵盖本平台持有的资产；签发后不可修改，需作废重开。金额以基准日收市价为准。')}</p>
+          <p className="cies-fine">{t('签发后不可修改，需作废重开；金额以基准日收市价为准。')}</p>
           {error ? <p className="cies-error">{t(error)}</p> : null}
           <HbButton block onClick={submit}>{t('提交申请')}</HbButton>
         </div>
-      </HbSheet>
-
-      <HbSheet open={Boolean(preview)} title={t('文件预览')} onClose={() => setPreview(null)}>
-        {preview ? (
-          <div className="cies-preview">
-            <div className="cies-preview-brand">HighBlock Securities Limited</div>
-            <div className="cies-preview-title">{t(ciesDocTypeOf(preview.type)?.label || preview.type)}</div>
-            <div className="cies-preview-kv">
-              <div><span>{t('编号')}</span><b>{preview.docNo || '—'}</b></div>
-              <div><span>{t('抬头')}</span><b>{t(preview.recipient)}</b></div>
-              <div><span>{t('期间')}</span><b>{preview.periodLabel}</b></div>
-              <div><span>{t('账户')}</span><b>{account?.accountNo || '—'}</b></div>
-            </div>
-            <table className="cies-preview-table">
-              <thead>
-                <tr><th>{t('类别')}</th><th>{t('资产')}</th><th>{t('买入日')}</th><th>{t('金额')}</th></tr>
-              </thead>
-              <tbody>
-                {usage.rows.map((r) => (
-                  <tr key={r.id}>
-                    <td>{t(CIES_CATEGORIES.find((c) => c.key === r.category)?.label || '')}</td>
-                    <td>{r.name}</td>
-                    <td>{r.purchaseDate}</td>
-                    <td className="is-num">{formatMoney(r.amount)}</td>
-                  </tr>
-                ))}
-                <tr className="is-total">
-                  <td colSpan={3}>{t('合计')}</td>
-                  <td className="is-num">{formatMoney(usage.invested)}</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="cies-fine">
-              {t('本文件只证明上表所列本平台资产，不构成投资建议，也不代表对 CIES 资格的判断。')}
-            </p>
-            <HbButton block onClick={() => { if (setToast) setToast(t('已开始下载')); }}>
-              <Download size={15} aria-hidden="true" /> {t('下载 PDF')}
-            </HbButton>
-          </div>
-        ) : null}
       </HbSheet>
     </div>
   );

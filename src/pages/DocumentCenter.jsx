@@ -89,7 +89,7 @@ export default function DocumentCenter({ navigate, goBack }) {
         title: `${t(ciesDocTypeOf(r.type)?.label || r.type)} · ${r.periodLabel}`,
         meta: r.docNo || '',
         date: String(r.issuedAt || r.createdAt).slice(0, 10),
-        target: '#cies',
+        target: `#cies-doc/${r.id}`,
         icon: 'PDF',
       });
     });

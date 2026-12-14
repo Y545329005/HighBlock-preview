@@ -53,6 +53,8 @@ const PortfolioHealth = lazy(() => import('../pages/PortfolioHealth'));
 const ManageCalendar = lazy(() => import('../pages/ManageCalendar'));
 const DocumentCenter = lazy(() => import('../pages/DocumentCenter'));
 const Cies = lazy(() => import('../pages/Cies'));
+// CIES 交易文件（2026-12-14）：A4 纸面查看态 + 下载；账户自有凭证，与受控文件不同
+const CiesDoc = lazy(() => import('../pages/CiesDoc'));
 // RWA 代幣化落地頁（2026-12-14）：服務介紹 + 留資，公開頁；本期無對外入口（深鏈可達）
 const Rwa = lazy(() => import('../pages/Rwa'));
 const AdvisorPage = lazy(() => import('../pages/Advisor'));
@@ -214,7 +216,7 @@ export function renderAppPage(path, param, ctx) {
       />
     );
   }
-  if (isFeatureLocked('cies') && path === 'cies') {
+  if (isFeatureLocked('cies') && (path === 'cies' || path === 'cies-doc')) {
     return (
       <ComingSoon
         feature="cies"
@@ -474,6 +476,8 @@ function renderAppPageInner(path, param, ctx) {
       return <ManageCalendar view={param} from={param2} goBack={goBack} />;
     case 'cies':
       return <Cies navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
+    case 'cies-doc':
+      return <CiesDoc key={param} id={param} navigate={navigate} goBack={goBack} />;
     // RWA 代幣化落地頁（2026-12-14）：服務介紹 + 留資（仿 consult，游客可提交）。
     case 'rwa':
       // 页面内唯一动作是留资表单，不跳站内其他页；goBack 供顶栏返回。

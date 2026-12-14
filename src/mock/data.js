@@ -9036,7 +9036,7 @@ export const ADMIN_MENUS = [
   // 咨询线索（2026-12-06）：立即咨询/项目咨询的留资队列。此前只写不读，提交即黑洞；
   // 线索不是客户账户，不并入用户管理（后者是 KYC/账户视图）。
   { key: 'leads', label: '咨询线索', hash: '#admin/leads', group: '用户' },
-  // 投资移民配套（2026-12-10）：只出交易文件（指定账户结单/成交单据/资金流水）。
+  // 投资移民配套（2026-12-10 立；2026-12-15 收敛）：只出本平台资产与交易的证明文件。
   // 不是案件工作台——入境申请与净资产审查都不在平台内发生。
   { key: 'cies', label: '投资移民', hash: '#admin/cies', group: '用户' },
   { key: 'events', label: '路演管理', hash: '#admin/events', group: '资讯业务' },
@@ -14799,22 +14799,14 @@ export function updateConversionConfig(patch = {}, { operator = '运营后台' }
 })();
 
 // ============================================================================
-// CIES 投資移民配套（2026-12-10）
+// CIES 投資移民配套（2026-12-10 立；2026-12-15 收敛为「证明清单」）
 // ---------------------------------------------------------------------------
-// 邊界（官方口徑，2026-12-10 確認）：我們只做「投資側」——
-//   受委聘金融中介機構經指定帳戶買入／持有獲許投資資產，並出具交易類文件。
-//   不代辦入境申請、不出淨資產履行規定文件（執業會計師）、不做物業估值、
-//   不承接 HK$300 萬 HKIC 組合的收款認配（由 HKIC 成立及監督）。
-// 官方要的三類文件：指定帳戶結單、成交單據／交易確認、資金流水。
-// 帳戶與額度：淨資產 ≥ 3,000 萬；投資 2,700 萬 + HKIC 300 萬（另計）。
-// 分類上限（可後台配置）：LPF/OFC 1,000 萬、非住宅物業 1,500 萬、
-//   住宅物業 1,000 萬（2025-09-17 起計入，之前的持有不計）。
+// 平台不开设 CIES 指定账户、不主张受委聘金融中介身份——
+// 只出具「本平台资产与交易」的证明文件，供客户交给执业会计师 / 顾问：
+//   平台资产证明、交易记录、资金流水（按抬头、语种出具，1–2 个工作日）。
+// 不做：指定账户、净资产证明、获许资产合规判断、入境申请、HKIC 组合。
+// 金额只写「本平台持有」；是否属于 CIES 获许资产由执业会计师判断。
 // ============================================================================
-
-export const CIES_ACCOUNT_STATUS = {
-  PENDING: 'pending',   // 已委聘，開戶資料審核中
-  OPENED: 'opened',
-};
 
 export const CIES_DOC_STATUS = {
   PENDING: 'pending',   // 已提交，待簽發
@@ -14822,13 +14814,6 @@ export const CIES_DOC_STATUS = {
   SENT: 'sent',         // 正本已寄出
   VOID: 'void',         // 作廢（保留痕跡，不刪除）
 };
-
-export const CIES_CATEGORIES = [
-  { key: 'fund', label: '基金 · LPF／OFC' },
-  { key: 'non_residential', label: '非住宅物業' },
-  { key: 'residential', label: '住宅物業' },
-  { key: 'other', label: '股票、債券、存款' },
-];
 
 export const ciesConfig = {
   netAssetMin: 30000000,
@@ -14841,31 +14826,15 @@ export const ciesConfig = {
     non_residential: 15000000,
     residential: 10000000,
   },
-  // 可出具的文件類型：只放官方投資規定審查用得上的三類。
+  // 可出具的三类证明：只覆盖本平台持有的资产与交易（2026-12-15 改名，key 不变）
   docTypes: [
-    { key: 'statement', label: '指定账户结单', note: '显示期内持仓与市值' },
-    { key: 'contract_note', label: '成交单据／交易确认', note: '每笔获许资产买入' },
-    { key: 'cash_flow', label: '资金流水', note: '入金、股息利息、提取' },
+    { key: 'statement', label: '平台资产证明', note: '本平台持有的基金、项目与现金' },
+    { key: 'contract_note', label: '交易记录', note: '基金申赎、项目认购与分红' },
+    { key: 'cash_flow', label: '资金流水证明', note: '入金、出金与兑换' },
   ],
   recipients: ['入境处', '执业会计师', '移民顾问', '本人'],
   languages: ['zh-HK', 'en'],
 };
-
-// 指定帳戶（以客戶本人名義開立，只持有獲許投資資產）
-export const ciesAccounts = [
-  {
-    id: 'ca-u1', userId: 'u1', status: CIES_ACCOUNT_STATUS.OPENED,
-    accountNo: 'CIES-8821-0417', openedAt: '2026-11-20',
-    appointment: 'notified', appointedAt: '2026-11-20',
-  },
-];
-
-// 指定帳戶持倉（示範：18,500,000 / 27,000,000，尚有 8,500,000 未配置）
-export const ciesPortfolio = [
-  { id: 'cp-u1-1', userId: 'u1', category: 'fund', name: 'HighBlock 亚洲多策略 FOF', amount: 8000000, purchaseDate: '2026-11-25' },
-  { id: 'cp-u1-2', userId: 'u1', category: 'non_residential', name: '中环甲级写字楼 12F 单位', amount: 6500000, purchaseDate: '2026-11-28' },
-  { id: 'cp-u1-3', userId: 'u1', category: 'other', name: '投资级美元债（2030 到期）', amount: 4000000, purchaseDate: '2026-12-02' },
-];
 
 // 證明文件申請單：申請 → 簽發 → 寄送 / 作廢
 export const ciesDocRequests = [
@@ -14883,6 +14852,7 @@ export const ciesDocRequests = [
   {
     id: 'cdr-seed-2', userId: 'u1', type: 'contract_note',
     periodLabel: '2026-11-01 至 2026-12-09', basisDate: '',
+    periodFrom: '2026-11-01', periodTo: '2026-12-09',
     recipient: '执业会计师', language: 'zh-HK', delivery: 'download', address: '',
     status: CIES_DOC_STATUS.PENDING, docNo: '',
     createdAt: '2026-12-09 16:05', issuedAt: '', issuedBy: '',
@@ -14890,34 +14860,119 @@ export const ciesDocRequests = [
   },
 ];
 
-export function ciesAccountOf(userId = myUid()) {
-  return ciesAccounts.find((a) => a.userId === userId) || null;
+/** 近 N 个月窗口起点（YYYY-MM-DD）。 */
+function ciesWindowStart(months = 12) {
+  const d = new Date();
+  d.setMonth(d.getMonth() - months);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export function ciesPortfolioOf(userId = myUid()) {
-  return ciesPortfolio.filter((r) => r.userId === userId);
-}
-
-/** 分類使用量與上限：上限 0 表示該類不設上限。 */
-export function getCiesUsage(userId = myUid()) {
-  const rows = ciesPortfolioOf(userId);
-  const cats = CIES_CATEGORIES.map((c) => {
-    const used = rows.filter((r) => r.category === c.key)
-      .reduce((s, r) => s + Number(r.amount || 0), 0);
-    const cap = Number(ciesConfig.caps[c.key] || 0);
-    return {
-      ...c, cap, used,
-      remaining: cap > 0 ? Math.max(0, cap - used) : null,
-      over: cap > 0 && used > cap,
-    };
+/** 平台资产证明（2026-12-15）：只列本平台持有的现金、基金与项目。
+    · 现金与基金按基准日回算（钱包 / 净值 as-of）；
+    · 项目持仓没有历史估值，按最近一次估值并逐行标估值日（lastUpdated）。
+    不做 CIES 获许资产判断——是否属于获许资产由执业会计师核证。 */
+export function getCiesAssetStatement(userId = myUid(), basisDate = todayStr()) {
+  const d = String(basisDate || todayStr()).slice(0, 10);
+  const fp = fundPortfolioAsOf(userId, d);
+  const pp = getProjectPortfolio(userId);
+  const rows = [];
+  fp.cash.forEach((c) => {
+    const amount = Number(c.balance) || 0;
+    if (!(amount > 0)) return;
+    rows.push({
+      kind: 'cash', name: c.currency, currency: c.currency,
+      shares: 0,
+      valueHKD: roundToMinor(convertToHKD(amount, c.currency), 'HKD'),
+      valueDate: d,
+    });
   });
-  const invested = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
-  const required = Number(ciesConfig.investmentRequired || 0);
+  fp.rows.forEach((r) => {
+    const fund = funds.find((f) => f.id === r.fundId);
+    const navDate = fund ? navPointAsOf(fund, d).navDate : d;
+    rows.push({
+      kind: 'fund', name: r.fundName, currency: r.currency,
+      shares: r.shares,
+      valueHKD: roundToMinor(convertToHKD(r.marketValue, r.currency), 'HKD'),
+      valueDate: navDate || d,
+    });
+  });
+  pp.rows.forEach((h) => {
+    rows.push({
+      kind: 'project', name: h.projectName, currency: 'HKD',
+      shares: h.shares,
+      valueHKD: roundToMinor(Number(h.currentValue) || 0, 'HKD'),
+      valueDate: h.lastUpdated || d,
+    });
+  });
+  const totalHKD = roundToMinor(rows.reduce((s, r) => s + r.valueHKD, 0), 'HKD');
+  return { date: d, rows, totalHKD };
+}
+
+/** 交易记录行（基金申赎 + 已确权项目认购 + 已发放分红），按日期倒序。 */
+export function getCiesTradeRows(userId = myUid(), from = ciesWindowStart(12), to = todayStr()) {
+  const lo = String(from).slice(0, 10);
+  const hi = String(to).slice(0, 10);
+  const inRange = (day) => {
+    const x = String(day || '').slice(0, 10);
+    return Boolean(x) && x >= lo && x <= hi;
+  };
+  const rows = [];
+  fundStatements
+    .filter((s) => s.userId === userId && inRange(s.confirmedAt || s.date))
+    .forEach((s) => rows.push({
+      id: s.id, date: String(s.confirmedAt || s.date).slice(0, 10),
+      kind: 'fund', label: s.tradeType || '认购',
+      detail: s.fundName || s.fundId,
+      amount: Number(s.amount) || 0, currency: s.currency || 'HKD',
+    }));
+  projectOrders
+    .filter((o) => o.userId === userId && o.status === 'confirmed' && inRange(o.confirmedAt))
+    .forEach((o) => {
+      const project = getLiveProjectById(o.projectId);
+      rows.push({
+        id: o.id, date: String(o.confirmedAt).slice(0, 10),
+        kind: 'project', label: '项目认购',
+        detail: project ? projectTitle(project, 'zh-HK') : o.projectId,
+        amount: Number(o.amount) || 0, currency: o.currency || 'HKD',
+      });
+    });
+  dividendRecords
+    .filter((dv) => dv.userId === userId && dv.status === 'paid' && inRange(dv.payDate))
+    .forEach((dv) => rows.push({
+      id: dv.id, date: dv.payDate, kind: 'dividend', label: '分红',
+      detail: dv.projectName,
+      amount: Number(dv.amount) || 0, currency: 'HKD',
+    }));
+  return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
+/** 资金流水行（平台钱包的已完成流水）。钱包是单实例演示账户，只对其归属用户返回。 */
+export function getCiesCashFlowRows(userId = myUid(), from = ciesWindowStart(12), to = todayStr()) {
+  if (userId !== 'u1') return [];
+  const lo = String(from).slice(0, 10);
+  const hi = String(to).slice(0, 10);
+  return transactions
+    .filter((tx) => {
+      const d = String(tx.createdAt || '').slice(0, 10);
+      return tx.status === 'completed' && d && d >= lo && d <= hi;
+    })
+    .map((tx) => ({
+      id: tx.id, date: String(tx.createdAt).slice(0, 10),
+      type: tx.type, amount: Number(tx.amount) || 0, currency: tx.currency || 'HKD',
+    }))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
+/** 页面三行证明的摘要：金额只写本平台持有；笔数取近 12 个月。 */
+export function getCiesProofSummary(userId = myUid()) {
+  const stmt = getCiesAssetStatement(userId, todayStr());
+  const trades = getCiesTradeRows(userId);
+  const flows = getCiesCashFlowRows(userId);
   return {
-    rows, cats, invested, required,
-    remaining: Math.max(0, required - invested),
-    hkic: Number(ciesConfig.hkicAmount || 0),
-    netAssetMin: Number(ciesConfig.netAssetMin || 0),
+    totalHKD: stmt.totalHKD,
+    tradeCount: trades.length,
+    flowCount: flows.length,
   };
 }
 
@@ -14933,8 +14988,8 @@ export function ciesDocTypeOf(key) {
 }
 
 export function submitCiesDocRequest({
-  type, basisDate = '', periodLabel = '', recipient, language, delivery, address = '',
-  userId = myUid(),
+  type, basisDate = '', periodFrom = '', periodTo = '', periodLabel = '',
+  recipient, language, delivery, address = '', userId = myUid(),
 }) {
   const conf = ciesConfig;
   if (!conf.docTypes.some((d) => d.key === type)) return { ok: false, error: '该文件类型暂不可出具' };
@@ -14943,19 +14998,24 @@ export function submitCiesDocRequest({
   if (!['download', 'mail'].includes(delivery)) return { ok: false, error: '请选择交付方式' };
   if (delivery === 'mail' && !String(address).trim()) return { ok: false, error: '请填写邮寄地址' };
   if (type === 'statement' && !basisDate) return { ok: false, error: '请选择基准日' };
-  if (type !== 'statement' && !String(periodLabel).trim()) return { ok: false, error: '请填写期间' };
-
-  const account = ciesAccountOf(userId);
-  if (!account || account.status !== CIES_ACCOUNT_STATUS.OPENED) {
-    return { ok: false, error: '指定账户尚未开立，暂无法出具文件' };
+  const pFrom = String(periodFrom || '').slice(0, 10);
+  const pTo = String(periodTo || '').slice(0, 10);
+  if (type !== 'statement') {
+    if (!pFrom || !pTo) return { ok: false, error: '请选择完整的起止期间' };
+    if (pFrom > pTo) return { ok: false, error: '结束日期不能早于开始日期' };
   }
+  const label = type === 'statement'
+    ? `截至 ${basisDate}`
+    : (String(periodLabel).trim() || `${pFrom} 至 ${pTo}`);
 
   const now = formatNow();
   const rec = {
     id: `cdr${Date.now()}`,
     userId, type,
-    periodLabel: type === 'statement' ? `截至 ${basisDate}` : periodLabel,
+    periodLabel: label,
     basisDate: type === 'statement' ? basisDate : '',
+    periodFrom: type === 'statement' ? '' : pFrom,
+    periodTo: type === 'statement' ? '' : pTo,
     recipient, language, delivery, address,
     status: CIES_DOC_STATUS.PENDING, docNo: '',
     createdAt: now, issuedAt: '', issuedBy: '',
@@ -15007,18 +15067,6 @@ export function voidCiesDocRequest(id, { operator = '运营后台', reason = '' 
   logAudit({ operator, category: 'cies', action: 'void', target: rec.docNo || rec.id, targetId: rec.id, note: `作废：${reason}` });
   Storage.save();
   return { ok: true, request: rec };
-}
-
-/** 委聘通報：金融中介機構向 CIES 辦公室通報委聘關係（流程動作，不是給客戶的文件）。 */
-export function notifyCiesAppointment(userId = myUid(), { operator = '运营后台' } = {}) {
-  const account = ciesAccountOf(userId);
-  if (!account) return { ok: false, error: '未找到指定账户' };
-  const now = formatNow();
-  account.appointment = 'notified';
-  account.appointedAt = now;
-  logAudit({ operator, category: 'cies', action: 'notify', target: account.accountNo, targetId: account.id, note: '已向 CIES 办公室通报委聘' });
-  Storage.save();
-  return { ok: true, account };
 }
 
 export function updateCiesConfig(patch = {}, { operator = '运营后台' } = {}) {
@@ -15337,10 +15385,16 @@ export const Storage = {
         cryptoWithdrawals: cryptoWithdrawals,
         conversionOrders: conversionOrders,
         conversionConfig: conversionConfig,
-        // CIES 投资移民配套（2026-12-10）：全部追加型，旧快照缺 key 时保留代码种子
-        ciesConfig: ciesConfig,
-        ciesAccounts: ciesAccounts,
-        ciesPortfolio: ciesPortfolio,
+        // CIES 证明文件（2026-12-15）：只留申请单；配置只存运营可改的数字，
+        // docTypes / recipients / languages 是代码契约，不进快照（旧快照的旧标签会盖掉新标签）。
+        ciesConfig: {
+          netAssetMin: ciesConfig.netAssetMin,
+          investmentRequired: ciesConfig.investmentRequired,
+          hkicAmount: ciesConfig.hkicAmount,
+          residentialEligibleFrom: ciesConfig.residentialEligibleFrom,
+          processingDays: ciesConfig.processingDays,
+          caps: { ...ciesConfig.caps },
+        },
         ciesDocRequests: ciesDocRequests,
         // 研究报告交付（2026-12-14）：只持久化投递记录与后台上传的 PDF 映射。
         // 配置（附件上限 / 发件人）是代码契约，不随用户快照走——旧快照里的 8MB 上限
@@ -15473,22 +15527,19 @@ export const Storage = {
       if (data.conversionConfig && typeof data.conversionConfig === 'object') {
         Object.assign(conversionConfig, data.conversionConfig);
       }
-      // CIES 配套（2026-12-10）：追加型实体 + 配置覆盖；旧快照缺 key 时保留种子
-      if (Array.isArray(data.ciesAccounts)) {
-        ciesAccounts.length = 0;
-        data.ciesAccounts.forEach((r) => { if (r && r.id) ciesAccounts.push(r); });
-      }
-      if (Array.isArray(data.ciesPortfolio)) {
-        ciesPortfolio.length = 0;
-        data.ciesPortfolio.forEach((r) => { if (r && r.id) ciesPortfolio.push(r); });
-      }
+      // CIES 证明文件（2026-12-15）：只回填申请单与运营可改的数字；
+      // docTypes / recipients / languages 来自代码，旧快照里的旧标签不会覆盖它们。
       if (Array.isArray(data.ciesDocRequests)) {
         ciesDocRequests.length = 0;
         data.ciesDocRequests.forEach((r) => { if (r && r.id) ciesDocRequests.push(r); });
       }
       if (data.ciesConfig && typeof data.ciesConfig === 'object') {
-        Object.assign(ciesConfig, data.ciesConfig);
-        ciesConfig.caps = { ...ciesConfig.caps, ...(data.ciesConfig.caps || {}) };
+        ['netAssetMin', 'investmentRequired', 'hkicAmount', 'residentialEligibleFrom', 'processingDays'].forEach((k) => {
+          if (data.ciesConfig[k] !== undefined) ciesConfig[k] = data.ciesConfig[k];
+        });
+        if (data.ciesConfig.caps && typeof data.ciesConfig.caps === 'object') {
+          ciesConfig.caps = { ...ciesConfig.caps, ...data.ciesConfig.caps };
+        }
       }
       // 研究报告交付（2026-12-10）：投递记录按 id 合并；2026-12-14 起不再从快照恢复
       // researchDeliveryConfig（代码契约），避免旧快照的 8MB 上限覆盖新值。

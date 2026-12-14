@@ -126,13 +126,13 @@ export const FEATURES = {
     appPaths: ['convert', 'convert-records', 'convert-detail'],
     adminMenus: ['convert'],
   },
-  // 投资移民配套（2026-12-10）：只做投资侧与交易文件出具（受委聘金融中介机构 +
-  // 指定账户结单/成交单据/资金流水），不代辦入境申请、不出净资产履行规定文件。
+  // 投资移民配套（2026-12-10 立；2026-12-15 收敛）：平台不开设指定账户——
+  // 只出本平台资产与交易的证明文件（平台资产证明 / 交易记录 / 资金流水）。
   cies: {
     state: FEATURE_STATE.LIVE,
     title: '投资移民配套',
-    note: '指定账户、获许资产核对与交易文件出具。',
-    appPaths: ['cies'],
+    note: '本平台资产与交易证明：平台资产证明、交易记录与资金流水。',
+    appPaths: ['cies', 'cies-doc'],
     adminMenus: ['cies'],
   },
   // RWA 代幣化落地頁（2026-12-14）：公開留資頁（#rwa），本期先不掛對外入口，深鏈可達。

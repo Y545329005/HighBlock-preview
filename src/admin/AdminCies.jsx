@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Check, Save, Send, X } from 'lucide-react';
 import {
-  CIES_DOC_STATUS, ciesConfig, ciesDocRequests, ciesAccounts, ciesDocTypeOf,
+  CIES_DOC_STATUS, ciesConfig, ciesDocRequests, ciesDocTypeOf,
   getInvestorUsers, issueCiesDocRequest, sendCiesDocRequest, voidCiesDocRequest,
-  updateCiesConfig, maskName, notifyCiesAppointment,
+  updateCiesConfig, maskName,
 } from '../mock/data';
 
-// 投资移民配套后台（2026-12-10）
+// 投资移民配套后台（2026-12-10 立；2026-12-15 收敛为证明文件）
 //
-// 这里不是「案件工作台」：入境申请与净资产审查都不在平台内发生。
-// 运营只处理一件事——客户申请的交易文件，签发、寄送、作废，全部留痕。
+// 这里不是「案件工作台」：平台不开设指定账户，入境申请、净资产与获许资产资格
+// 都不在平台内发生。运营只处理一件事——客户申请的本平台证明文件，签发、寄送、作废，全部留痕。
 // 配置页维护官方金额与分类上限：规则会改（住宅物业 2025-09-17 才计入），
 // 写死在代码里等于每次都要发版。
 
@@ -91,7 +91,7 @@ export default function AdminCies({ admin }) {
         residential: form.residential,
       },
     }, { operator });
-    setMsg(res.ok ? '配置已保存，只影响新的核对与申请' : res.error);
+    setMsg(res.ok ? '配置已保存，只影响新的规则参考与申请' : res.error);
   };
 
   return (
@@ -99,7 +99,7 @@ export default function AdminCies({ admin }) {
       <div className="admin-page-header">
         <h1>投资移民配套</h1>
         <span className="admin-header-summary">
-          {pending} 笔待签发 · 只出交易文件，不代辦入境申请
+          {pending} 笔待签发 · 只出本平台证明，不代辦入境申请
         </span>
       </div>
 
@@ -148,38 +148,6 @@ export default function AdminCies({ admin }) {
           })}
         </div>
 
-        {/* 指定账户（2026-12-10）：开户与向 CIES 办公室通报委聘，是出件的前置条件。
-            账户本身以客户名义开立，运营只维护「开立 / 通报」两个状态。 */}
-        <div className="admin-form-section" style={{ marginTop: 20 }}>
-          <div className="admin-form-section-title">指定账户与委聘通报</div>
-          <div className="admin-form-section-body">
-            {ciesAccounts.length === 0 ? (
-              <p className="admin-form-hint">暂无指定账户</p>
-            ) : ciesAccounts.map((a) => (
-              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--border-light)' }}>
-                <span style={{ minWidth: 100 }}>{nameOf(a.userId)}</span>
-                <span className="mono" style={{ minWidth: 150 }}>{a.accountNo}</span>
-                <span className="text-sm">{a.openedAt} 开立</span>
-                <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-                  {a.appointment === 'notified'
-                    ? <span className="status-badge admin-status-approved">已通报</span>
-                    : (
-                      <button
-                        className="btn btn-sm btn-outline"
-                        onClick={() => {
-                          const res = notifyCiesAppointment(a.userId, { operator });
-                          setMsg(res.ok ? '已向 CIES 办公室通报委聘' : res.error);
-                          setTick((n) => n + 1);
-                        }}
-                      >
-                        <Send size={13} /> 通报委聘
-                      </button>
-                    )}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
         </>
       ) : (
         <div className="admin-form-section">
@@ -227,7 +195,7 @@ export default function AdminCies({ admin }) {
             </div>
             <p className="admin-form-hint">
               规则随官方修订调整（住宅物业 2025-09-17 起才计入）；上限为 0 表示该类不设上限。
-              保存只影响之后的核对，不回溯已签发文件。
+              保存只影响之后的规则参考与申请，不回溯已签发文件。
             </p>
             <button className="btn btn-md btn-primary" onClick={saveConfig}><Save size={15} /> 保存配置</button>
           </div>
@@ -251,7 +219,7 @@ export default function AdminCies({ admin }) {
       ) : null}
 
       <p className="admin-form-hint" style={{ marginTop: 16 }}>
-        平台只出具指定账户结单、成交单据／交易确认、资金流水；净资产履行规定文件由客户聘用的执业会计师出具。
+        平台只出具本平台资产证明、交易记录与资金流水；净资产与获许投资资格由客户聘用的执业会计师核证，平台不判断。
       </p>
     </div>
   );
