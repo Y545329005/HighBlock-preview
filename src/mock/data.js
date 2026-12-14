@@ -10719,7 +10719,9 @@ export function submitDepositRequest({ currency, amount, method, cardId, bank, c
       && a.status === MANDATE_ACCOUNT_STATUS.ACTIVE && a.visibleInApp)
     : null;
   if (toMandate && !mandateAccount) return false;
-  if (!(evidence && evidence.name)) return false; // 线下转账必须上传凭证
+  // 凭证选填（2026-12-14）：无凭证也允许提交，财务可在后台「要求补传」；
+  // 单据缺凭证时 evidence 为 null，后台按 requires_evidence 流程跟进。
+  const hasEvidence = !!(evidence && evidence.name);
   const orderNo = genOrderNo('DR');
   const genRef = 'BK' + Date.now();   // 外部单号：银行参考号（mock 演示值，接后端由银行回执替换）
   const req = {
@@ -10743,7 +10745,7 @@ export function submitDepositRequest({ currency, amount, method, cardId, bank, c
     refCode: refCode || depositRefCode(),
     payerRef: String(refNo || '').trim(),
     transferDate: transferDate || '',
-    evidence: evidence ? { ...evidence, preview: evidence.preview || makeReceiptSvg({ bank: card.bank, orderNo, refNo: genRef, amount, currency, time: formatNow() }) } : null,   // 转账凭证：用户真实上传的 dataURL 优先保留，无预览时用模拟回单兜底（2026-11-05：KYC 首充页已接真实上传，此前无条件覆盖会让后台看不到原件）
+    evidence: hasEvidence ? { ...evidence, preview: evidence.preview || makeReceiptSvg({ bank: card.bank, orderNo, refNo: genRef, amount, currency, time: formatNow() }) } : null,   // 转账凭证：用户真实上传的 dataURL 优先保留，无预览时用模拟回单兜底（2026-11-05：KYC 首充页已接真实上传，此前无条件覆盖会让后台看不到原件）
     status: 'pending',
     createdAt: formatNow(),
     handledAt: null,
@@ -10755,9 +10757,9 @@ export function submitDepositRequest({ currency, amount, method, cardId, bank, c
   pushNotification({
     type: 'wallet',
     title: '入金申请已提交',
-    body: '{label}入金 {sym}{amt} 已提交，待财务核对凭证后上账。', args: { label: w.label, sym: w.symbol, amt: amount.toLocaleString() },
+    body: '{label}入金 {sym}{amt} 已提交，待财务核对后上账。', args: { label: w.label, sym: w.symbol, amt: amount.toLocaleString() },
   });
-  logAudit({ operator: currentUser.name || '投资人', category: 'fundProduct', action: 'apply', target: '', targetId: req.id, note: `提交入金申请 ${w.symbol}${amount.toLocaleString()}（银行转账+凭证）` });
+  logAudit({ operator: currentUser.name || '投资人', category: 'fundProduct', action: 'apply', target: '', targetId: req.id, note: `提交入金申请 ${w.symbol}${amount.toLocaleString()}（银行转账）` });
   Storage.save();
   return true;
 }

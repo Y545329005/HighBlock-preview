@@ -4684,8 +4684,8 @@ input, select, textarea {
   cursor: not-allowed;
 }
 
-/* 收款账户币种（2026-12-10）：两个等宽胶囊，选中填充品牌深蓝。
-   它回答「钱汇到哪个账户」，比下面的到账方式重一档——账户选错，后面的信息全部是错的。 */
+/* 收款账户币种（2026-12-14 压缩）：两枚单行 chips。它回答「钱汇到哪个账户」，
+   账户选错后面的信息全部是错的；但不需要两块大卡占掉半屏。 */
 .deposit-ccy {
   display: flex;
   gap: 8px;
@@ -4693,66 +4693,30 @@ input, select, textarea {
 }
 .deposit-ccy-btn {
   flex: 1;
-  min-height: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  padding: 8px 14px;
+  min-height: 36px;
+  padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   background: var(--bg-card);
   color: var(--text);
-  font: inherit;
-  text-align: left;
-}
-.deposit-ccy-btn b { font-size: 14px; font-weight: 700; }
-.deposit-ccy-btn span {
-  font-size: 12px;
-  color: var(--text-secondary);
-  letter-spacing: 0.04em;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 .deposit-ccy-btn.is-on {
   border-color: var(--primary);
   background: var(--primary);
   color: #fff;
 }
-.deposit-ccy-btn.is-on span { color: rgba(255, 255, 255, 0.72); }
 
-/* 到账方式：币种之后的次级选择，一行小字 + 两枚筹码 */
-.deposit-method {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: var(--space-3);
-}
-.deposit-method-k {
-  flex: none;
+/* 首充门槛（2026-12-14）：未验证卡的首充低于门槛会被核销拒绝并原路退回 */
+.fund-pay-hint {
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-4);
   font-size: var(--text-sm);
-  color: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--warning-text);
 }
-.deposit-method .fund-method-chips { flex: 1; }
-/* 到账方式是次级选择：选中用浅底 + 主色字，不与上面那两枚实心账户键抢视觉重量 */
-.deposit-method .chip.active {
-  background: var(--primary-light);
-  border-color: var(--primary);
-  color: var(--primary);
-  font-weight: 700;
-}
-
-/* 汇款币种事实行：第 2 步不再选择（币种由第 1 步的收款账户决定） */
-.deposit-ccy-fact {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-}
-.deposit-ccy-fact b { font-size: 16px; font-weight: 700; }
-.deposit-ccy-fact span { font-size: 12px; color: var(--text-secondary); }
 
 .fund-evidence-box {
   margin-top: var(--space-2);
@@ -4763,6 +4727,54 @@ input, select, textarea {
 
 .fund-evidence-box.detail {
   margin-top: var(--space-3);
+}
+
+/* 转账凭证入口（2026-12-14）：选填项收成一行，不再用占半屏的虚线框 */
+.fund-evidence-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  font-family: inherit;
+  text-align: left;
+}
+
+.fund-evidence-row-icon {
+  flex-shrink: 0;
+  display: flex;
+  color: var(--text-secondary);
+}
+
+.fund-evidence-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fund-evidence-row-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.fund-evidence-row-main span {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.fund-evidence-row-chev {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
 }
 
 .fund-evidence-empty {
@@ -4794,23 +4806,14 @@ input, select, textarea {
   flex-direction: column;
 }
 
-.fund-operation-tip {
-  margin-top: var(--space-3);
-  text-align: left;
-  line-height: 1.5;
-}
-
-/* ===== 充值页重构（2026-10-29）=====
-   结构：付款账户 → 通道 → ① 转账（参考代码置顶 / 收款账户逐行可复制）→ ② 登记 → ③ 注意
+/* ===== 充值页重构（2026-10-29，2026-12-14 对齐持牌交易所入金页再收敛）=====
+   结构：付款户口 → ① 转账指令（参考代码与收款字段同卡 / 逐行可复制 / 国际电汇按币种折叠）→ ② 登记 → 注意
    设计依据：入金页不是表单，是一次对账；页面上每个元素都在降低「这笔钱是谁的」的判断成本 */
 .fund-pay-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--space-4);
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  padding: 0;
   margin-bottom: var(--space-2);
 }
 
@@ -4820,12 +4823,18 @@ input, select, textarea {
   flex-shrink: 0;
 }
 
+/* 付款户口：一枚胶囊（2026-12-14 对齐入金页参照稿），不是一张卡 */
 .fund-pay-control {
   position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
+  min-height: 44px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
 }
 
 .fund-pay-select {
@@ -4836,16 +4845,16 @@ input, select, textarea {
   border: none;
   background: transparent;
   font-family: inherit;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
   text-align: right;
-  padding: 0 22px 0 0;
+  padding: 0;
 }
 
 .fund-pay-control svg {
   position: absolute;
-  right: 0;
+  right: 12px;
   color: var(--text-tertiary);
   pointer-events: none;
 }
@@ -4930,22 +4939,6 @@ input, select, textarea {
   color: var(--primary);
 }
 
-/* 「管理」：卡是页面前提，但用户不知道它从哪来 —— 一行小字直达银行户口管理 */
-.fund-pay-manage {
-  position: relative;
-  flex-shrink: 0;
-  min-width: 44px;
-  padding: 0 0 0 var(--space-2);
-  border: none;
-  border-left: 1px solid var(--border-light);
-  background: transparent;
-  font-family: inherit;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--primary);
-  min-height: 32px;
-}
-
 .fund-step {
   display: flex;
   align-items: center;
@@ -4975,100 +4968,49 @@ input, select, textarea {
   color: var(--text);
 }
 
-/* 参考代码：整页唯一必填的「备注」动作，视觉权重高于账号本身 */
-.fund-ref-card {
-  background: var(--primary-light);
-  border: 1px solid var(--border-light);
-  box-shadow: none;
-}
-
-.fund-ref-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.fund-ref-label {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--primary);
-  letter-spacing: 0.02em;
-}
-
-.fund-ref-badge {
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--warning-border);
-  background: var(--warning-light);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--warning-text);
-}
-
-.fund-ref-code {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 0;
-  border: none;
-  background: transparent;
-  font-family: inherit;
-  color: var(--text);
-}
-
-.fund-ref-code strong {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--text-display-sm);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 1.15;
-}
-
-.fund-ref-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--primary);
-}
-
-.fund-ref-note {
-  display: flex;
-  gap: 6px;
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  color: var(--warning-text);
-}
-
-.fund-ref-note svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
 .fund-acct-card {
   padding: var(--space-3) var(--space-4);
 }
 
+/* 卡片头：左「请充值至」、右收款银行（对齐参照稿的标题行；不再用图标抢位） */
 .fund-acct-head {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
   padding-bottom: var(--space-2);
 }
 
-.fund-acct-head svg {
-  color: var(--primary);
+.fund-acct-head strong {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
-.fund-acct-head strong {
-  font-size: var(--text-md);
+.fund-acct-bank {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+}
+
+/* 参考代码下的橙框（对齐参照稿）：汇率/备注失败是「钱出去才发作」的坑，紧跟代码 */
+.fund-acct-warn {
+  display: flex;
+  gap: 6px;
+  margin: var(--space-2) 0 var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+  background: var(--warning-light);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--warning-text);
+}
+
+.fund-acct-warn svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 /* 整行即复制目标：44px 的整行点击区，比一个 16px 图标按钮好点得多 */
@@ -5091,11 +5033,11 @@ input, select, textarea {
 .fund-acct-row .k {
   font-size: var(--text-sm);
   color: var(--text-secondary);
-  white-space: nowrap;
+  line-height: 1.35;
 }
 
 .fund-acct-row .v {
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
   text-align: right;
@@ -5104,7 +5046,7 @@ input, select, textarea {
 
 .fund-acct-row .v.mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
 /* 长值（户名、银行地址）改左对齐：多行右对齐会把断行甩到左边，读起来是碎的 */
@@ -5126,56 +5068,40 @@ input, select, textarea {
   color: var(--success);
 }
 
-.fund-acct-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-2) 0;
-  border: none;
-  border-top: 1px solid var(--border-light);
-  background: transparent;
-  font-family: inherit;
-  font-size: var(--text-sm);
-  color: var(--primary);
-  text-align: left;
-}
-
-.fund-acct-toggle svg {
-  flex-shrink: 0;
-  transition: transform 0.18s ease;
-}
-
-.fund-acct-toggle svg.flip {
-  transform: rotate(180deg);
-}
-
-.fund-acct-all {
-  margin-top: var(--space-2);
-}
-
-.fund-acct-trust {
-  display: flex;
-  gap: 6px;
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.fund-acct-trust svg {
-  flex-shrink: 0;
-  margin-top: 1px;
-  color: var(--success);
-}
-
 .fund-field-hint {
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--text-secondary);
+}
+
+/* 注意（2026-12-14）：三种「钱出去才发作」的失败，放在登记之后、页尾之前 */
+.fund-deposit-notes {
+  margin: var(--space-5) 0 var(--space-2);
+  padding: 0 var(--space-4);
+}
+
+.fund-deposit-notes h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.fund-deposit-notes ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.fund-deposit-notes li {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.fund-deposit-notes li:last-child {
+  margin-bottom: 0;
 }
 
 .fund-empty-card p {
@@ -5208,10 +5134,8 @@ input, select, textarea {
 }
 
 .fund-pay-select:focus-visible,
-.fund-pay-manage:focus-visible,
-.fund-acct-row:focus-visible,
-.fund-acct-toggle:focus-visible,
-.fund-ref-code:focus-visible {
+.deposit-ccy-btn:focus-visible,
+.fund-acct-row:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
@@ -11720,14 +11644,12 @@ button.form-input.picker-trigger {
 /* 触控区 44px（2026-12-05）：视觉尺寸不变，只外扩命中区。
    逐个体量 24–32px，直接改 width/height 会破坏既有排版（行高、分隔线、对齐）。
    注意仅用于「独立」小键——行内连续的小键外扩后命中区会互相重叠。 */
-.fund-pay-manage::after,
 .p-export-download::after {
   content: '';
   position: absolute;
   border-radius: 999px;
 }
 
-.fund-pay-manage::after { inset: -6px 0; }
 .p-export-download::after { inset: -7px; }
 
 /* 账户结单自定义区间（2026-12-10）：起止日期 + 生成，月度列表保留 */

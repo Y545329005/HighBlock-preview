@@ -123,7 +123,7 @@ export default function FundRequestDetail({ id, goBack }) {
     if (isDeposit && req.refCode) rows.push({ label: '参考代码', value: req.refCode, code: true });
     if (isDeposit && req.transferDate) rows.push({ label: '转账日期', value: req.transferDate });
     rows.push({ label: isDeposit ? '付款账户' : '收款账户', value: `${req.bank || '—'} ${req.cardNo || ''}`.trim() });
-    if (req.method) rows.push({ label: '通道', value: req.method });
+    if (req.method) rows.push({ label: '通道', value: t(req.method) });
     // 出金费用（2026-11-04）：费率按下单时快照展示，手续费从金额内扣
     if (!isDeposit && req.feeRate != null) {
       rows.push({ label: '出金费率', value: `${req.feeRate}% · ${req.isCrossBorder ? t('跨境汇款') : t('本地出金')}` });
