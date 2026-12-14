@@ -1032,7 +1032,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                         </div>
                       </label>
                       <p className="hb-poffer-hint">
-                        {t('认购金额须为 {n} 的整数倍；签署后资金冻结，未获配将全额退回').replace('{n}', Number(offering.increment).toLocaleString())}
+                        {t('认购金额须为 {n} 的整数倍；签署后资金冻结，未获配将全额退回').replace('{n}', `${offering.currency} ${formatExactAmount(offering.increment, offering.currency)}`)}
                       </p>
                       {availableForOffering < offering.minAmount ? (
                         <>

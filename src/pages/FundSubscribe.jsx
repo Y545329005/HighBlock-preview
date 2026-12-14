@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
-import { funds, submitFundOrder, getAvailableCash, latestNav, getHoldings, FUND_FEE_RATE, formatExactAmount, formatShares, fundMonthsLabel, getSuitability } from '../mock/data';
+import { funds, submitFundOrder, getAvailableCash, latestNav, getHoldings, FUND_FEE_RATE, formatExactAmount, formatShares, fundMonthsLabel, getSuitability, minorUnitOf } from '../mock/data';
 import { groupDigits, applyNumberInput } from '../lib';
 import { useLang } from '../i18n';
 
@@ -59,7 +59,7 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
   const minTopUp = available < minReq ? minReq - available : 0;
   const cashGap = Math.max(shortfall, minTopUp);
 
-  const onAmount = (e) => { applyNumberInput(e, setAmount); setError(''); };
+  const onAmount = (e) => { applyNumberInput(e, setAmount, minorUnitOf(currency)); setError(''); };
   const fillAll = () => { setAmount(String(fillTarget)); setError(''); };
 
   const submit = () => {

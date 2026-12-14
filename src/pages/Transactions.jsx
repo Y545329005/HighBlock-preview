@@ -236,7 +236,7 @@ export default function Transactions({ navigate, goBack, param }) {
               const positive = row.kind === 'deposit'
                 || row.kind === 'mandate_transfer_in'
                 || (row.kind === 'exchange' && row.status === 'completed');
-              const sign = positive ? '+' : '-';
+              const sign = positive ? '+' : '−';
               const typeLabel = row.kind === 'deposit' ? '充值'
                 : row.kind === 'mandate_transfer_in' ? '委托账户划入'
                   : row.kind === 'exchange' ? '换汇' : '提现';
@@ -281,7 +281,7 @@ export default function Transactions({ navigate, goBack, param }) {
                       <Clock size={12} /> {fmtTime(row.time)}
                     </span>
                     <span className="wallet-transaction-amount">
-                      {sign}{symbol}{formatExactAmount(row.amount)}
+                      {sign}{symbol} {formatExactAmount(row.amount, row.currency)}
                       <ChevronRight size={14} className="transaction-row-arrow" />
                     </span>
                   </div>

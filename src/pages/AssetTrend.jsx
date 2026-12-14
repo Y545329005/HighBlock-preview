@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { assetHistory, formatCurrency } from '../mock/data';
+import { assetHistory, formatExactAmount } from '../mock/data';
 import { useLang } from '../i18n';
 
 import '../ui/tokens.css';
@@ -26,7 +26,7 @@ export default function AssetTrend({ navigate, goBack }) {
   const rangeFirst = data[0].total;
   const rangeLast = data[data.length - 1].total;
   const rangeChange = rangeLast - rangeFirst;
-  const rangePct = (rangeChange / rangeFirst * 100).toFixed(1);
+  const rangePct = (rangeChange / rangeFirst * 100).toFixed(2);
   const rangeUp = rangeChange >= 0;
 
   const maxVal = Math.max(...data.map(a => a.total));
@@ -61,9 +61,9 @@ export default function AssetTrend({ navigate, goBack }) {
           </div>
         </div>
         <div className="range-summary">
-          <span>{t('区间末值')} HK$ {formatCurrency(rangeLast)}</span>
+          <span>{t('区间末值')} HK$ {formatExactAmount(rangeLast, 'HKD')}</span>
           <span className={rangeUp ? 'up' : 'down'}>
-            {rangeUp ? '+' : '-'}{formatCurrency(Math.abs(rangeChange))}（{rangePct}%）
+            {rangeUp ? '+' : '−'}{formatExactAmount(Math.abs(rangeChange), 'HKD')}（{rangePct}%）
           </span>
         </div>
         <div className="asset-chart">

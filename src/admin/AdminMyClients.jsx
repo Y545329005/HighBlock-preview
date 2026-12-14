@@ -4,7 +4,7 @@ import {
   getInvestorUsers, getClientTasks,
   kycSubmissions, testAccounts, eventRegistrationsList,
   bankCards,
-  KYC_STATUS, PI_STATUS, formatCurrency, formatISODateTime,
+  KYC_STATUS, PI_STATUS, formatISODateTime,
   regLeadStatusLabels, updateClientLeadStatus, getLeadClients, addCompanion, removeCompanion,
   accountManagers,
 } from '../mock/data';

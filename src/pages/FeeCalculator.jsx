@@ -105,7 +105,7 @@ export default function FeeCalculator({ goBack }) {
 
           <div className="hb-calc-fees">
             <div className="hb-calc-fee">
-              <span>{t('认购费')} {subPct.toFixed(1)}%</span>
+              <span>{t('认购费')} {subPct.toFixed(2)}%</span>
               <b>{subFee > 0 ? `− ${formatExactAmount(subFee)}` : '—'}</b>
             </div>
             <div className="hb-calc-fee">
@@ -117,12 +117,12 @@ export default function FeeCalculator({ goBack }) {
               <b>{t('按实际收益')}</b>
             </div>
             <div className="hb-calc-fee">
-              <span>{t('赎回费')} {redeemPct.toFixed(1)}%</span>
+              <span>{t('赎回费')} {redeemPct.toFixed(2)}%</span>
               <b>{t('赎回时按条款计收')}</b>
             </div>
             <div className="hb-calc-fee total">
               <span>{t('回本门槛（不含业绩分成）')}</span>
-              <b>+ {breakeven.toFixed(1)}%</b>
+              <b>+ {breakeven.toFixed(2)}%</b>
             </div>
           </div>
 

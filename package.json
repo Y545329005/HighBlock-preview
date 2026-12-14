@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "node scripts/check-freevars.mjs && node scripts/check-copy.mjs && vite build",
+    "build": "node scripts/check-freevars.mjs && node scripts/check-copy.mjs && node scripts/check-money.mjs && vite build",
     "check:freevars": "node scripts/check-freevars.mjs",
     "check:copy": "node scripts/check-copy.mjs",
+    "check:money": "node scripts/check-money.mjs",
     "audit:i18n": "node scripts/audit-i18n.mjs",
     "preview": "vite preview --host 127.0.0.1"
   },

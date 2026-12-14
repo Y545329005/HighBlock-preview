@@ -4,7 +4,7 @@ import {
   getInvestorUsers, assignAccountManager, toggleUserDisabled,
   accountManagers, kycSubmissions, testAccounts, subscriptions, eventRegistrationsList,
   exitEvents, depositRequests, withdrawRequests, holdings, notifications, currentUser,
-  bankCards, KYC_STATUS, PI_STATUS, maskName, formatCurrency, riskAssessments,
+  bankCards, KYC_STATUS, PI_STATUS, maskName, formatExactAmount, riskAssessments,
   projects, upsertProjectHolding, getAgreementById,
   cryptoPortfolioOf, cryptoAddresses, agreementRecords,
 } from '../mock/data';
@@ -165,8 +165,8 @@ export default function AdminUsers({ navigate, detailId, admin }) {
 
   const fundLabel = (f) => {
     if (f.kind === 'exit') return `退出分配 ${f.projectName || ''}`;
-    if (f.kind === 'deposit') return `入金 HK$ ${formatCurrency(f.amount)}`;
-    return `提现 HK$ ${formatCurrency(f.amount)}`;
+    if (f.kind === 'deposit') return `入金 HK$ ${formatExactAmount(f.amount)}`;
+    return `提现 HK$ ${formatExactAmount(f.amount)}`;
   };
   const fundStatus = (f) => {
     if (f.kind === 'exit') {
@@ -184,8 +184,8 @@ export default function AdminUsers({ navigate, detailId, admin }) {
   };
   const fundMeta = (f) => {
     const parts = [f.createdAt];
-    if (f.kind === 'exit' && f.netAmount != null) parts.push(`净回款 HK$ ${formatCurrency(f.netAmount)}`);
-    else if (f.amount != null && f.kind !== 'exit') parts.push(`HK$ ${formatCurrency(f.amount)}`);
+    if (f.kind === 'exit' && f.netAmount != null) parts.push(`净回款 HK$ ${formatExactAmount(f.netAmount)}`);
+    else if (f.amount != null && f.kind !== 'exit') parts.push(`HK$ ${formatExactAmount(f.amount)}`);
     if (f.handledBy) parts.push(f.handledBy);
     return parts.join(' · ');
   };
@@ -431,7 +431,7 @@ export default function AdminUsers({ navigate, detailId, admin }) {
               <h4 className="card-title"><Wallet size={14} /> 数字资产与授权</h4>
               <div className="kyc-review-row">
                 <span>数字资产</span>
-                <strong>{selCrypto && selCrypto.rows.length ? `HK$ ${formatCurrency(selCrypto.totalHKD)} · ${selCrypto.rows.length} 种` : '未持有 / 未开通'}</strong>
+                <strong>{selCrypto && selCrypto.rows.length ? `HK$ ${formatExactAmount(selCrypto.totalHKD)} · ${selCrypto.rows.length} 种` : '未持有 / 未开通'}</strong>
               </div>
               {selCrypto && selCrypto.rows.length ? (
                 <div className="kyc-review-row">
@@ -454,8 +454,8 @@ export default function AdminUsers({ navigate, detailId, admin }) {
               <h4 className="card-title"><Wallet size={14} /> 资产与持仓</h4>
               {sel.account && (sel.account.hkd > 0 || sel.account.frozen > 0) && (
                 <>
-                  <div className="kyc-review-row"><span>可用资金</span><strong>HK$ {formatCurrency(sel.account.hkd)}</strong></div>
-                  <div className="kyc-review-row"><span>冻结资金</span><strong>HK$ {formatCurrency(sel.account.frozen)}</strong></div>
+                  <div className="kyc-review-row"><span>可用资金</span><strong>HK$ {formatExactAmount(sel.account.hkd)}</strong></div>
+                  <div className="kyc-review-row"><span>冻结资金</span><strong>HK$ {formatExactAmount(sel.account.frozen)}</strong></div>
                 </>
               )}
               {selHeld.length > 0 ? (
@@ -465,10 +465,10 @@ export default function AdminUsers({ navigate, detailId, admin }) {
                     <div className="admin-user-hold-row" key={h.id}>
                       <div className="admin-user-hold-head">
                         <strong>{h.projectName}</strong>
-                        <span className="admin-user-hold-value">HK$ {formatCurrency(h.currentValue)}</span>
+                        <span className="admin-user-hold-value">HK$ {formatExactAmount(h.currentValue)}</span>
                       </div>
                       <div className="admin-user-hold-meta">
-                        {h.shares} 份 · 成本 HK$ {formatCurrency(h.costBasis)} · 估值变动 +{h.return}%
+                        {h.shares} 份 · 成本 HK$ {formatExactAmount(h.costBasis)} · 估值变动 +{h.return}%
                         <button className="btn btn-sm btn-outline" style={{ marginLeft: 'var(--space-2)' }} onClick={() => openHoldingForm(h)}>编辑</button>
                       </div>
                     </div>

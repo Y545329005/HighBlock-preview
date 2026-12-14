@@ -167,7 +167,7 @@ export default function HoldingDetail({ id, navigate, goBack, setToast }) {
             <div className="hb-sec">
               <div className="hb-sec-h">
                 {t('退出进度')}
-                <small>{t('预计净额')} HK${formatExactAmount(exitEvent.netAmount)}</small>
+                <small>{t('预计净额')} HK$ {formatExactAmount(exitEvent.netAmount)}</small>
               </div>
               <div className="hb-osteps">
                 {[t('已公告'), t('确认分配'), t('已到账')].map((x, i) => (
@@ -242,10 +242,10 @@ export default function HoldingDetail({ id, navigate, goBack, setToast }) {
           {exitEvent ? (
             <>
               <div className="hb-kv"><span>{t('退出方式')}</span><b>{t(exitEvent.exitType === 'ipo' ? 'IPO 退出' : '股权转让')}</b></div>
-              <div className="hb-kv"><span>{t('本金')}</span><b>HK${formatExactAmount(exitEvent.costAmount)}</b></div>
-              <div className="hb-kv"><span>{t('毛收益')}</span><b>HK${formatExactAmount(exitEvent.gainAmount)}</b></div>
-              <div className="hb-kv"><span>{t('业绩报酬')}</span><b>−HK${formatExactAmount(exitEvent.carryAmount)}</b></div>
-              <div className="hb-kv"><span>{t('预计净额')}</span><b>HK${formatExactAmount(exitEvent.netAmount)}</b></div>
+              <div className="hb-kv"><span>{t('本金')}</span><b>HK$ {formatExactAmount(exitEvent.costAmount)}</b></div>
+              <div className="hb-kv"><span>{t('毛收益')}</span><b>HK$ {formatExactAmount(exitEvent.gainAmount)}</b></div>
+              <div className="hb-kv"><span>{t('业绩报酬')}</span><b>−HK$ {formatExactAmount(exitEvent.carryAmount)}</b></div>
+              <div className="hb-kv"><span>{t('预计净额')}</span><b>HK$ {formatExactAmount(exitEvent.netAmount)}</b></div>
               <p className="hb-meta-line">{t('确认后平台将发起打款，预计 5-10 个工作日到账。')}</p>
               <HbButton block onClick={handleConfirmExit}>{t('确认收款明细')}</HbButton>
             </>

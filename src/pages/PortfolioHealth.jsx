@@ -159,7 +159,7 @@ export default function PortfolioHealth({ navigate, goBack }) {
                 {positions.slice().sort((a, b) => b.value - a.value).slice(0, 8).map((p) => (
                   <div className="hb-kv" key={p.key}>
                     <span>{p.name}</span>
-                    <b>{((p.value / total) * 100).toFixed(1)}%</b>
+                    <b>{((p.value / total) * 100).toFixed(2)}%</b>
                   </div>
                 ))}
               </div>

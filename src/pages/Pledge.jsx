@@ -126,7 +126,7 @@ export default function Pledge({ goBack, preview = false }) {
                       <span className="hb-listrow-title">{d.id}</span>
                       <span className="hb-listrow-sub">{d.at} · {t('待客户经理确认')}</span>
                     </span>
-                    <span className="hb-listrow-value">HK${formatExactAmount(d.amount)}</span>
+                    <span className="hb-listrow-value">HK$ {formatExactAmount(d.amount)}</span>
                   </div>
                 ))}
               </div>
@@ -141,7 +141,7 @@ export default function Pledge({ goBack, preview = false }) {
 
       <HbSheet open={open} title={t('申请提款')} onClose={() => setOpen(false)}>
         <p className="hb-p">
-          {t('可用额度')} HK${formatExactAmount(q.available)}
+          {t('可用额度')} HK$ {formatExactAmount(q.available)}
         </p>
         <label className="hb-field">
           <span>{t('提款金额（HKD）')}</span>

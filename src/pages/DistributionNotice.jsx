@@ -53,7 +53,7 @@ export default function DistributionNotice({ id, navigate, goBack }) {
     { label: '分配项目', value: t(rec.projectName) },
     { label: '分配类型', value: t('项目分红') },
     { label: '持有份额', value: formatShares(rec.shares) },
-    { label: '每份额分红', value: `HK$ ${formatExactAmount(rec.perShare)}` },
+    { label: '每份额分红', value: `HKD ${formatExactAmount(rec.perShare, 'HKD')}` },
     { label: '登记日', value: recordDate },
     { label: '发放日', value: payDate },
     { label: '发放状态', value: paid ? t('已发放') : t('待发放') },
@@ -93,7 +93,7 @@ export default function DistributionNotice({ id, navigate, goBack }) {
           </p>
           <div className="doc-amount">
             <span>{t('分配总额')}</span>
-            <b>HK$ {formatExactAmount(rec.amount)}</b>
+            <b>HKD {formatExactAmount(rec.amount, 'HKD')}</b>
           </div>
           <div className="doc-table-wrap">
             <table className="doc-table doc-table-kv">

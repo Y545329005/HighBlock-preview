@@ -1,7 +1,7 @@
 import { ArrowLeft, User, Building2, Zap } from 'lucide-react';
 import {
   getLiveProjectById,
-  formatCurrency,
+  formatExactAmount,
   formatISODateTime,
   historyTypeLabels,
   actorLabels,
@@ -107,7 +107,7 @@ export default function MySubscription({ id, navigate, goBack }) {
                           <span>{t(h.note)}</span>
                           {h.amount !== undefined && h.amount !== 0 ? (
                             <strong className={h.amount > 0 ? 'hb-amount-pos' : 'hb-amount-neg'}>
-                              {h.amount > 0 ? '+' : ''}HK$ {formatCurrency(Math.abs(h.amount || 0))}
+                              {h.amount > 0 ? '+' : ''}HK$ {formatExactAmount(Math.abs(h.amount || 0), 'HKD')}
                             </strong>
                           ) : null}
                         </div>

@@ -48,7 +48,7 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
   const canSubmit = validInput && info.redeemable > 0 && !!holding;
   const half = Math.floor(info.redeemable / 2);
 
-  const onShares = (e) => { applyNumberInput(e, setShares); setError(''); };
+  const onShares = (e) => { applyNumberInput(e, setShares, 0); setError(''); };
 
   const back = () => goBack(
     from === 'asset' ? '#asset'

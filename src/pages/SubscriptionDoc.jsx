@@ -61,12 +61,13 @@ export default function SubscriptionDoc({ id, goBack }) {
   const projectName = project ? projectTitle(project, 'zh-HK') : order.projectId;
   const offering = getProjectOffering(order.projectId);
   const title = TITLE_MAP[order.status] || TITLE_MAP.pending_confirm;
-  // 币种符号与 App 内一致（US$ / CN¥ / HK$），不在单据里退回单字符 $
-  const sym = order.currency === 'USD' ? 'US$' : order.currency === 'CNY' ? 'CN¥' : 'HK$';
+  // 单据内统一 ISO 代码（2026-12-14 · 交付规范 §8.4 / 单据字段六纪律第 4 条）：
+  // 屏卡片用 HK$ / US$ / CN¥，纸面用 HKD / USD / CNY——同一张纸不用两种写法。
+  const cur = order.currency === 'USD' ? 'USD' : order.currency === 'CNY' ? 'CNY' : 'HKD';
   const shares = order.status === 'confirmed' ? (Number(order.amount) / (order.nav || 1)) : null;
   const fields = [
     { label: '项目', value: projectName },
-    { label: '认购金额', value: `${sym}${formatExactAmount(order.amount)}` },
+    { label: '认购金额', value: `${cur} ${formatExactAmount(order.amount, cur)}` },
     { label: '份额类别', value: t(offering?.shareClass || 'SPV 份额') },
     { label: '扣款账户', value: order.currency === 'USD' ? t('美元账户') : t('港币账户') },
     { label: '签署时间', value: order.signedAt || '' },
@@ -112,7 +113,7 @@ export default function SubscriptionDoc({ id, goBack }) {
 
           <div className="doc-amount">
             <span>{t('认购金额')}</span>
-            <b>{sym}{formatExactAmount(order.amount)}</b>
+            <b>{cur} {formatExactAmount(order.amount, cur)}</b>
           </div>
 
           <div className="doc-table-wrap">

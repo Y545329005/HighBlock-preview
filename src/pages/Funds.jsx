@@ -3,8 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import {
   getPiStatusForUser, PI_STATUS, currentUser,
   getFundPortfolio, myFundOrders, myFundStatements,
-  formatExactAmount, formatShares, convertToHKD,
-  FUND_ORDER_STATUS,
+  formatExactAmount, formatMoney, formatShares, convertToHKD, FUND_ORDER_STATUS,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import {
@@ -74,10 +73,10 @@ export default function Funds({ navigate, goBack, isLoggedIn = true }) {
         <div className="hb-body">
           <section className="hb-pfolio hb-fund-hero" aria-label={t('基金资产（HKD）')}>
             <div className="hb-pfolio-k">{t('基金资产（HKD）')}</div>
-            <div className="hb-pfolio-v">{formatExactAmount(p.marketValueHKD)}</div>
+            <div className="hb-pfolio-v">{formatMoney(p.marketValueHKD, 'HKD')}</div>
             <div className={`hb-pfolio-pnl${pnlDown ? ' is-down' : ''}`}>
               <strong className={pnlDown ? 'hb-amount-neg' : 'hb-amount-pos'}>
-                {sign(p.pnlHKD)}{formatExactAmount(Math.abs(p.pnlHKD))}
+                {sign(p.pnlHKD)}{formatMoney(Math.abs(p.pnlHKD), 'HKD')}
               </strong>
               <span>{t('累计收益')} · {sign(pnlPct)}{Math.abs(pnlPct).toFixed(2)}%</span>
             </div>

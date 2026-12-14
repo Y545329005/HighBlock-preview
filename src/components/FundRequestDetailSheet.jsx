@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { wallet, formatCurrency } from '../mock/data';
+import { wallet, formatExactAmount } from '../mock/data';
 import { useLang } from '../i18n';
 
 const reqStatusLabels = { pending: '审核中', approved: '已到账', rejected: '已拒绝' };
@@ -26,7 +26,7 @@ export default function FundRequestDetailSheet({ req, onClose }) {
             <div className="detail-stat">
               <span className="detail-stat-label">{t('金额')}</span>
               <span className="detail-stat-value">
-                {isDeposit ? '+' : '-'}{symbol}{formatCurrency(req.amount)}
+                {isDeposit ? '+' : '−'}{symbol} {formatExactAmount(req.amount, req.currency)}
               </span>
             </div>
             <div className="detail-stat">

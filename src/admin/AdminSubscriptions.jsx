@@ -5,7 +5,6 @@ import {
   subscriptions,
   getProjectById,
   getProjectStageSlug,
-  formatCurrency,
   formatListDateTime,
   getCurrencySymbol,
   markSubscriptionAllocated,

@@ -489,7 +489,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                       {doneExits.map((e) => (
                         <div className="hb-history-row" key={e.id}>
                           <span>{e.projectName}</span>
-                          <span>{t('已退出')} · {t('净额')} HK${formatMoney(e.netAmount)}</span>
+                          <span>{t('已退出')} · {t('净额')} HK$ {formatMoney(e.netAmount)}</span>
                         </div>
                       ))}
                       {closed.map((o) => {

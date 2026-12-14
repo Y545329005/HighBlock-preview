@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { getPlatformOverview, getProjectPortfolio, getFundPortfolio, currentUser, formatMoney } from '../mock/data';
+import { getPlatformOverview, getProjectPortfolio, getFundPortfolio, currentUser, formatMoney, formatExactAmount } from '../mock/data';
 import { authNudgeState } from '../lib/accountStatus';
 import { useLang } from '../i18n';
 import { HbButton, HbEmpty } from '../ui/components';
@@ -153,7 +153,7 @@ export default function WealthOverview({ navigate, goBack }) {
                   {ladderLabel[s.key]}
                 </div>
                 <div className="hb-ov-leg-v">{s.pct.toFixed(2)}%</div>
-                <div className="hb-ov-leg-a">{formatMoney(s.value)}</div>
+                <div className="hb-ov-leg-a">{formatExactAmount(s.value, 'HKD')}</div>
               </div>
             ))}
           </div>
@@ -196,7 +196,7 @@ export default function WealthOverview({ navigate, goBack }) {
                   {labelOf(b)}
                 </div>
                 <div className="hb-ov-dl-v">
-                  <b>{b.pct.toFixed(2)}%</b> · {formatMoney(b.value)}
+                  <b>{b.pct.toFixed(2)}%</b> · {formatExactAmount(b.value, 'HKD')}
                 </div>
               </div>
             ))}

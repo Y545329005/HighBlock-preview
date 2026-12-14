@@ -878,11 +878,23 @@ export function groupDigits(raw) {
   return dec === undefined ? head : `${head}.${dec}`;
 }
 
-export function applyNumberInput(e, setValue) {
+export function applyNumberInput(e, setValue, maxDecimals = null) {
   const el = e.target;
   const caret = el.selectionStart == null ? el.value.length : el.selectionStart;
   const meaningful = el.value.slice(0, caret).replace(/[^\d.]/g, "").length;
-  const raw = el.value.replace(/[^\d.]/g, "");
+  let raw = el.value.replace(/[^\d.]/g, "");
+  // 只保留第一个小数点，并按币种最小单位截位（2026-12-14）：
+  // 金额是定点数，输入框允许填 1000.999 会让界面显示 1,001.00、实际入账 1000.999。
+  const firstDot = raw.indexOf(".");
+  if (firstDot >= 0) {
+    raw = raw.slice(0, firstDot + 1) + raw.slice(firstDot + 1).replace(/\./g, "");
+  }
+  if (maxDecimals != null) {
+    const [int, dec] = raw.split(".");
+    if (dec !== undefined) {
+      raw = maxDecimals > 0 ? `${int}.${dec.slice(0, maxDecimals)}` : int;
+    }
+  }
   setValue(raw);
   // 等 React 把格式化后的 value 写回 DOM，再还原光标
   requestAnimationFrame(() => {

@@ -10,6 +10,35 @@ import { digitalAssetTerms } from './services';
 // 内容块模型（2026-12-14 试点第二批）：维护人自查预览的 API 替身要用它的入口校验
 import { validateBlocks } from '../lib/contentBlocks';
 
+// ========== 钱：币种最小单位（ISO 4217 · 2026-12-14 金额口径统一） ==========
+/* 金额的精度是「币种的函数」，不是页面的属性，也不是排版选择。
+   ISO 4217 规定每种货币的 minor unit：HKD / USD / CNY / CNH = 2，JPY / KRW = 0，KWD / BHD = 3。
+   所以任何金额函数都必须接币种——只接数值的函数从签名上就无法正确工作（历史上三个 helper 都不接）。
+   唯一事实源在此，页面与后台一律从这里取，不要各自写死 2。
+   为什么放文件最前面：下面是数据层，持仓估值等金额要在构造时就落到最小单位，
+   而函数声明会提升、常量不会——放后面会落进 TDZ。 */
+export const CURRENCY_MINOR_UNIT = {
+  HKD: 2, USD: 2, CNY: 2, CNH: 2,
+  JPY: 0, KRW: 0,
+  KWD: 3, BHD: 3,
+};
+
+/** 币种最小单位位数。未知币种按 2 位兜底——与旧行为一致，不改变既有页面。 */
+export function minorUnitOf(currency) {
+  const code = String(currency || 'HKD').toUpperCase();
+  return Number.isInteger(CURRENCY_MINOR_UNIT[code]) ? CURRENCY_MINOR_UNIT[code] : 2;
+}
+
+/** 把金额落到该币种的最小单位上：金额是定点数，不是浮点数。 */
+export function roundToMinor(value, currency) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  const f = 10 ** minorUnitOf(currency);
+  // 先 toPrecision(15) 消掉二进制尾差：1.005 * 100 = 100.49999999999999，
+  // 直接 Math.round 会得到 1.00 而不是 1.01。
+  return Math.round(Number((n * f).toPrecision(15))) / f;
+}
+
 // ========== KYC 状态定义 ==========
 export const KYC_STATUS = {
   NOT_STARTED: 'NOT_STARTED',       // 未开始
@@ -1063,10 +1092,16 @@ export function submitProjectOrder({ projectId, amount, signature, pin, userId =
   if (!getLiveProjectById(projectId)) return { ok: false, error: '项目已下架' };
   const amt = Number(amount);
   if (!amt || amt < offering.minAmount) {
-    return { ok: false, error: `认购金额不能低于 ${Number(offering.minAmount).toLocaleString()}` };
+    return { ok: false, error: `认购金额不能低于 ${offering.currency} ${formatExactAmount(offering.minAmount, offering.currency)}` };
   }
   if (offering.increment && amt % offering.increment !== 0) {
-    return { ok: false, error: `认购金额须为 ${Number(offering.increment).toLocaleString()} 的整数倍` };
+    return { ok: false, error: `认购金额须为 ${offering.currency} ${formatExactAmount(offering.increment, offering.currency)} 的整数倍` };
+  }
+  // 金额必须落在币种最小单位上（2026-12-14）：整数倍规则通常已隐含，但没有 increment 的
+  // offering 会漏过小数金额，界面显示与入账就会分叉。
+  const projMinor = minorUnitOf(offering.currency);
+  if (Math.abs(amt * 10 ** projMinor - Math.round(amt * 10 ** projMinor)) > 1e-6) {
+    return { ok: false, error: `${offering.currency} 金额最多 ${projMinor} 位小数` };
   }
   // 适当性门（2026-12-05）：未测评不能买；错配需 RO 复核通过（30 天内有效），未通过不冻结资金。
   // PI 兜底（2026-12-06）：界面 gate 只是提示，数据层必须再拦一次——否则改 state 或直调可绕过。
@@ -2102,16 +2137,19 @@ export function fundPortfolioAsOf(userId = currentUser.id, date = todayStr()) {
     const shares = Math.round(Math.max(0, fundSharesAsOf(userId, id, d)) * 10000) / 10000;
     if (!fund || shares <= 0) return null;
     const { nav } = navPointAsOf(fund, d);
+    const currency = holding?.currency || (Array.isArray(fund.currency) ? fund.currency[0] : fund.currency) || 'HKD';
     return {
       fundId: id,
       fundName: holding?.fundName || fund.name,
-      currency: holding?.currency || (Array.isArray(fund.currency) ? fund.currency[0] : fund.currency) || 'HKD',
+      currency,
       shares,
       frozenShares: isToday ? (holding?.frozenShares || 0) : 0,
       costAmount: 0,
       realizedPnl: 0,
       nav,
-      marketValue: shares * nav,
+      // 行级先落到币种最小单位（2026-12-14）：市值 = 份额 × 3 位净值，原样保留浮点会让
+      // 明细四舍五入后求和与合计差一分（实测 7,614,892.26 vs 显示 7,614,892.27）。
+      marketValue: roundToMinor(shares * nav, currency),
     };
   }).filter(Boolean);
   // 钱包是单实例演示账户（wallet 本身没有 userId 维度，见 walletAccountOf 上方护栏说明）。
@@ -2124,7 +2162,10 @@ export function fundPortfolioAsOf(userId = currentUser.id, date = todayStr()) {
   });
   const availableHKD = cash.reduce((s, c) => s + convertToHKD(c.available, c.currency), 0);
   const frozenHKD = cash.reduce((s, c) => s + convertToHKD(c.frozen, c.currency), 0);
-  const marketValueHKD = rows.reduce((s, r) => s + convertToHKD(r.marketValue, r.currency), 0);
+  const marketValueHKD = roundToMinor(
+    rows.reduce((s, r) => s + roundToMinor(convertToHKD(r.marketValue, r.currency), 'HKD'), 0),
+    'HKD',
+  );
   return {
     rows,
     cash,
@@ -3925,6 +3966,12 @@ export function submitFundOrder({ fundId, currency, amount, instant = false, sou
   if (!(fund.currency || []).includes(cur)) return { ok: false, error: '该基金不支持此币种' };
   const amt = Number(amount);
   if (!Number.isFinite(amt) || amt <= 0) return { ok: false, error: '请输入有效金额' };
+  // 金额必须落在币种最小单位上（2026-12-14）：输入框截位只是第一道，数据层不拦的话
+  // 直调 / 旧快照仍能提交 1000.999——界面显示 1,001.00，实际入账 1000.999。
+  const minor = minorUnitOf(cur);
+  if (Math.abs(amt * 10 ** minor - Math.round(amt * 10 ** minor)) > 1e-6) {
+    return { ok: false, error: `${cur} 金额最多 ${minor} 位小数` };
+  }
   // 起投门槛动态化（2026-11-13 会议口径）：首笔看产品条款 minInvestment；有本基金持仓后
   // 追加只须 stepInvestment 且须为其整数倍（「首次最低100万，后续每次以10万为单位递增」）。
   // Math.min 防配置错误（step 不应高于首笔）。特殊例外（董事签字批准的降档）走线下审批，前端不放开。
@@ -3933,11 +3980,11 @@ export function submitFundOrder({ fundId, currency, amount, instant = false, sou
   const minReq = held ? Math.min(step, fund.minInvestment) : fund.minInvestment;
   if (amt < minReq) {
     return held
-      ? { ok: false, error: `追加申购最低 ${step.toLocaleString()}` }
-      : { ok: false, error: `低于起投金额 ${fund.minInvestment.toLocaleString()}` };
+      ? { ok: false, error: `追加申购最低 ${cur} ${formatExactAmount(step, cur)}` }
+      : { ok: false, error: `低于起投金额 ${cur} ${formatExactAmount(fund.minInvestment, cur)}` };
   }
   if (held && step > 0 && amt % step !== 0) {
-    return { ok: false, error: `追加申购金额须为 ${step.toLocaleString()} 的整数倍` };
+    return { ok: false, error: `追加申购金额须为 ${cur} ${formatExactAmount(step, cur)} 的整数倍` };
   }
   if (!walletAccountOf(cur)) return { ok: false, error: '账户不支持此币种' };
   if (amt > getAvailableCash(cur)) return { ok: false, error: '可用余额不足' };
@@ -4168,7 +4215,7 @@ export function submitRedemptionOrder({ holdingId, shares }) {
   const nav = latestNav(fund);
   const minRedemption = Number(fund.minRedemption) > 0 ? Number(fund.minRedemption) : 0;
   if (minRedemption > 0 && n < info.redeemable && round2(n * nav) < minRedemption) {
-    return { ok: false, error: `单笔赎回预估金额不得低于 ${holding.currency} ${minRedemption.toLocaleString()}（全额赎回不受限）` };
+    return { ok: false, error: `单笔赎回预估金额不得低于 ${holding.currency} ${formatExactAmount(minRedemption, holding.currency)}（全额赎回不受限）` };
   }
 
   const now = formatNow();
@@ -4535,13 +4582,18 @@ export function getFundPortfolio(userId = currentUser.id) {
     .map(h => {
       const fund = funds.find(f => f.id === h.fundId);
       const nav = latestNav(fund);
+      const currency = h.currency
+        || (Array.isArray(fund?.currency) ? fund.currency[0] : fund?.currency)
+        || 'HKD';
       // 在途赎回份额仍计入市值：提交只冻结份额、钱还没到账，剔除会让总资产在提交瞬间掉一块
-      const marketValue = h.shares * nav;
-      const unrealized = marketValue - h.costAmount;
+      // 行级先落到最小单位（2026-12-14）：份额 × 3 位净值会留下浮点尾数，明细四舍五入后求和与合计差一分。
+      const marketValue = roundToMinor(h.shares * nav, currency);
+      const unrealized = roundToMinor(marketValue - h.costAmount, currency);
       const realized = h.realizedPnl || 0;
       const pnl = unrealized + realized;
       return {
         ...h,
+        currency,
         fundName: h.fundName || fund?.name || h.fundId,
         // 基金首页（2026-12-05）：净值日期是逐只基金的事实，净值频率不同（周频/月频），
         // 顶部不能用一个「昨日」盖住全部；source 用于「代销 / 自营」标签。
@@ -4585,7 +4637,11 @@ export function getFundPortfolio(userId = currentUser.id) {
 
   const availableHKD = cash.reduce((s, c) => s + convertToHKD(c.available, c.currency), 0);
   const frozenHKD = cash.reduce((s, c) => s + convertToHKD(c.frozen, c.currency), 0);
-  const marketValueHKD = rows.reduce((s, r) => s + convertToHKD(r.marketValue, r.currency), 0);
+  // 合计 = 各行折 HKD 后再求和：保证明细里能看到的分位加起来等于合计（不是"先求和再折算"）。
+  const marketValueHKD = roundToMinor(
+    rows.reduce((s, r) => s + roundToMinor(convertToHKD(r.marketValue, r.currency), 'HKD'), 0),
+    'HKD',
+  );
   const costHKD = rows.reduce((s, r) => s + convertToHKD(r.costAmount, r.currency), 0);
   const realizedHKD = rows.reduce((s, r) => s + convertToHKD(r.realizedPnl || 0, r.currency), 0);
   const pnlHKD = (marketValueHKD - costHKD) + realizedHKD;
@@ -11503,9 +11559,9 @@ export function createExitEvent({ projectId, exitType, pricePerShare }, operator
   pushNotification({
     type: 'wallet',
     title: '退出分配公告',
-    body: '{fund} 发起{exitType}：每份对价 HK${price}，预计净回款 HK${net}（已计提 Carry {carry}），请在持仓页确认收款明细。', args: { fund: ev.projectName, exitType: EXIT_TYPE_META[exitType].label, price: price.toLocaleString(), net: split.netAmount.toLocaleString(), carry: carryRate },
+    body: '{fund} 发起{exitType}：每份对价 HK${price}，预计净回款 HK${net}（已计提 Carry {carry}），请在持仓页确认收款明细。', args: { fund: ev.projectName, exitType: EXIT_TYPE_META[exitType].label, price: formatExactAmount(price, 'HKD'), net: formatExactAmount(split.netAmount, 'HKD'), carry: carryRate },
   });
-  logAudit({ operator: operator || '运营后台', category: 'exit', action: 'announce', target: ev.projectName, targetId: ev.id, note: `发起${EXIT_TYPE_META[exitType].label}：每份 HK$${price.toLocaleString()} × ${totalShares} 份，净回款 HK$${formatCurrency(split.netAmount)}（Carry ${carryRate}）` });
+  logAudit({ operator: operator || '运营后台', category: 'exit', action: 'announce', target: ev.projectName, targetId: ev.id, note: `发起${EXIT_TYPE_META[exitType].label}：每份 HK$ ${formatExactAmount(price, 'HKD')} × ${totalShares} 份，净回款 HK$ ${formatExactAmount(split.netAmount, 'HKD')}（Carry ${carryRate}）` });
   Storage.save();
   return { ok: true, event: ev };
 }
@@ -11526,7 +11582,7 @@ export function confirmExitEvent(eventId) {
     title: '退出分配已确认',
     body: '{fund} {exitType}收款明细已确认，平台将发起打款，预计 5-10 个工作日到账。', args: { fund: ev.projectName, exitType: EXIT_TYPE_META[ev.exitType].label },
   });
-  logAudit({ operator: currentUser.name || '投资人', category: 'exit', action: 'confirm', target: ev.projectName, targetId: ev.id, note: `确认收款明细（净回款 HK$${formatCurrency(ev.netAmount)}）` });
+  logAudit({ operator: currentUser.name || '投资人', category: 'exit', action: 'confirm', target: ev.projectName, targetId: ev.id, note: `确认收款明细（净回款 HK$ ${formatExactAmount(ev.netAmount, 'HKD')}）` });
   Storage.save();
   return { ok: true, event: ev };
 }
@@ -11569,7 +11625,7 @@ export function completeExitEvent(eventId, operator = '') {
       projectName: ev.projectName,
       method: `${EXIT_TYPE_META[ev.exitType].label} · 份额分配`,
       reference: ev.orderNo,
-      note: `本金 HK$${formatCurrency(split.costAmount)} · 收益 HK$${formatCurrency(split.gainAmount)} · Carry(${ev.carryRate}) −HK$${formatCurrency(split.carryAmount)}`,
+      note: `本金 HK$ ${formatExactAmount(split.costAmount, 'HKD')} · 收益 HK$ ${formatExactAmount(split.gainAmount, 'HKD')} · Carry(${ev.carryRate}) −HK$ ${formatExactAmount(split.carryAmount, 'HKD')}`,
     });
   });
   if (selfPaid) updateLatestTotal(selfPaid);
@@ -11582,9 +11638,9 @@ export function completeExitEvent(eventId, operator = '') {
   pushNotification({
     type: 'wallet',
     title: '退出分配已完成',
-    body: '{fund} 退出分配已完成，净回款 HK${amt} 已到账（本金及收益明细见交易记录）。', args: { fund: ev.projectName, amt: paidTotal.toLocaleString() },
+    body: '{fund} 退出分配已完成，净回款 HK${amt} 已到账（本金及收益明细见交易记录）。', args: { fund: ev.projectName, amt: formatExactAmount(paidTotal, 'HKD') },
   });
-  logAudit({ operator: operator || '运营后台', category: 'exit', action: 'complete', target: ev.projectName, targetId: ev.id, note: `确认到账并完成分配，净回款 HK$${formatCurrency(paidTotal)}（含 Carry 计提 HK$${formatCurrency(ev.carryAmount)}）` });
+  logAudit({ operator: operator || '运营后台', category: 'exit', action: 'complete', target: ev.projectName, targetId: ev.id, note: `确认到账并完成分配，净回款 HK$ ${formatExactAmount(paidTotal, 'HKD')}（含 Carry 计提 HK$ ${formatExactAmount(ev.carryAmount, 'HKD')}）` });
   Storage.save();
   return { ok: true, event: ev, paidTotal, selfPaid };
 }
@@ -11790,41 +11846,31 @@ export function payDividendRecord(recordId, operator = '') {
 }
 
 // ========== 工具函数（2026-08-07 从各页面去重抽离） ==========
-export function formatCurrency(v) {
-  let lang = 'zh-CN';
-  try { lang = localStorage.getItem('zhifu-lang') || 'zh-CN'; } catch (e) { /* ignore */ }
-  if (lang === 'en') {
-    if (v >= 1000000000) return `${(v / 1000000000).toFixed(1)}B`;
-    if (v >= 1000000) return `${(v / 1000000).toFixed(1)}M`;
-    if (v >= 1000) return `${(v / 1000).toFixed(0)}K`;
-    return v.toLocaleString();
-  }
-  if (lang === 'zh-HK') {
-    if (v >= 100000000) return `${(v / 100000000).toFixed(1)}億`;
-    if (v >= 10000) return `${(v / 10000).toFixed(0)}萬`;
-    return v.toLocaleString();
-  }
-  if (v >= 100000000) return `${(v / 100000000).toFixed(1)}亿`;
-  if (v >= 10000) return `${(v / 10000).toFixed(0)}万`;
-  return v.toLocaleString();
-}
 
-/* 精确金额（审核/对账场景专用）：千分位精确到分（2 位小数），不缩写——资金审核是"精确语言"非概览缩写（2026-08-14）
+/* 精确金额（核对档 · 2026-08-14 立，2026-12-14 接币种）
+ * 单据 / 订单 / 回执 / 汇总卡 / 错误提示用它：千分位 + 固定「该币种最小单位」位，不缩写。
+ * 第二位参数 currency 必传（HKD / USD / CNY / CNH = 2 位，JPY = 0，KWD = 3）。
+ * 不传时按 HKD 兜底 = 2 位，与 2026-12-14 之前的行为逐字节一致——存量 190 处调用可分批迁。
  * null/undefined/NaN 兜底返回 '—'：历史数据（旧流程已通过的充值/换汇请求）无 actualAmount 字段，不能崩（2026-08-20 修复） */
-export function formatExactAmount(v) {
+export function formatExactAmount(v, currency) {
   if (v == null || Number.isNaN(Number(v))) return '—';
-  return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const d = minorUnitOf(currency);
+  return Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-/* 屏幕概览金额（2026-12-06）：整数不显示 .00，真有分位才保留两位。
-   只用于概览类页面（资金 / 财富 / 基金首页）；单据、订单、输入框仍用
-   formatExactAmount——对账必须看到分位，同一事实不能在一处省掉。 */
-export function formatMoney(v) {
+/* 屏幕概览金额（2026-12-06 立，2026-12-14 接币种）：全零小数位不显示，真有分位才补满。
+   只用于「孤立的大数字」（hero、卡片主数值、图表轴）；同一组里并排比较的数字用 formatExactAmount，
+   否则 1,234,567 与 462.75 并排时小数点不成线、读者无法扫读。
+   单据、订单、输入框一律 formatExactAmount——对账必须看到分位，同一事实不能在一处省掉。 */
+export function formatMoney(v, currency) {
   if (v == null || Number.isNaN(Number(v))) return '—';
   const n = Number(v);
-  const cents = Math.round(Math.abs(n) * 100) % 100;
+  const d = minorUnitOf(currency);
+  if (d === 0) return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const unit = 10 ** d;
+  const cents = Math.round(Math.abs(n) * unit) % unit;
   return n.toLocaleString('en-US', {
-    minimumFractionDigits: cents === 0 ? 0 : 2,
+    minimumFractionDigits: cents === 0 ? 0 : d,
     maximumFractionDigits: 2,
   });
 }
@@ -11837,15 +11883,20 @@ export function formatShares(v) {
   return Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
 }
 
-/* 2026-11-19 口径定版：金额一律 2 位小数（formatExactAmount），份额一律整数（formatShares）。
-   旧 helper `formatExact`（整数显示整数、小数两位）已删除——同一个数在资产页显示 966,796.80、
-   在结单显示 966,796，用户没法判断哪个才是账上的数字。两种口径各留一个显式函数，
-   调用点必须自己选，不再有「按页面自动变精度」的第三个函数。 */
+/* 2026-12-14 口径定版（取代 11-19 的「金额一律 2 位」）：
+   精度 = 该币种的 ISO 4217 minimal unit，由 minorUnitOf() 决定，不再写死 2。
+   两个显式函数按用途分工，调用点必须自己选：
+   - formatExactAmount(v, currency) → 核对档：单据 / 订单 / 回执 / 汇总卡 / 错误提示
+   - formatMoney(v, currency)       → 展示档：孤立大数字（hero / 卡片主数值 / 图表轴）
+   份额是计数，永远整数（formatShares）；金额是定点数，永远按币种最小单位。
+   「按页面自动变精度」的第三个函数已删除（旧 formatExact），语言驱动的缩写函数也已删除
+   （旧 formatCurrency：12,000 会渲染成「1萬」，误差 16.7%，且同一数字随界面语言变形）。 */
 
-/* 币种符号（项目级 currency 配置：HKD/USD/CNY，编辑表单与用户侧展示共用） */
+/* 币种符号（2026-12-14 对齐交付规范 §8.4）：屏卡片用 HK$ / US$ / CN¥，符号与金额间一个空格。
+   单据内不用符号，统一 ISO 代码。 */
 export function getCurrencySymbol(currency) {
-  if (currency === 'USD') return '$';
-  if (currency === 'CNY') return '¥';
+  if (currency === 'USD') return 'US$';
+  if (currency === 'CNY') return 'CN¥';
   return 'HK$'; // HKD 与默认兜底
 }
 
@@ -13038,7 +13089,7 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
     documentViewLogs: [],
     amlFlags: [],
     history: [
-      { type: 'submitted', timestamp: now, actor: 'user', note: (amount || 0) > 0 ? `提交问卷 · 意向金额 HK$ ${formatCurrency(amount || 0)}` : '提交问卷 · 无投资意向' },
+      { type: 'submitted', timestamp: now, actor: 'user', note: (amount || 0) > 0 ? `提交问卷 · 意向金额 HK$ ${formatExactAmount(amount || 0, 'HKD')}` : '提交问卷 · 无投资意向' },
     ],
   };
   subscriptions.unshift(newSub);
@@ -13076,11 +13127,11 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
     type: 'subscription',
     title: '问卷已提交',
     body: (amount || 0) > 0
-      ? `您已成功提交 ${project.title} 问卷（意向金额 HK$ ${formatCurrency(amount || 0)}），客户经理将与您联系。`
+      ? `您已成功提交 ${project.title} 问卷（意向金额 HK$ ${formatExactAmount(amount || 0, 'HKD')}），客户经理将与您联系。`
       : `您已成功提交 ${project.title} 问卷（本次未表达投资意向），如需进一步了解，客户经理将与您联系。`,
     createdAt: now,
   });
-  logAudit({ operator: currentUser.name || '投资人', category: 'subscription', action: 'submit', target: project.title, targetId: project.id, note: (amount || 0) > 0 ? `提交问卷（HK$ ${formatCurrency(amount || 0)}）` : '提交问卷（无投资意向）' });
+  logAudit({ operator: currentUser.name || '投资人', category: 'subscription', action: 'submit', target: project.title, targetId: project.id, note: (amount || 0) > 0 ? `提交问卷（HK$ ${formatExactAmount(amount || 0, 'HKD')}）` : '提交问卷（无投资意向）' });
   Storage.save();
   return newSub;
 }
@@ -19354,8 +19405,9 @@ export function createSpecialSubscriptionApproval(payload = {}, operator = '') {
   if (!fund) return { ok: false, error: '请选择基金' };
   const amount = Number(payload.approvedAmount);
   if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: '批准金额需大于 0' };
+  const subCur = String(payload.currency || (Array.isArray(fund.currency) ? fund.currency[0] : fund.currency) || 'HKD').toUpperCase();
   if (amount >= Number(fund.minInvestment)) {
-    return { ok: false, error: `批准金额须低于产品起投额（${fund.minInvestment.toLocaleString()}）；达到起投额不需要特殊审批` };
+    return { ok: false, error: `批准金额须低于产品起投额（${subCur} ${formatExactAmount(fund.minInvestment, subCur)}）；达到起投额不需要特殊审批` };
   }
   const directorName = String(payload.directorName || '').trim();
   const approvalRef = String(payload.approvalRef || '').trim();
