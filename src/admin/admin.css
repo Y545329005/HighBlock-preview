@@ -1137,7 +1137,7 @@
 .admin-table--subs .admin-table-header,
 .admin-table--subs .admin-table-row {
   /* 列宽贴合内容（min = 内容最宽 + 边距）+ fr 弹性（fr ∝ min → 宽屏等比放大填满，2026-08-12 列宽原则） */
-  /* 5 列：项目 / 问卷笔数 / 待处理 / 截止日 / 操作（2026-12-10 去意向层：累计意向档位列下线） */
+  /* 5 列：项目 / 问卷笔数 / 待处理 / 截止日 / 操作（2026-12-10 去意向层：累计意向档列下线） */
   grid-template-columns: minmax(170px, 20fr) minmax(72px, 7fr) minmax(122px, 12fr) minmax(96px, 10fr) minmax(78px, 8fr);
 }
 .admin-table--subs .col-name strong {
@@ -4884,3 +4884,7 @@
 .admin-table--cies .admin-table-row {
   grid-template-columns: 1fr 1.35fr 1.5fr 0.9fr 0.85fr 1.3fr 1.6fr;
 }
+
+/* 研报管理（2026-12-14）：文件名 + 图标一行，窄屏不换行到图标下方 */
+.admin-inline-icon { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.admin-inline-icon svg { flex: none; color: var(--text-secondary); }

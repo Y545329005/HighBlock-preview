@@ -13,6 +13,7 @@ import {
   getCompareProjects,
   getMaterialRequest,
   addMaterialRequest,
+  getProjectMaterialAsset,
   addProjectQuestion,
   projectQuestions,
   recordProjectView,
@@ -529,6 +530,10 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     // 游客不查申请状态：getMaterialRequest 默认读 currentUser（u1），
     // 否则游客会在 p3/p10 看到「已申请」——那是演示账户申请的
     const req = isLoggedIn ? getMaterialRequest(project.id, type) : null;
+    // 已提供的材料走 App 内受控阅读页（2026-12-14）：不跳外部、不下载；
+    // 未投放文件时只显示「已提供」，不给死链。
+    const asset = getProjectMaterialAsset(project.id, type);
+    const provided = Boolean(req && req.status === 'provided');
     return (
       <div className="hb-material">
         <span className="hb-material-kind" aria-hidden="true">{kind}</span>
@@ -536,7 +541,19 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           <strong>{label}</strong>
           {sub ? <small>{sub}</small> : null}
         </span>
-        {req ? (
+        {provided && asset ? (
+          gate.locked ? (
+            <button type="button" className="hb-material-act" onClick={() => navigate(gate.target)}>
+              {t('完成 PI 认证后查看')}
+            </button>
+          ) : (
+            <button type="button" className="hb-material-act" onClick={() => navigate(`#doc/${asset.id}`)}>
+              {t('查看')}
+            </button>
+          )
+        ) : provided ? (
+          <span className="hb-material-state">{t('已提供')}</span>
+        ) : req ? (
           <span className="hb-material-state">{t('已申请')}</span>
         ) : gate.locked ? (
           // 未认证不进申请层：申请会直接落进客户经理队列，先引导认证，

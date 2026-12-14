@@ -3,10 +3,10 @@ import {
   getMandateSummaryForUser,
   getStandingAuthOf,
   getAgreementById,
+  getDocumentAsset,
   formatExactAmount,
 } from '../mock/data';
 import { useLang } from '../i18n';
-import { openExternal } from '../lib';
 import AgreementSections from '../components/AgreementSections';
 
 /* ─────────────────────────────────────────────────────────────
@@ -24,7 +24,7 @@ const AUTH_SCOPE_LABEL = {
   lending: '借出',
 };
 
-export default function MandateAgreement({ goBack }) {
+export default function MandateAgreement({ goBack, navigate }) {
   const { t } = useLang();
   const summary = getMandateSummaryForUser();
 
@@ -45,6 +45,7 @@ export default function MandateAgreement({ goBack }) {
   }
 
   const { account, agreement } = summary;
+  const scanAsset = agreement?.assetId ? getDocumentAsset(agreement.assetId) : null;
   const auths = getStandingAuthOf(account.id);
   const fees = agreement?.fees || {};
   const limits = agreement?.strategy?.limits || {};
@@ -105,13 +106,13 @@ export default function MandateAgreement({ goBack }) {
           </div>
         ))}
         {/* 协议扫描件：只预留入口（2026-11-17 拍板）——合规文件是否真实存在、以什么形式交付
-            都还没确认，所以不显示「待上传」这类承诺性文案；`scanUrl` 一旦有值，
-            本行才出现并可直接打开。数据字段与这条分支先留着，不删。 */}
-        {agreement?.scanUrl ? (
+            都还没确认，所以不显示「待上传」这类承诺性文案。2026-12-14 起扫描件必须作为
+            受控文件投放（`assetId` → #doc），不再跳外部浏览器；没有投放就整行不渲染。 */}
+        {scanAsset ? (
           <button
             type="button"
             className="menu-item"
-            onClick={() => openExternal(agreement.scanUrl)}
+            onClick={() => navigate(`#doc/${scanAsset.id}`)}
           >
             <FileText size={18} aria-hidden="true" />
             <span className="menu-item-label">

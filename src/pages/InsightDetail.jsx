@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ArrowLeft, ExternalLink, Mail, Paperclip } from 'lucide-react';
+import { ArrowLeft, Paperclip } from 'lucide-react';
 import {
-  contentText, currentUser, sendResearchEmail, researchDeliveryConfig, researchDeliveryOf,
+  contentText, currentUser, sendResearchEmail, researchDeliveryConfig, getResearchFile,
 } from '../mock/data';
 import { getInsight } from '../mock/insights';
 import { sectorSlug } from '../lib/sectors';
@@ -16,34 +16,16 @@ import '../ui/modules.css';
 // 只做三件事：讲清楚一个判断、给出依据、回到相关的赛道。
 // 不写目标价、不评排名、不出现「建议买入」；正文由投研撰写，页脚统一合规声明。
 //
-// 2026-12-10（P4）加「发送到邮箱」：
-//   · 附件上限以内附 PDF，PDF 内嵌收件人水印；
-//   · 超过上限改发阅读链接（7 天有效），页面带同一枚水印——大文件不进 App 也不进附件。
-//   水印 = 收件邮箱 + 发送日期，截图外流时能追到人。
+// 2026-12-14（研报交付收敛）：研报 PDF 一律以邮件附件发送，不再生成阅读链接。
+// 文件由投研部门提供，后台「研报管理」上传后这里才能发送；正文与文件内容都不由本页维护。
 
-const WATERMARK_ROWS = 36;
-
-function Watermark({ text }) {
-  if (!text) return null;
-  return (
-    <div className="hb-watermark" aria-hidden="true">
-      {Array.from({ length: WATERMARK_ROWS }).map((_, i) => (
-        <span key={i}>{text}</span>
-      ))}
-    </div>
-  );
-}
-
-export default function InsightDetail({ id, navigate, goBack, link = false, token = '', isLoggedIn = false }) {
+export default function InsightDetail({ id, navigate, goBack, isLoggedIn = false }) {
   const { t, lang } = useLang();
   const note = getInsight(id);
   const [mailOpen, setMailOpen] = useState(false);
   const [email, setEmail] = useState(() => (isLoggedIn ? currentUser?.email || '' : ''));
   const [error, setError] = useState('');
   const [sent, setSent] = useState(null);
-
-  const delivery = link ? researchDeliveryOf(token) : null;
-  const watermarkText = delivery ? `${delivery.email} · ${String(delivery.createdAt).slice(0, 10)}` : '';
 
   if (!note) {
     return (
@@ -67,11 +49,12 @@ export default function InsightDetail({ id, navigate, goBack, link = false, toke
   }
 
   const title = contentText(note.title, lang);
-  const sizeMb = Number(note.pdfSizeMb) || 3;
-  const willLink = sizeMb > researchDeliveryConfig.attachMaxMb;
+  const file = getResearchFile(id);
+  const sizeMb = Number(file?.sizeMb) || 0;
+  const openMail = () => { setMailOpen(true); setSent(null); setError(''); };
 
   const send = () => {
-    const res = sendResearchEmail({ insightId: id, title, pdfSizeMb: sizeMb, email });
+    const res = sendResearchEmail({ insightId: id, title, email });
     if (!res.ok) {
       setError(res.error);
       return;
@@ -82,7 +65,6 @@ export default function InsightDetail({ id, navigate, goBack, link = false, toke
 
   return (
     <div className="hb-app">
-      {link ? <Watermark text={watermarkText || t('HighBlock 投研 · 请勿外传')} /> : null}
       <div className="hb-page">
         <div className="hb-sticky">
           <div className="hb-detailbar" style={{ padding: '0 0 10px' }}>
@@ -99,12 +81,6 @@ export default function InsightDetail({ id, navigate, goBack, link = false, toke
         </div>
 
         <div className="hb-body">
-          {link ? (
-            <div className="hb-linkbanner">
-              {t('这是邮件阅读链接，页面含水印，请勿转发；链接 7 天有效。')}
-            </div>
-          ) : null}
-
           <article>
             <p className="hb-eyebrow hb-eyebrow--gold">
               {note.sectors.map((s) => t(s)).join(' · ')}
@@ -132,13 +108,9 @@ export default function InsightDetail({ id, navigate, goBack, link = false, toke
 
           <div className="hb-sec">
             <div className="hb-sec-h">{t('获取报告')}</div>
-            <button type="button" className="hb-report-mail" onClick={() => { setMailOpen(true); setSent(null); setError(''); }}>
-              <Mail size={16} aria-hidden="true" />
-              <span>{t('发送到邮箱')}</span>
-              <em>{willLink ? t('阅读链接') : `PDF · ${sizeMb} MB`}</em>
-            </button>
-            <p className="hb-small hb-report-note">
-              {t('发送的 PDF 与阅读页都带收件人水印；超过 {n} MB 改为 7 天有效的阅读链接。').replace('{n}', String(researchDeliveryConfig.attachMaxMb))}
+            <HbButton block onClick={openMail}>{t('发送到邮箱')}</HbButton>
+            <p className="hb-report-fact">
+              {file ? `PDF · ${sizeMb} MB` : t('文件待上传')}
             </p>
           </div>
 
@@ -168,31 +140,12 @@ export default function InsightDetail({ id, navigate, goBack, link = false, toke
             <div className="hb-mailpreview-row"><span>{t('收件人')}</span><b>{sent.email}</b></div>
             <div className="hb-mailpreview-row"><span>{t('发件人')}</span><b>{researchDeliveryConfig.sender}</b></div>
             <div className="hb-mailpreview-row"><span>{t('主题')}</span><b>{title}</b></div>
-            <div className="hb-mailpreview-body">
-              {sent.mode === 'pdf'
-                ? t('附件为本篇报告的 PDF，已内嵌收件人水印，请勿转发。')
-                : t('本篇报告文件较大，已改为阅读链接（7 天有效），打开后页面带水印。')}
+            <div className="hb-mailpreview-body">{t('附件为本篇报告的 PDF。')}</div>
+            <div className="hb-mailpreview-file">
+              <Paperclip size={15} aria-hidden="true" />
+              <span>{sent.fileName || `${title}.pdf`}</span>
+              <em>{sent.pdfSizeMb} MB</em>
             </div>
-            {sent.mode === 'pdf' ? (
-              <div className="hb-mailpreview-file">
-                <Paperclip size={15} aria-hidden="true" />
-                <span>{`${title}.pdf`}</span>
-                <em>{sent.pdfSizeMb} MB</em>
-              </div>
-            ) : (
-              <div className="hb-mailpreview-file is-link">
-                <ExternalLink size={15} aria-hidden="true" />
-                <span>{t('打开阅读链接')}</span>
-                <em>{t('有效至')} {sent.expiresAt}</em>
-                <button
-                  type="button"
-                  className="hb-textact"
-                  onClick={() => navigate(`#insight/${id}/link/${sent.token}`)}
-                >
-                  {t('打开')}<span aria-hidden="true">›</span>
-                </button>
-              </div>
-            )}
             <HbButton block onClick={() => setMailOpen(false)}>{t('完成')}</HbButton>
           </div>
         ) : (
@@ -207,15 +160,12 @@ export default function InsightDetail({ id, navigate, goBack, link = false, toke
               autoComplete="email"
             />
             <div className="hb-mailform-file">
-              {willLink ? <ExternalLink size={15} aria-hidden="true" /> : <Paperclip size={15} aria-hidden="true" />}
-              <span>{willLink ? t('阅读链接（文件较大）') : t('PDF 附件')}</span>
-              <em>{sizeMb} MB</em>
+              <Paperclip size={15} aria-hidden="true" />
+              <span>{t('PDF 附件')}</span>
+              <em>{file ? `${sizeMb} MB` : t('文件待上传')}</em>
             </div>
-            <p className="hb-small">
-              {t('水印为收件邮箱与发送日期；发送后可在此预览邮件内容。')}
-            </p>
             {error ? <p className="hb-mailform-error">{t(error)}</p> : null}
-            <HbButton block onClick={send}>{t('发送')}</HbButton>
+            <HbButton block onClick={send} disabled={!file}>{t('发送')}</HbButton>
           </div>
         )}
       </HbSheet>

@@ -11,8 +11,7 @@ export const INSIGHTS = [
   {
     id: 'i1',
     date: '2026-11-28',
-    // PDF 体积（2026-12-10）：邮件交付按附件上限分流——超上限改发网页阅读链接。
-    pdfSizeMb: 2.4,
+    // 研报 PDF 不在这里维护（2026-12-14）：文件由投研部门提供，后台上传后存 researchFiles。
     sectors: ['芯片与算力', 'AI'],
     projects: ['p1', 'p4'],
     title: {
@@ -53,7 +52,6 @@ export const INSIGHTS = [
   {
     id: 'i2',
     date: '2026-11-12',
-    pdfSizeMb: 12.8,
     sectors: ['其他', '互联网'],
     projects: ['p1', 'p2'],
     title: {
@@ -94,7 +92,6 @@ export const INSIGHTS = [
   {
     id: 'i3',
     date: '2026-10-30',
-    pdfSizeMb: 3.1,
     sectors: ['交易与金融', '互联网'],
     projects: ['p3', 'p8'],
     title: {

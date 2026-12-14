@@ -5,9 +5,8 @@ import AgreementModal from '../components/AgreementModal';
 import {
   funds, getPiStatusForUser, PI_STATUS, currentUser,
   fundRangeReturns, getHoldings, getHoldingRedeemInfo, formatShares, formatExactAmount, FUND_FEE_RATE,
-  fundMonthsLabel, formatFundSize, logPiContentView,
+  fundMonthsLabel, formatFundSize, logPiContentView, getFundDocAsset,
 } from '../mock/data';
-import { openExternal } from '../lib';
 import { useLang } from '../i18n';
 
 import '../ui/tokens.css';
@@ -374,19 +373,32 @@ export default function FundDetail({ id, navigate, goBack }) {
 
         <div className="p-fund-detail-group">{t('基金文件')}</div>
         <dl className="p-fund-detail-rows">
-          {/* 文件更新日期（2026-11-13 布线）：有 url 才显示——没有文件却有日期＝自相矛盾；
-              updatedAt 字段后台表单下批补，缺失即不渲染（当前种子全部无 url，走「联系客户经理获取」） */}
-          {fundDocs.length === 0 ? null : fundDocs.some(d => d.url) ? fundDocs.map(d => (
-            <div key={d.type}>
-              <dt>{t(d.name)}</dt>
-              <dd className={d.url ? '' : 'is-empty'}>
-                {d.url && d.updatedAt && (
-                  <span className="p-fund-detail-doc-date">{t('更新 {}').replace('{}', d.updatedAt)}</span>
-                )}
-                {d.url ? <a href={d.url} onClick={e => { e.preventDefault(); openExternal(d.url); }}>{t('查看')}</a> : t('联系客户经理获取')}
-              </dd>
-            </div>
-          )) : (
+          {/* 文件更新日期（2026-11-13 布线）：有文件才显示——没有文件却有日期＝自相矛盾。
+              2026-12-14：文件不再跳外部浏览器，统一走 App 内受控阅读页（#doc/<assetId>），
+              未 PI 时阅读页内锁；没有投放文件仍显示「联系客户经理获取」。 */}
+          {fundDocs.length === 0 ? null : fundDocs.some(d => getFundDocAsset(fund.id, d.type, d.assetId)) ? fundDocs.map(d => {
+            const asset = getFundDocAsset(fund.id, d.type, d.assetId);
+            return (
+              <div key={d.type}>
+                <dt>{t(d.name)}</dt>
+                <dd className={asset ? '' : 'is-empty'}>
+                  {asset && (
+                    <span className="p-fund-detail-doc-date">{t('更新 {}').replace('{}', asset.updatedAt)}</span>
+                  )}
+                  {asset
+                    ? (
+                      <a
+                        href={`#doc/${asset.id}`}
+                        onClick={e => { e.preventDefault(); navigate(`#doc/${asset.id}`); }}
+                      >
+                        {t('查看')}
+                      </a>
+                    )
+                    : t('联系客户经理获取')}
+                </dd>
+              </div>
+            );
+          }) : (
             // 全部无链接时收成一行：逐行「联系客户经理获取」是纯重复
             <div>
               <dt>{fundDocs.map(d => t(d.name)).join(' · ')}</dt>

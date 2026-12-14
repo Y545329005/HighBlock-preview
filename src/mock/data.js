@@ -793,6 +793,8 @@ export const compareList = [
   { userId: 'u1', projectId: 'p4', at: '2026-12-01 11:02' },
 ];
 export const materialRequests = [
+  { userId: 'u1', projectId: 'p1', type: 'finance', note: '', at: `${seedShiftDate(-6)} 09:40:00`, status: 'provided', handledBy: '王运营', handledAt: `${seedShiftDate(-5)} 10:15:00`, handleNote: '已按尽调口径提供摘要' },
+  { userId: 'u1', projectId: 'p2', type: 'minutes', note: '', at: `${seedShiftDate(-9)} 15:20:00`, status: 'provided', handledBy: '王运营', handledAt: `${seedShiftDate(-8)} 09:05:00`, handleNote: '已由客户经理发送摘要' },
   { userId: 'u1', projectId: 'p3', type: 'bp', note: '', at: '2026-07-28 10:05', status: 'pending', handledBy: '', handledAt: '', handleNote: '' },
   { userId: 'u1', projectId: 'p10', type: 'finance', note: '', at: '2026-08-16 10:30', status: 'pending', handledBy: '', handledAt: '', handleNote: '' },
   { userId: 'u2', projectId: 'p2', type: 'minutes', note: '希望了解路演问答记录', at: `${seedShiftDate(-4)} 14:10:00`, status: 'provided', handledBy: '王运营', handledAt: `${seedShiftDate(-3)} 09:20:00`, handleNote: '已由客户经理发送摘要' },
@@ -1447,15 +1449,18 @@ export function updateMaterialRequest(userId, projectId, type, patch = {}, { ope
   if (patch.handleNote !== undefined) row.handleNote = String(patch.handleNote || '').trim();
   const project = projects.find((p) => p.id === projectId);
   const title = project?.title || projectId;
+  const asset = getProjectMaterialAsset(projectId, row.type);
   if (before !== next && (next === MATERIAL_REQUEST_STATUS.PROVIDED || next === MATERIAL_REQUEST_STATUS.REJECTED)) {
     pushNotification({
       type: 'service',
       title: next === MATERIAL_REQUEST_STATUS.PROVIDED ? '资料申请已处理' : '资料申请未通过',
       body: next === MATERIAL_REQUEST_STATUS.PROVIDED
-        ? '您申请的「{project}」资料已由客户经理跟进，请留意联系。'
+        ? (asset
+          ? '您申请的「{project}」资料已可在 App 内查看。'
+          : '您申请的「{project}」资料已由客户经理跟进，请留意联系。')
         : '您申请的「{project}」资料暂无法提供，原因见办理备注。',
       args: { project: title },
-      link: `#project/${projectId}`,
+      link: next === MATERIAL_REQUEST_STATUS.PROVIDED && asset ? `#doc/${asset.id}` : `#project/${projectId}`,
     }, userId);
   }
   logAudit({
@@ -1472,6 +1477,129 @@ export function addMaterialRequest(projectId, type, note = '', userId = myUid())
   materialRequests.unshift(rec);
   Storage.save();
   return rec;
+}
+
+/* ===== 受控文件（2026-12-14）=====
+   项目材料与基金文件只在 App 内阅读页打开，不提供下载、不跳外部浏览器。
+   账户自有凭证（结单/回单/确认单）不走这张表，仍走原单据页 + 下载。
+   生产契约：后端按文件下发签名 URL，前端只负责身份门控与展示；url 在原型里留空，
+   阅读页用 HTML 快照模拟文件内容。 */
+export const documentAssets = [
+  {
+    id: 'doc-p1-finance',
+    ownerKind: 'project', ownerId: 'p1', materialType: 'finance',
+    title: '财务尽调摘要',
+    subtitle: '2026 年 9 月 · 经审计前数据',
+    docNo: 'HB-P1-FIN-2026-11',
+    pages: 18, sizeMb: 6.4, updatedAt: '2026-11-20',
+    accessLevel: 'pi', url: '',
+    facts: [
+      { label: '营业收入（2025 年度）', value: 'HK$ 3.82 亿' },
+      { label: '毛利率', value: '41.2%' },
+      { label: '经营性现金流', value: 'HK$ 4,160 万' },
+      { label: '有息负债', value: 'HK$ 6,800 万' },
+      { label: '主要客户集中度（前五）', value: '58%' },
+    ],
+    sections: [
+      { h: '一、口径与范围', p: '本摘要基于公司提供的 2023–2025 年度管理账与银行流水整理，尚未经核数师审计。金额单位为港元，汇率按期末中间价折算。' },
+      { h: '二、收入结构', p: '收入主要来自设备交付与年度维护服务，设备交付占比 64%，维护服务占比 36%。维护服务的续约率过去三年保持在 90% 以上，收入可见度高于一次性交付。' },
+      { h: '三、需进一步核实事项', p: '前五大客户中的两家为关联方，交易定价与信用期需在正式尽调中核对；存货周转天数上升 21 天，需确认是否为备货节奏所致。' },
+    ],
+  },
+  {
+    id: 'doc-p3-bp',
+    ownerKind: 'project', ownerId: 'p3', materialType: 'bp',
+    title: '商业计划书（摘要版）',
+    subtitle: '2026 年 10 月版 · 20 页',
+    docNo: 'HB-P3-BP-2026-10',
+    pages: 20, sizeMb: 9.2, updatedAt: '2026-10-28',
+    accessLevel: 'pi', url: '',
+    facts: [
+      { label: '本轮融资规模', value: 'US$ 2,500 万' },
+      { label: '投前估值', value: 'US$ 1.8 亿' },
+      { label: '资金用途', value: '产线扩建 · 海外渠道' },
+      { label: '现有股东', value: '3 家机构 · 2 名创始人' },
+    ],
+    sections: [
+      { h: '一、业务概览', p: '公司为工业视觉检测设备供应商，客户覆盖消费电子与新能源两个行业。核心产品为在线检测系统与配套算法授权。' },
+      { h: '二、增长路径', p: '未来两年计划把海外收入占比从 12% 提升至 30%，主要依靠东南亚与欧洲的渠道合作，不新建直销团队。' },
+      { h: '三、风险提示', p: '海外渠道依赖合作方，收入确认节奏存在不确定性；产线扩建的资本开支回收期约 3.5 年。' },
+    ],
+  },
+  {
+    id: 'doc-f1-ppm',
+    ownerKind: 'fund', ownerId: 'f1', materialType: 'ppm',
+    title: '要约备忘录（PPM）',
+    subtitle: 'AIDC 基金 · 2026 年 11 月版',
+    docNo: 'HB-F1-PPM-2026-11',
+    pages: 46, sizeMb: 12.6, updatedAt: '2026-11-28',
+    accessLevel: 'pi', url: '',
+    facts: [
+      { label: '基金类型', value: '另类投资 · 私募' },
+      { label: '最低认购', value: 'HK$ 1,000,000' },
+      { label: '锁定期', value: '24 个月' },
+      { label: '管理费', value: '2% / 年' },
+      { label: '表现费', value: '20%（高水位）' },
+    ],
+    sections: [
+      { h: '一、投资目标', p: '基金主要投资于数据中心与算力基础设施相关资产，通过项目层面的股权与收益权安排获取回报。' },
+      { h: '二、认购与赎回', p: '认购按季度开放，赎回需提前 45 天通知；锁定期内不接受赎回。具体安排以基金文件及客户经理沟通为准。' },
+      { h: '三、风险因素', p: '本基金非 SFC 认可基金，不适用投资者赔偿基金。基础设施项目的建设周期、电力接入与租户集中度均可能影响回报。' },
+    ],
+  },
+  {
+    id: 'doc-f1-kfs',
+    ownerKind: 'fund', ownerId: 'f1', materialType: 'kfs',
+    title: '产品资料概要',
+    subtitle: 'AIDC 基金 · 2026 年 11 月版',
+    docNo: 'HB-F1-KFS-2026-11',
+    pages: 6, sizeMb: 1.2, updatedAt: '2026-11-28',
+    accessLevel: 'pi', url: '',
+    facts: [
+      { label: '产品名称', value: 'AIDC 基金' },
+      { label: '管理人', value: 'HighBlock Securities Limited' },
+      { label: '风险等级', value: '中高风险' },
+      { label: '认购起点', value: 'HK$ 1,000,000' },
+    ],
+    sections: [
+      { h: '产品性质', p: '本产品为非 SFC 认可的私募基金，仅向已确认的专业投资者提供。' },
+      { h: '费用与锁定期', p: '管理费 2% / 年，表现费 20%（高水位），锁定期 24 个月。' },
+    ],
+  },
+];
+
+export function getDocumentAsset(id) {
+  return documentAssets.find((a) => a.id === id) || null;
+}
+
+export function getProjectMaterialAsset(projectId, materialType) {
+  return documentAssets.find((a) => a.ownerKind === 'project'
+    && a.ownerId === projectId && a.materialType === materialType) || null;
+}
+
+export function getFundDocAsset(fundId, docType, assetId = '') {
+  if (assetId) {
+    const pinned = getDocumentAsset(assetId);
+    if (pinned) return pinned;
+  }
+  return documentAssets.find((a) => a.ownerKind === 'fund'
+    && a.ownerId === fundId && a.materialType === docType) || null;
+}
+
+/** 文件访问留痕：受控文件一律写 document，PI 层另写 pi-view（同一会话去重）。 */
+export function logDocumentView(asset) {
+  if (!asset?.id) return;
+  logAudit({
+    operator: currentUser?.name || currentUser?.id || '用户',
+    category: 'document',
+    action: 'view',
+    target: asset.title || asset.id,
+    targetId: asset.id,
+    note: `${asset.ownerKind}/${asset.ownerId}${asset.accessLevel === 'pi' ? ' · PI' : ''}`,
+  });
+  if (asset.accessLevel === 'pi') {
+    logPiContentView({ contentId: asset.id, contentName: asset.title || asset.id, section: 'document' });
+  }
 }
 
 export function addProjectQuestion(projectId, text, userId = myUid()) {
@@ -1767,8 +1895,8 @@ export const funds = [
     parties: { custodian: null, administrator: null, auditor: null },
     // 只列 KFS + PPM：认购表格与本平台的线上申购流程冲突（纸质表格会让投资人以为要线下签）
     fundDocuments: [
-      { name: '产品资料概要', type: 'kfs', url: null },
-      { name: '要约备忘录（PPM）', type: 'ppm', url: null },
+      { name: '产品资料概要', type: 'kfs', url: null, assetId: 'doc-f1-kfs' },
+      { name: '要约备忘录（PPM）', type: 'ppm', url: null, assetId: 'doc-f1-ppm' },
     ],
     manager: 'HighBlock Securities Limited',
     managerNote: '',
@@ -2616,7 +2744,7 @@ export function updateFundProduct(fundId, patch = {}, { operator = '运营后台
   if (Array.isArray(patch.fundDocuments)) {
     nested.push(['fundDocuments', patch.fundDocuments
       .filter(d => d && String(d.name || '').trim())
-      .map(d => ({ name: String(d.name).trim(), type: d.type || 'other', url: d.url ? String(d.url).trim() : null }))]);
+      .map(d => ({ name: String(d.name).trim(), type: d.type || 'other', url: d.url ? String(d.url).trim() : null, assetId: d.assetId ? String(d.assetId).trim() : null }))]);
   }
 
   if (!Object.keys(next).length && !nested.length) return { ok: false, error: '没有需要保存的内容' };
@@ -8867,6 +8995,9 @@ export const ADMIN_MENUS = [
   // 发布审批（2026-11-27 本地闭环）：外发内容审批单流水（项目+路演共用一个审批域）。
   // 提交/撤销在 projects/events 页；审批动作（法务/RO）与发布/回滚在本页抽屉。
   // 2026-11-24 并入「资讯业务」组：审批对象本就是本组的路演与项目，不再独立成组。
+  // 研报管理（2026-12-14）：研报内容由投研部门提供，后台只做 PDF 上传/替换，
+  // 用户侧「发送到邮箱」读取这里的文件，以附件形式投递。
+  { key: 'insights', label: '研报管理', hash: '#admin/insights', group: '资讯业务' },
   { key: 'publish', label: '发布审批', hash: '#admin/publish', group: '资讯业务' },
   // 2026-10-28 基金一期闭环：基金交易（申购/赎回人工确认）+ 资金审核（充值/提现/换汇核销）恢复。
   // 前者是交易域（钱换份额），后者是资金域（银行 ↔ 平台），两者不合并。
@@ -8912,8 +9043,8 @@ export const roleMenuKeys = {
   // 超级管理员 = 最高权限：全部菜单（2026-08-15 用户确认"所有页面所有功能都有"——my-clients 原 advisor 专属，补上）；锁定不可编辑
   // 2026-10-16 口径修订：问卷记录恢复（意向收集链），其余资金/交易/投后 10 key 保持摘除
   // 2026-11-17 IA 收敛：mandate-* 四 key + special-subs → mandate / fund-trades
-  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders', 'material-requests'],
-  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders', 'material-requests'],
+  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders', 'material-requests'],
+  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders', 'material-requests'],
   // 法务 / RO（2026-11-27 本地闭环）：各限审本节点（legal=节点1 审阅、ro=节点2 签发即发布），
   // 审批动作在发布审批页抽屉；提交/撤销/编辑仍归 ops/super
   legal: ['publish'],
@@ -8944,8 +9075,9 @@ export const roleMenuKeys = {
 // 2026-12-06：key 升 v11（新增咨询线索 leads / 数字资产 crypto / 资料申请 material-requests，同源原因）。
 // 与 v1→v2、v2→v3、v3→v4 同源：getRoleMenuKeys 只做 VALID 过滤、不补默认值，
 // 老浏览器里存过的覆盖表不含新 key，不升版新菜单会整片消失。
-const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v12'; // v12：新增 cies（2026-12-10）
+const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v13'; // v13：新增研报管理 insights（2026-12-14）
 // 2026-12-10：key 升 v12（新增投资移民 cies，同源原因：旧覆盖表没有该 key，不升版新菜单整片消失）。
+// 2026-12-14：key 升 v13（新增研报管理 insights，同源原因）。
 function getRoleMenuOverrides() {
   try {
     const raw = localStorage.getItem(ROLE_MENUS_KEY);
@@ -14817,57 +14949,71 @@ export function updateCiesConfig(patch = {}, { operator = '运营后台' } = {})
   return { ok: true, config: ciesConfig };
 }
 
-// ============================================================================
-// 研究报告交付（2026-12-10 · P4）
-// ---------------------------------------------------------------------------
-// 口径：研究观点是「内容」，不是产品资料——按用户要求发到邮箱。
-//   · 附件上限以内：邮件附 PDF（PDF 内嵌收件人水印）；
-//   · 超过上限：改为网页阅读链接（7 天有效），页面带同一枚水印；
-//     大文件不塞 App、也不塞附件，这是「大文件 Web URL」的唯一用途。
-// 水印内容 = 收件邮箱 + 发送日期：截图外流时能追到人，不需要客户端做防截屏。
-// 演示阶段不真的发信：只记交付单，页面用邮件预览展示发出去的东西。
-// ============================================================================
-
+// 研报交付（2026-12-14 收敛）：PDF 一律以邮件附件发送，不再生成阅读链接。
+// 内容由投研部门提供，原型只负责「后台上传 → 邮件附件投递」这条管道。
 export const researchDeliveryConfig = {
-  attachMaxMb: 8,
-  linkTtlDays: 7,
+  attachMaxMb: 20, // 邮件附件硬上限：超过直接失败，不自动改发链接
   sender: 'research@highblockhk.com',
   senderLabel: 'HighBlock 投研',
 };
 
 export const researchDeliveries = [];
 
-export function researchDeliveryOf(token) {
-  return researchDeliveries.find((d) => d.token === token) || null;
+// 研报 PDF 文件映射：insightId → { name, sizeMb, uploadedAt, uploadedBy }
+// 内容层（insights.js）不持有文件；上传入口在后台「研报管理」。
+export const researchFiles = {
+  i1: { name: '算力链的下一段.pdf', sizeMb: 2.4, uploadedAt: '2026-11-28', uploadedBy: '投研部' },
+  i2: { name: 'Pre-IPO 定价的锚在哪里.pdf', sizeMb: 12.8, uploadedAt: '2026-11-12', uploadedBy: '投研部' },
+};
+
+export function getResearchFile(insightId) {
+  return researchFiles[insightId] || null;
+}
+
+export function uploadResearchFile(insightId, { name, sizeMb } = {}, { operator = '运营后台' } = {}) {
+  if (!insightId) return { ok: false, error: '缺少研报' };
+  const fileName = String(name || '').trim();
+  if (!fileName) return { ok: false, error: '请选择 PDF 文件' };
+  const size = Number(sizeMb) || 0;
+  if (!size) return { ok: false, error: '文件大小无效' };
+  if (size > Number(researchDeliveryConfig.attachMaxMb)) {
+    return { ok: false, error: '文件超过邮件附件上限' };
+  }
+  const file = { name: fileName, sizeMb: size, uploadedAt: formatNow().slice(0, 10), uploadedBy: operator };
+  researchFiles[insightId] = file;
+  logAudit({
+    operator, category: 'research', action: 'upload', target: insightId, targetId: insightId,
+    note: `上传研报 PDF · ${fileName}（${size.toFixed(1)} MB）`,
+  });
+  Storage.save();
+  return { ok: true, file };
 }
 
 export function researchDeliveriesOf(userId = myUid()) {
   return researchDeliveries.filter((d) => d.userId === userId);
 }
 
-export function sendResearchEmail({
-  insightId, title, pdfSizeMb = 3, email, userId = myUid(),
-}) {
+export function sendResearchEmail({ insightId, title, email, userId = myUid() }) {
   const to = String(email || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, error: '请输入有效的邮箱地址' };
   if (!insightId) return { ok: false, error: '缺少文章' };
-  const conf = researchDeliveryConfig;
-  const mode = Number(pdfSizeMb) > conf.attachMaxMb ? 'link' : 'pdf';
+  const file = researchFiles[insightId];
+  if (!file) return { ok: false, error: '该研报尚未上传 PDF 文件' };
+  if (Number(file.sizeMb) > Number(researchDeliveryConfig.attachMaxMb)) {
+    return { ok: false, error: '文件超过邮件附件上限' };
+  }
   const now = formatNow();
-  const token = `rd${Date.now().toString(36)}`;
   const rec = {
     id: `rd${Date.now()}`,
     userId, insightId, title: title || '', email: to,
-    mode, pdfSizeMb: Number(pdfSizeMb) || 0,
-    token,
+    mode: 'pdf',
+    pdfSizeMb: Number(file.sizeMb) || 0,
+    fileName: file.name,
     status: 'sent',
     createdAt: now,
-    expiresAt: mode === 'link'
-      ? new Date(Date.now() + conf.linkTtlDays * 86400000).toISOString().slice(0, 10)
-      : '',
   };
   researchDeliveries.unshift(rec);
-  logAudit({ operator: '用户', category: 'research', action: 'send', target: insightId, targetId: rec.id, note: `发送${title || insightId}至 ${to}（${mode === 'pdf' ? 'PDF 附件' : '阅读链接'}）` });
+  logAudit({ operator: '用户', category: 'research', action: 'send', target: insightId, targetId: rec.id, note: `发送${title || insightId}至 ${to}（PDF 附件）` });
   Storage.save();
   return { ok: true, delivery: rec };
 }
@@ -15112,9 +15258,11 @@ export const Storage = {
         ciesAccounts: ciesAccounts,
         ciesPortfolio: ciesPortfolio,
         ciesDocRequests: ciesDocRequests,
-        // 研究报告交付（2026-12-10）：追加型，旧快照缺 key 时保留空表
+        // 研究报告交付（2026-12-14）：只持久化投递记录与后台上传的 PDF 映射。
+        // 配置（附件上限 / 发件人）是代码契约，不随用户快照走——旧快照里的 8MB 上限
+        // 会在加载后覆盖新值，导致 12.8MB 的研报发不出去。
         researchDeliveries: researchDeliveries,
-        researchDeliveryConfig: researchDeliveryConfig,
+        researchFiles: researchFiles,
         exchangeRequests: exchangeRequests,       // 换汇申请（2026-08-19 人工换汇）
         withdrawalFeeConfig: withdrawalFeeConfig, // 出金费率配置（2026-11-04：后台可配，刷新保留）
         fundFeeConfig: fundFeeConfig,             // 基金申赎费率配置（2026-11-20：后台可配，刷新保留；与 FUND_FEE_RATE 同对象，序列化只落此键）
@@ -15258,13 +15406,15 @@ export const Storage = {
         Object.assign(ciesConfig, data.ciesConfig);
         ciesConfig.caps = { ...ciesConfig.caps, ...(data.ciesConfig.caps || {}) };
       }
-      // 研究报告交付（2026-12-10）：追加型
+      // 研究报告交付（2026-12-10）：投递记录按 id 合并；2026-12-14 起不再从快照恢复
+      // researchDeliveryConfig（代码契约），避免旧快照的 8MB 上限覆盖新值。
       if (Array.isArray(data.researchDeliveries)) {
         researchDeliveries.length = 0;
         data.researchDeliveries.forEach((r) => { if (r && r.id) researchDeliveries.push(r); });
       }
-      if (data.researchDeliveryConfig && typeof data.researchDeliveryConfig === 'object') {
-        Object.assign(researchDeliveryConfig, data.researchDeliveryConfig);
+      // 研报 PDF 映射（2026-12-14）：按报告 id 覆盖；快照缺的 key 保留代码种子
+      if (data.researchFiles && typeof data.researchFiles === 'object') {
+        Object.assign(researchFiles, data.researchFiles);
       }
       // assetHistory：restore 最新 total（每月一条记录，mock 数据共 12 条）
       if (Array.isArray(data.assetHistory) && data.assetHistory.length > 0) {
@@ -15802,6 +15952,7 @@ function migrateContactKeys() {
 export const auditCategoryLabels = {
   project: '项目', event: '路演', registration: '报名', lead: '客户线索', kyc: '认证',
   pi: 'PI 认证', 'pi-view': 'PI 内容访问', fund: '资金', fundProduct: '基金产品', crypto: '数字资产', mandate: '委托账户', subscription: '申购', exit: '退出', user: '用户', admin: '后台账号', service: '客服服务', config: '系统配置',
+  document: '受控文件', research: '研报',
 };
 
 // 预置 mock 日志（覆盖各类型供演示筛选；接后端由真实操作记录替换）

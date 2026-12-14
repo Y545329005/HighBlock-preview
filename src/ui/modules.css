@@ -2527,18 +2527,7 @@
   color: var(--hb-muted);
 }
 .hb-report-note { display: block; margin-top: var(--hb-s2); }
-.hb-linkbanner {
-  margin-bottom: var(--hb-s3);
-  padding: var(--hb-s2) var(--hb-s3);
-  border-radius: var(--hb-r1);
-  background: var(--hb-gold-soft);
-  border: 1px solid var(--hb-gold-line);
-  font-size: var(--hb-text-xs);
-  line-height: 1.5;
-  color: var(--hb-gold-text);
-}
-
-/* 水印：邮件阅读链接打开时铺满视口，只读不可点，截图即带收件人信息 */
+/* 水印：受控文件阅读页铺满视口，只读不可点，截图即带查看人与日期 */
 .hb-watermark {
   position: fixed;
   inset: -20%;
@@ -2605,7 +2594,6 @@
   color: var(--hb-text);
 }
 .hb-mailpreview-file em { margin-left: auto; font-style: normal; color: var(--hb-muted); font-variant-numeric: tabular-nums; }
-.hb-mailpreview-file.is-link { flex-wrap: wrap; }
 
 /* 详情首屏的认购进度（2026-12-10 修正）：与「交易与条款」签里的进度同源，
    只为让默认落在概览的人也看得到。 */
@@ -2625,3 +2613,30 @@
   font-variant-numeric: tabular-nums;
 }
 .hb-progresscard-meta span { font-size: var(--hb-text-xs); color: var(--hb-muted); line-height: 1.45; }
+
+/* 受控文件阅读页（2026-12-14）
+   项目材料 / 基金文件只在 App 内查看：不提供下载，打印时整页隐藏（避免导出干净纸面）。
+   纸面版式沿用 .doc-sheet，不改单据域样式。 */
+.doc-reader-meta {
+  margin: 0 0 var(--hb-s2);
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.doc-reader .doc-viewport { padding: 0 0 var(--hb-s6); }
+.doc-reader-section { margin-top: var(--hb-s4); }
+.doc-reader-section h2 {
+  margin: 0 0 6px;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  color: var(--hb-text);
+}
+.doc-reader-section p {
+  margin: 0;
+  font-size: var(--hb-text-sm);
+  line-height: 1.75;
+  color: var(--hb-text);
+}
+@media print {
+  .doc-reader { display: none !important; }
+}

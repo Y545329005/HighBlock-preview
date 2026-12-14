@@ -14,6 +14,8 @@ import {
   FUND_FEE_RATE,
   FUND_OPTIONS,
   formatExactAmount,
+  documentAssets,
+  getFundDocAsset,
 } from '../mock/data';
 import { useDrawerFocus } from './useDrawerFocus';
 
@@ -92,7 +94,7 @@ const EMPTY_FORM = {
   managementFeePct: '', performanceFeePct: '',
   openFrequency: '', confirmDays: '', redemptionNoticeDays: '',
   custodian: '', administrator: '', auditor: '',
-  docs: [{ name: '产品资料概要', type: 'kfs', url: '' }],
+  docs: [{ name: '产品资料概要', type: 'kfs', assetId: '' }],
   cadence: 'weekly',
   startNav: '', startNavDate: today(),
 };
@@ -132,7 +134,7 @@ function toForm(fund) {
     custodian: pt.custodian || '',
     administrator: pt.administrator || '',
     auditor: pt.auditor || '',
-    docs: (Array.isArray(fund.fundDocuments) ? fund.fundDocuments : []).map(d => ({ name: d.name || '', type: d.type || 'other', url: d.url || '' })),
+    docs: (Array.isArray(fund.fundDocuments) ? fund.fundDocuments : []).map(d => ({ name: d.name || '', type: d.type || 'other', assetId: d.assetId || getFundDocAsset(fund.id, d.type)?.id || '' })),
     cadence: fund.navMeta?.cadence === 'monthly' ? 'monthly' : 'weekly',
     // 首条净值只用于新建；编辑态的净值走「追加/批量导入」，避免这里偷偷多出第二条写入入口
     startNav: '',
@@ -182,7 +184,7 @@ function toPatch(form) {
     },
     fundDocuments: form.docs
       .filter(d => String(d.name).trim())
-      .map(d => ({ name: d.name, type: d.type, url: d.url || null })),
+      .map(d => ({ name: d.name, type: d.type, url: null, assetId: d.assetId || null })),
   };
 }
 
@@ -641,24 +643,29 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
     </div>
   );
 
-  const renderDocsCards = () => (
+  const renderDocsCards = () => {
+    const fundAssets = documentAssets.filter(a => a.ownerKind === 'fund' && a.ownerId === (selected?.id || ''));
+    return (
     <>
       <div className="card">
         <div className="card-title">发售文件</div>
-        <p className="admin-form-hint">URL 留空时 APP 只说明「联系客户经理获取」，不给死链。</p>
+        <p className="admin-form-hint">选择受控文件后，APP 内打开、不提供下载；未选择时 APP 只说明「联系客户经理获取」。</p>
         {form.docs.map((d, i) => (
           <div key={i} className="fund-product-doc">
             <input className="form-input" value={d.name} onChange={e => updateDoc(i, 'name', e.target.value)} placeholder="文件名称" aria-label="文件名称" />
             <select className="form-input" value={d.type} onChange={e => updateDoc(i, 'type', e.target.value)} aria-label="文件类型">
               {DOC_TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
-            <input className="form-input" value={d.url} onChange={e => updateDoc(i, 'url', e.target.value)} placeholder="https://…（可留空）" aria-label="文件链接" />
+            <select className="form-input" value={d.assetId || ''} onChange={e => updateDoc(i, 'assetId', e.target.value)} aria-label="受控文件">
+              <option value="">未投放文件</option>
+              {fundAssets.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
+            </select>
             <button className="btn-icon" title="删除该文件" onClick={() => setForm(prev => ({ ...prev, docs: prev.docs.filter((_, x) => x !== i) }))}>
               <Trash size={16} />
             </button>
           </div>
         ))}
-        <button className="btn btn-md btn-outline" onClick={() => setForm(prev => ({ ...prev, docs: [...prev.docs, { name: '', type: 'other', url: '' }] }))}>
+        <button className="btn btn-md btn-outline" onClick={() => setForm(prev => ({ ...prev, docs: [...prev.docs, { name: '', type: 'other', assetId: '' }] }))}>
           <Plus size={16} /> 添加文件
         </button>
       </div>
@@ -680,7 +687,8 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
         </div>
       </div>
     </>
-  );
+    );
+  };
 
   return (
     <div className="admin-page admin-page--fund-products">

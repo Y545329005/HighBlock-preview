@@ -6,6 +6,7 @@ import {
   MATERIAL_REQUEST_STATUS,
   materialRequestStatusMeta,
   getProjectById,
+  getProjectMaterialAsset,
   getInvestorUsers,
 } from '../mock/data';
 
@@ -72,6 +73,7 @@ export default function AdminMaterialRequests({ admin }) {
     });
 
   const open = (r) => { setSelected(r); setNote(r.handleNote || ''); setMsg(''); };
+  const selectedAsset = selected ? getProjectMaterialAsset(selected.projectId, selected.type) : null;
 
   const apply = (status) => {
     const res = updateMaterialRequest(selected.userId, selected.projectId, selected.type, { status, handleNote: note.trim() }, { operator });
@@ -177,6 +179,15 @@ export default function AdminMaterialRequests({ admin }) {
                 {selected.handledBy ? ` · ${selected.handledBy} 于 ${selected.handledAt} 处理` : ''}
               </p>
               {selected.handleNote ? <p className="admin-form-hint">办理备注：{selected.handleNote}</p> : null}
+              {selectedAsset ? (
+                <p className="admin-form-hint">
+                  已投放文件：{selectedAsset.title}（{selectedAsset.pages} 页 · {selectedAsset.sizeMb} MB）。客户在 App 内查看，不提供下载。
+                </p>
+              ) : (
+                <p className="admin-form-hint">
+                  该项目尚未投放对应文件；标记「已提供」后客户只会看到状态，没有查看入口。
+                </p>
+              )}
 
               <div className="form-group">
                 <label className="form-label">办理备注（拒绝时必填）</label>

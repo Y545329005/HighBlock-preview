@@ -56,6 +56,8 @@ const AnnualReview = lazy(() => import('../pages/AnnualReview'));
 const FeeCalculator = lazy(() => import('../pages/FeeCalculator'));
 // 第二批（2026-12-05）：研究 / 赛道详情 / 持仓详情 / 待办中心
 const InsightDetail = lazy(() => import('../pages/InsightDetail'));
+// 受控文件阅读页（2026-12-14）：项目材料 / 基金文件只在 App 内打开，不提供下载。
+const DocumentReader = lazy(() => import('../pages/DocumentReader'));
 const SectorDetail = lazy(() => import('../pages/SectorDetail'));
 const HoldingDetail = lazy(() => import('../pages/HoldingDetail'));
 // 服务域（2026-12-05）：分配通知单 + 投后简报 / 规划 / 认购进度（原缴款计划）。
@@ -152,6 +154,8 @@ const ConvertRecords = lazy(() => import('../pages/ConvertRecords'));
 // 结单导出/期间结单/回单/邮件校样（11-12 线）与结单详情同属敏感数据页，一并纳入——
 // 防详情页不防导出页等于保护不全。范围超出会议字面（基金详情页），属「基金域全部页面」拍板的自然延伸。
 const SCREEN_GUARD_PATHS = new Set([
+  // 受控文件（2026-12-14）：切离 App 时全白遮罩，避免后台切换后内容仍留在系统任务缩略图里。
+  'doc',
   'funds', 'fund', 'fund-subscribe', 'fund-redeem', 'fund-orders',
   'fund-statements', 'fund-statement', 'fund-statement-exports',
   'fund-period-statement', 'receipt', 'mail-preview',
@@ -343,7 +347,7 @@ function renderAppPageInner(path, param, ctx) {
     case 'mandate-report':
       return <MandateReport id={param} goBack={goBack} />;
     case 'mandate-agreement':
-      return <MandateAgreement goBack={goBack} />;
+      return <MandateAgreement goBack={goBack} navigate={navigate} />;
     // 全部委托持仓（2026-11-16）：详情页卡内预览 5 条，全量在此
     case 'mandate-holdings':
       return <MandateHoldings goBack={goBack} />;
@@ -459,7 +463,11 @@ function renderAppPageInner(path, param, ctx) {
       return <FeeCalculator goBack={goBack} />;
     // 第二批（2026-12-05）
     case 'insight':
-      return <InsightDetail key={param} id={param} navigate={navigate} goBack={goBack} link={param2 === 'link'} token={param3} isLoggedIn={isLoggedIn} />;
+      return <InsightDetail key={param} id={param} navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
+    // 受控文件（2026-12-14）：路由对游客可见，PI 门控在页内判——保住文件上下文，
+    // 不走路由重定向（否则用户只看到「去认证」，不知道自己在看哪份文件）。
+    case 'doc':
+      return <DocumentReader key={param} assetId={param} navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
     case 'sector':
       return <SectorDetail key={param} id={param} from={param2} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'holding':
