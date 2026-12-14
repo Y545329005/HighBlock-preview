@@ -15,6 +15,7 @@ import {
   formatMoney,
   formatShares,
   projectTitle,
+  VALUATION_SOURCE_SHORT,
 } from '../mock/data';
 import { isFeatureVisible } from '../mock/features';
 import { authNudgeState } from '../lib/accountStatus';
@@ -330,7 +331,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                           ? MASK
                           : `${sign(pnl)}${formatMoney(Math.abs(pnl))} (${sign(pct)}${Math.abs(pct).toFixed(2)}%)`}
                         pnlDown={pnl < 0}
-                        date={`${t('估值')} ${h.lastUpdated ? md(h.lastUpdated) : t('待公布')}`}
+                        date={`${t('估值')} ${h.lastUpdated ? md(h.lastUpdated) : t('待公布')}${h.valuationSource ? ` · ${t(VALUATION_SOURCE_SHORT[h.valuationSource] || h.valuationSource)}` : ''}`}
                         onOpen={() => navigate(`#holding/${h.projectId}`)}
                       />
                     );

@@ -5627,6 +5627,7 @@ export const holdings = [
     costBasis: 3000000,
     currentValue: 3600000,
     lastUpdated: '2026-07-29',
+    valuationSource: '最近一轮融资估值',
     return: 20.0,
     dividendReceived: 0,   // 累计分红（投后分红发放回流，2026-08-14）
   },
@@ -5639,6 +5640,7 @@ export const holdings = [
     costBasis: 4800000,
     currentValue: 4200000,
     lastUpdated: '2026-09-30',
+    valuationSource: '第三方估值',
     return: -12.5,
     dividendReceived: 0,
   },
@@ -5651,10 +5653,19 @@ export const holdings = [
     costBasis: 2000000,
     currentValue: 2300000,
     lastUpdated: '2026-10-31',
+    valuationSource: '管理人估值',
     return: 15.0,
     dividendReceived: 120000,   // 已发放分红，不进 return（那是市值涨幅）
   },
 ];
+
+/** 项目持仓估值来源短名（2026-12-14）：摘要行空间有限，只显示短名；
+    完整叫法在持仓详情页的「估值来源」。 */
+export const VALUATION_SOURCE_SHORT = {
+  '最近一轮融资估值': '融资估值',
+  '第三方估值': '第三方估值',
+  '管理人估值': '管理人估值',
+};
 
 /** 项目持仓汇总（2026-12-03）：投资页 hero 用。
     pnl = 市值 − 成本 + 累计分红；return 字段只做校验，不参与计算
@@ -15223,8 +15234,12 @@ export const Storage = {
       // holdings（2026-12-03：加 userId 归属；旧快照没有该字段，补成 u1——那批演示持仓本来
       // 就属于 u1，且此刻 currentUser 尚未切换，写常量比写 currentUser.id 更能表达这个口径）
       if (Array.isArray(data.holdings)) {
+        // 字段级合并（2026-12-14）：holdings 是固定 id 的种子实体，整条替换会让
+        // 老快照丢失后加的 valuationSource，摘要行与详情页显示 undefined。
+        const seedById = new Map(holdings.map((h) => [h.id, h]));
+        const next = data.holdings.map((h) => ({ ...(seedById.get(h.id) || {}), ...h }));
         holdings.length = 0;
-        data.holdings.forEach(h => holdings.push(h.userId ? h : { ...h, userId: 'u1' }));
+        next.forEach(h => holdings.push(h.userId ? h : { ...h, userId: 'u1' }));
       }
       // 投后分红记录 / 风险测评（2026-12-03）：旧快照缺 key → 保留代码种子
       if (Array.isArray(data.dividendRecords)) {

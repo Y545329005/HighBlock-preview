@@ -158,6 +158,7 @@ export default function HoldingDetail({ id, navigate, goBack, setToast }) {
           <div className="hb-sec">
             <div className="hb-kv"><span>{t('持有份额')}</span><b>{formatShares(holding.shares)}</b></div>
             <div className="hb-kv"><span>{t('估值日')}</span><b>{holding.lastUpdated}</b></div>
+            <div className="hb-kv"><span>{t('估值来源')}</span><b>{t(holding.valuationSource || '最近一轮融资估值')}</b></div>
             <div className="hb-kv"><span>{t('累计分红')}</span><b>{formatExactAmount(dividend)}</b></div>
             <div className="hb-kv"><span>{t('收益口径')}</span><b>{t('市值 − 成本 + 分红')}</b></div>
           </div>
