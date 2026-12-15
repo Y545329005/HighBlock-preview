@@ -48,6 +48,7 @@ export default function DiscoverFeed({
   const focusRef = useRef(seg);
   const segEls = useRef({});
   const rafRef = useRef(0);
+  const docHRef = useRef(0); // 上一帧文档高度：识别路由切换的假滚动（见 recalcSeg）
   // 页签的自然位置与高度：`.hb-disc-top` 没有吸顶行为，offsetHeight 恒等于页签的绝对顶端
   // （`.hb-tabbar` 紧跟在它后面、`.hb-page` 顶部无内边距）。吸顶后 rect 会失真，所以只量 offset。
   const tabsTopRef = useRef(0);
@@ -75,8 +76,11 @@ export default function DiscoverFeed({
     // 布局阶段先归零再量：此刻页签一定在原位，量完立即定位，浏览器还没绘制，看不到跳动
     window.scrollTo(0, 0);
     measureTabs();
+    docHRef.current = document.documentElement.scrollHeight;
+    // restored > 0 才算「有位置可还原」：0 与 null 同样走段顶定位——
+    // 被假滚动毁成 (focus, 0) 的记忆若照常「恢复」，等于停在顶部，tab 与内容错位（2026-12-15）
     const restored = readScroll(focus);
-    if (restored != null) {
+    if (restored && restored > 0) {
       window.scrollTo(0, restored);
     } else if (focus !== 'events') {
       window.scrollTo(0, Math.max(0, Math.round(segTop(focus) - tabsHRef.current)));
@@ -95,33 +99,60 @@ export default function DiscoverFeed({
     return () => ro.disconnect();
   }, []);
 
-  // 滚动时算当前段（rAF 节流，只在跨界时改一次 state）
+  // 算当前段：滚动、文档高度变化共用（rAF 节流，只在跨界时改一次 state）。
+  const recalcSeg = () => {
+    rafRef.current = 0;
+    const docH = document.documentElement.scrollHeight;
+    // 文档骤降＝路由切换的假滚动：DOM 先换掉、scrollY 被浏览器夹到 0，这次监听若还挂着，
+    // y=0 会命中「到底兜底」，把记忆覆盖成 (focus, 0)，回来时「恢复 0」停在顶部、
+    // tab 与内容错位（2026-12-15 实锤修复）。用户滚动不改变文档高度；
+    // 项目筛选收起约缩 15%，够不着 40% 阈值。
+    // 拦截时**不更新基线**：一次导航会派发多次假滚动，基线一降第二次就全放行了
+    // （8205ms 拦下 12781→720、8219ms 以 ref=720 放行 y=0 覆盖——实测教训）。
+    if (docHRef.current && docH < docHRef.current * 0.6) {
+      return;
+    }
+    docHRef.current = docH;
+    const y = window.scrollY;
+    const limit = y + tabsHRef.current + 2;
+    let next = SEGS[0];
+    for (const key of SEGS) {
+      if (segTop(key) <= limit) next = key;
+    }
+    // 最后一段可能短于一屏：它的段顶永远到不了页签下沿，靠「到底即最后一段」兜底，
+    // 否则点「基金」滚到底、页签却还亮着「研究」。
+    if (y + window.innerHeight >= docH - 2) {
+      next = SEGS[SEGS.length - 1];
+    }
+    // 滚动时就记位置：卸载时读 y 已经晚了（路由提交先换 DOM，浏览器把 scrollY 夹到 0）
+    rememberScroll(next, y);
+    setSeg((cur) => (cur === next ? cur : next));
+  };
+
+  // 滚动时算当前段
   useEffect(() => {
     const onScroll = () => {
       if (rafRef.current) return;
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = 0;
-        const y = window.scrollY;
-        const limit = y + tabsHRef.current + 2;
-        let next = SEGS[0];
-        for (const key of SEGS) {
-          if (segTop(key) <= limit) next = key;
-        }
-        // 最后一段可能短于一屏：它的段顶永远到不了页签下沿，靠「到底即最后一段」兜底，
-        // 否则点「基金」滚到底、页签却还亮着「研究」。
-        if (y + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-          next = SEGS[SEGS.length - 1];
-        }
-        // 滚动时就记位置：卸载时读 y 已经晚了（路由提交先换 DOM，浏览器把 scrollY 夹到 0）
-        rememberScroll(next, y);
-        setSeg((cur) => (cur === next ? cur : next));
-      });
+      rafRef.current = requestAnimationFrame(recalcSeg);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 文档高度事后变化（封面图加载撑高、字体就位）不触发 scroll 事件——恢复的落点可能
+  // 因此落进别的段，tab 却停在旧段。高度一变就重算一次（与滚动同一逻辑），错位自愈。
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => {
+      if (rafRef.current) return;
+      rafRef.current = requestAnimationFrame(recalcSeg);
+    });
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
