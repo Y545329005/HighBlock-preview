@@ -52,6 +52,17 @@
   outline-offset: 2px;
 }
 
+/* 认购进度待确权行（2026-12-15）：主点击区进回执，行尾独立「撤销认购」文字动作
+   （HTML 不允许 button 嵌套）。文字标红——撤销是资金动作，触发与执行分两层，
+   真正的执行键在确认层里走 .hb-btn--danger。 */
+.hb-plan-row { display: flex; align-items: stretch; }
+.hb-plan-row > .hb-kv--tap { flex: 1; min-width: 0; }
+.hb-plan-row > .hb-order-act {
+  flex: none;
+  padding: 6px 0 6px 14px;
+  color: var(--hb-danger);
+}
+
 /* 入口卡：探索页 / 资产页共用，进新模块的唯一正向入口 */
 .hb-entry {
   display: flex;

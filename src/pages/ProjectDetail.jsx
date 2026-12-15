@@ -25,9 +25,6 @@ import {
   getAvailableBalance,
   getTradePinState,
   submitProjectOrder,
-  cancelProjectOrder,
-  confirmProjectOrder,
-  refundProjectOrder,
   formatExactAmount,
   getSuitability,
   getMySuitabilityReview,
@@ -145,7 +142,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const [signature, setSignature] = useState(null);
   const [tradePin, setTradePinValue] = useState('');
   const [signError, setSignError] = useState('');
-  const [orderBusy, setOrderBusy] = useState(false);
   // 适当性复核（2026-12-06）：错配走「提示 → 引导」，客户确认后才提交复核；协议全文查看
   const [ackOpen, setAckOpen] = useState(false);
   const [reviewAck, setReviewAck] = useState(false);
@@ -396,33 +392,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     setToast?.(t('已提交认购，等待定价确权'));
     setTick((n) => n + 1);
   };
-  const onConfirmOrder = (orderId) => {
-    if (orderBusy) return;
-    setOrderBusy(true);
-    const res = confirmProjectOrder(orderId);
-    setOrderBusy(false);
-    if (!res.ok) { setToast?.(res.error); return; }
-    setToast?.(t('已确权，份额已计入持仓'));
-    setTick((n) => n + 1);
-  };
-  const onRefundOrder = (orderId) => {
-    if (orderBusy) return;
-    setOrderBusy(true);
-    const res = refundProjectOrder(orderId);
-    setOrderBusy(false);
-    if (!res.ok) { setToast?.(res.error); return; }
-    setToast?.(t('已标记未获配，额度已解冻'));
-    setTick((n) => n + 1);
-  };
-  const onCancelOrder = (orderId) => {
-    if (orderBusy) return;
-    setOrderBusy(true);
-    const res = cancelProjectOrder(orderId);
-    setOrderBusy(false);
-    if (!res.ok) { setToast?.(res.error); return; }
-    setToast?.(t('已撤销认购'));
-    setTick((n) => n + 1);
-  };
 
   const submitReview = () => {
     if (!reviewAck) { setReviewError(t('请先勾选风险确认')); return; }
@@ -441,7 +410,9 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     setTick((n) => n + 1);
   };
 
-  // 订单卡：进行中与已结束共用一套，区别在动作区（只有待确权能撤销/确权/退款）
+  // 订单卡（2026-12-15 纯展示）：确权 / 标记未获配 / 撤销等资金动作已收口——
+  // 撤销在 #payment-plan 认购进度页（带确认层），确权与退款在后台 #admin/project-orders。
+  // 这里只留「查看单据」，待确权时加「管理认购」引导到进度页。
   const OrderCard = ({ order, compact = false }) => {
     const step = orderStep(order);
     return (
@@ -466,9 +437,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
             {order.status === 'pending_confirm' ? (
               <div className="hb-order-actions">
                 <button type="button" className="hb-order-act" onClick={() => navigate(`#subscription-doc/${order.id}`)}>{t('查看单据 ›')}</button>
-                <button type="button" className="hb-order-act" onClick={() => onCancelOrder(order.id)}>{t('撤销认购')}</button>
-                <button type="button" className="hb-order-act" onClick={() => onRefundOrder(order.id)}>{t('标记未获配')}</button>
-                <button type="button" className="hb-order-act is-primary" onClick={() => onConfirmOrder(order.id)}>{t('确权生效')}</button>
+                <button type="button" className="hb-order-act" onClick={() => navigate('#payment-plan')}>{t('管理认购 ›')}</button>
               </div>
             ) : (
               <div className="hb-order-actions">

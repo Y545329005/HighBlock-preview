@@ -511,7 +511,7 @@ function renderAppPageInner(path, param, ctx) {
     // 认购进度（2026-12-06 三轮）：原「缴款计划」页；线上直扣后不再排缴款日，
     // 只列待确权/已确权/已结束。路由名保留 payment-plan，避免旧深链断掉。
     case 'payment-plan':
-      return <PaymentPlan navigate={navigate} goBack={goBack} />;
+      return <PaymentPlan navigate={navigate} goBack={goBack} setToast={setToast} />;
     // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历并入 #calendar/cash
     case 'wealth-overview':
       return <WealthOverview navigate={navigate} goBack={goBack} />;

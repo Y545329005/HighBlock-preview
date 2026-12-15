@@ -1,9 +1,12 @@
-import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import {
+  cancelProjectOrder,
   getProjectOrders, getLiveProjectById, projectTitle,
   formatMoney, getManagerForUser, currentUser,
 } from '../mock/data';
 import { useLang } from '../i18n';
+import { HbSheet, HbButton } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
@@ -17,10 +20,13 @@ import '../ui/modules.css';
 // 入口：财富页项目段的待确权行（2026-12-14 起一律进本页，不再按笔数分流）；
 // 行内再进回执，按 goBack 回本页。
 // 待确权/已确权/已结束三段共用同一行式，行可点、按 goBack 回本页。
+// 待确权行行尾有「撤销认购」文字动作（2026-12-15）：撤销是资金动作，必过确认层；
+// 确认后调 cancelProjectOrder，冻结金额即时释放回可用余额。
 const SYM = { USD: 'US$', CNY: 'CN¥', HKD: 'HK$' };
 
-export default function PaymentPlan({ navigate, goBack }) {
+export default function PaymentPlan({ navigate, goBack, setToast }) {
   const { t, lang } = useLang();
+  const [cancelTarget, setCancelTarget] = useState(null);
   const orders = getProjectOrders()
     .slice()
     .sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)));
@@ -34,6 +40,16 @@ export default function PaymentPlan({ navigate, goBack }) {
     return acc;
   }, {});
   const hasPending = pending.length > 0;
+
+  // 撤销认购（2026-12-15）：数据校验优先——失败保留确认层并提示原因；成功关层，
+  // 列表是渲染期重读 getProjectOrders()，关层引发的重渲染自动回退，无需手动 tick。
+  const doCancel = () => {
+    if (!cancelTarget) return;
+    const res = cancelProjectOrder(cancelTarget.id);
+    if (!res.ok) { setToast?.(res.error); return; }
+    setCancelTarget(null);
+    setToast?.(t('已撤销认购'));
+  };
 
   const nameOf = (o) => {
     const p = getLiveProjectById(o.projectId);
@@ -52,29 +68,42 @@ export default function PaymentPlan({ navigate, goBack }) {
     return `${o.id} · ${String(o.confirmedAt || o.refundedAt || o.cancelledAt || '').slice(0, 10)}`;
   };
 
-  const renderRow = (o, tone) => (
-    <button
-      type="button"
-      className="hb-kv hb-kv--tap"
-      key={o.id}
-      style={{ alignItems: 'flex-start' }}
-      onClick={() => navigate(`#subscription-doc/${o.id}`)}
-      aria-label={`${nameOf(o)} · ${t('查看回执')}`}
-    >
-      <span style={{ flex: 1, textAlign: 'left' }}>
-        <b style={{ fontSize: 'var(--hb-text-base)' }}>{nameOf(o)}</b>
-        <br />
-        <small style={{ color: 'var(--hb-muted)' }}>{subLine(o)}</small>
-      </span>
-      <span style={{ textAlign: 'right' }}>
-        <b style={{ fontSize: 'var(--hb-text-base)', color: tone === 'muted' ? 'var(--hb-muted)' : 'var(--hb-text)' }}>
-          {SYM[o.currency] || 'HK$'} {formatMoney(o.amount)}
-        </b>
-        <br />
-        <small style={{ color: 'var(--hb-muted)' }}>{statusLabel(o)} ›</small>
-      </span>
-    </button>
-  );
+  const renderRow = (o, tone) => {
+    const main = (
+      <button
+        type="button"
+        className="hb-kv hb-kv--tap"
+        key={o.id}
+        style={{ alignItems: 'flex-start' }}
+        onClick={() => navigate(`#subscription-doc/${o.id}`)}
+        aria-label={`${nameOf(o)} · ${t('查看回执')}`}
+      >
+        <span style={{ flex: 1, textAlign: 'left' }}>
+          <b style={{ fontSize: 'var(--hb-text-base)' }}>{nameOf(o)}</b>
+          <br />
+          <small style={{ color: 'var(--hb-muted)' }}>{subLine(o)}</small>
+        </span>
+        <span style={{ textAlign: 'right' }}>
+          <b style={{ fontSize: 'var(--hb-text-base)', color: tone === 'muted' ? 'var(--hb-muted)' : 'var(--hb-text)' }}>
+            {SYM[o.currency] || 'HK$'} {formatMoney(o.amount)}
+          </b>
+          <br />
+          <small style={{ color: 'var(--hb-muted)' }}>{statusLabel(o)} ›</small>
+        </span>
+      </button>
+    );
+    // 待确权行：主点击区进回执，行尾独立「撤销认购」动作
+    // （HTML 不允许 button 嵌套，行容器用 div；已确权/已结束行保持纯展示）。
+    if (o.status !== 'pending_confirm') return main;
+    return (
+      <div className="hb-plan-row" key={o.id}>
+        {main}
+        <button type="button" className="hb-order-act hb-plan-cancel" onClick={() => setCancelTarget(o)}>
+          {t('撤销认购')}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className="hb-app">
@@ -158,6 +187,30 @@ export default function PaymentPlan({ navigate, goBack }) {
           </div>
         </div>
       </div>
+
+      {/* 撤销确认层（2026-12-15）：与删除账户同一套（HbSheet + .hb-danger-note + .hb-btnrow + 危险键） */}
+      <HbSheet open={!!cancelTarget} title={t('撤销认购')} onClose={() => setCancelTarget(null)}>
+        {cancelTarget ? (
+          <>
+            <div className="hb-kv">
+              <span>{t('认购项目')}</span>
+              <b>{nameOf(cancelTarget)}</b>
+            </div>
+            <div className="hb-kv">
+              <span>{t('认购金额')}</span>
+              <b>{SYM[cancelTarget.currency] || 'HK$'} {formatMoney(cancelTarget.amount)}</b>
+            </div>
+            <div className="hb-danger-note">
+              <AlertTriangle size={18} aria-hidden="true" />
+              <p>{t('撤销后，已冻结的认购金额将即时释放回可用余额。')}</p>
+            </div>
+            <div className="hb-btnrow">
+              <HbButton variant="outline" block onClick={() => setCancelTarget(null)}>{t('取消')}</HbButton>
+              <HbButton variant="danger" block onClick={doCancel}>{t('确认撤销')}</HbButton>
+            </div>
+          </>
+        ) : null}
+      </HbSheet>
     </div>
   );
 }
