@@ -6306,7 +6306,7 @@ function overviewFundBucket(fund) {
 }
 
 function overviewSectorBucket(sector) {
-  if (!sector) return 'other';
+  if (!sector || sector === '其他' || !SECTOR_NAMES.includes(sector)) return 'other';
   if (sector === 'AI') return 'ai';
   if (sector === '航空航天') return 'aerospace';
   return `sector:${sector}`;
@@ -6364,7 +6364,8 @@ export function getPlatformOverview(userId = currentUser.id) {
     convertToHKD(r.marketValue, r.currency),
   ));
   pp.rows.forEach((h) => addBucket(
-    overviewSectorBucket(getLiveProjectById(h.projectId)?.sector),
+    // 消费侧按 projectId join 项目主数据，不读发布快照里的旧赛道。
+    overviewSectorBucket(projects.find((p) => p.id === h.projectId)?.sector),
     Number(h.currentValue) || 0,
   ));
   let distribution = [...buckets.entries()]
@@ -9275,6 +9276,10 @@ export function rejectRoNode(no, { operator = '', operatorUsername = '', comment
 function mergeLiveRecord(rec) {
   const liveObj = findLiveSourceObj(rec.contentType, rec.contentId);
   const merged = { ...rec.live.payloadSnapshot };
+  if (rec.contentType === 'project' && !SECTOR_NAMES.includes(merged.sector)) {
+    // 项目主数据赛道是封闭枚举：历史发布快照里的自由文本在读取时归「其他」。
+    merged.sector = '其他';
+  }
   if (liveObj) {
     // 项目已无 status/名额等交易态字段（2026-12-01 模型重建），只有路演的报名人数属于
     //「运行时数据、不进指纹」，仍然免审实时生效。
