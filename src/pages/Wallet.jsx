@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, Download, Upload, ChevronRight, ChevronDown, ClipboardList, CreditCard, History } from 'lucide-react';
-import { wallet, CURRENCY_META, convertToHKD, getAvailableCash, getFundFrozen, getWithdrawFrozen, formatExactAmount } from '../mock/data';
+import { wallet, CURRENCY_META, convertToHKD, getAvailableCash, getCashPosition, formatExactAmount } from '../mock/data';
 import { useLang } from '../i18n';
 import BottomPicker from '../components/BottomPicker';
 
@@ -36,9 +36,8 @@ export default function Wallet({ navigate, goBack }) {
     return s + (acc ? convertToHKD(acc.balance, c.code) : 0);
   }, 0);
   const heroRate = convertToHKD(1, heroCurrency) || 1;
-  const heroFundFrozen = getFundFrozen(undefined, heroCurrency);
-  // 冻结 = 申购冻结 + 在途提现（2026-11-02 口径 B：提现申请即冻结；币种行有分项拆解）
-  const heroFrozen = heroFundFrozen + getWithdrawFrozen(undefined, heroCurrency);
+  // 冻结与可用同源（申购 / 提现 / 换汇 / 数币转换）；此页为死页，恢复时不要重写第三套。
+  const heroFrozen = getCashPosition(heroCurrency).frozen;
   const heroAvailable = getAvailableCash(heroCurrency);
 
   return (
@@ -126,8 +125,9 @@ export default function Wallet({ navigate, goBack }) {
           {CURRENCIES.map(currency => {
             const acc = wallet[currency.walletKey];
             if (!acc) return null;
-            const fundFrozen = getFundFrozen(undefined, currency.code);
-            const wdrFrozen = getWithdrawFrozen(undefined, currency.code);
+            const frozenParts = getCashPosition(currency.code).parts;
+            const fundFrozen = frozenParts.fund;
+            const wdrFrozen = frozenParts.withdraw;
             return (
               <div key={currency.code} className="wallet-balance-item">
                 <span className="wallet-balance-card-label">{currency.code} · {t(currency.label)}</span>

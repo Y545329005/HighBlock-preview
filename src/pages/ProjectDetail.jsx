@@ -37,6 +37,7 @@ import {
   PREVIEW_VIEWER,
 } from '../mock/data';
 import { isBlockArray } from '../lib/contentBlocks';
+import { PROJECT_ORDER_STEPS, projectOrderStatusOf, projectOrderStepOf } from '../lib/projectOrderStatus';
 import SignaturePad from '../components/SignaturePad';
 import PiLock, { usePiGate } from '../components/PiLock';
 import FundingChart from '../components/FundingChart';
@@ -351,16 +352,9 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   // 海报上的实心状态胶囊（2026-12-06）：与列表卡同一套三档底色，
   // 浅底 HbPill 压在封面图上读不清。gold/warn/plain → open/wait/ended。
   const posterTone = effectiveStatusTone === 'gold' ? 'open' : effectiveStatusTone === 'warn' ? 'wait' : 'ended';
-  const ORDER_STEPS = ['已签约', '资金冻结', '待定价确权', '持仓生效'];
-  const orderStep = (o) => (
-    o.status === 'confirmed' ? 4 : o.status === 'pending_confirm' ? 3 : o.status === 'frozen' ? 2 : 1
-  );
-  const orderStatusLabel = (o) => ({
-    pending_confirm: t('待定价确权'),
-    confirmed: t('已确权'),
-    refunded: t('未获配 · 已退款'),
-    cancelled: t('已撤销'),
-  }[o.status] || t('处理中'));
+  const ORDER_STEPS = PROJECT_ORDER_STEPS;
+  const orderStep = (o) => projectOrderStepOf(o.status);
+  const orderStatusLabel = (o) => t(projectOrderStatusOf(o.status).label);
 
   const openSign = () => {
     const amt = Number(signAmount || offering?.minAmount || 0);
@@ -418,7 +412,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
       <div className="hb-order">
         <div className="hb-order-head">
           <span className="hb-order-id">{order.id}</span>
-          <HbPill tone={order.status === 'confirmed' ? 'ok' : order.status === 'cancelled' || order.status === 'refunded' ? 'plain' : 'gold'}>
+          <HbPill tone={projectOrderStatusOf(order.status).tone}>
             {orderStatusLabel(order)}
           </HbPill>
         </div>
@@ -433,7 +427,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                 </div>
               ))}
             </div>
-            {order.status === 'pending_confirm' ? (
+            {projectOrderStatusOf(order.status).group === 'active' ? (
               <div className="hb-order-actions">
                 <button type="button" className="hb-order-act" onClick={() => navigate(`#subscription-doc/${order.id}`)}>{t('查看单据 ›')}</button>
                 <button type="button" className="hb-order-act" onClick={() => navigate(`#payment-plan/projects/${order.id}`)}>{t('管理认购 ›')}</button>

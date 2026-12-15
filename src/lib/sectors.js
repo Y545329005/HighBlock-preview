@@ -17,6 +17,10 @@ export const SECTOR_SLUGS = {
   '企业服务': 'enterprise',
 };
 
+// 项目主数据契约：sector 的封闭枚举（顺序即后台选项与筛选顺序）。
+export const SECTOR_NAMES = Object.keys(SECTOR_SLUGS);
+
+
 const BY_SLUG = Object.fromEntries(
   Object.entries(SECTOR_SLUGS).map(([name, slug]) => [slug, name]),
 );

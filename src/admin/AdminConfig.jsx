@@ -3,7 +3,7 @@ import { keyed } from '../lib';
 import { Coins, Tags, ArrowLeftRight, Mail, Landmark, Building2, Edit3, Plus, Trash2, Save, RotateCcw, X, FileText, Percent, ShieldCheck } from 'lucide-react';
 import {
   sectors, exchangeRates, businessContact,
-  projects, amountPresets, addAmountPreset, removeAmountPreset,
+  amountPresets, addAmountPreset, removeAmountPreset,
   platformAccounts, updatePlatformAccounts, resetExchangeRates,
   withdrawalFeeConfig, updateWithdrawalFeeConfig,
   fundFeeConfig, updateFundFeeConfig,
@@ -20,7 +20,7 @@ import { hiddenFeatureForConfigTab } from '../mock/features';
 // 档位/行业/汇率/商务联系/验证码开关为日常运营参数，ops 及以上可见）
 const CONFIG_ITEMS = [
   { key: 'presets', name: '申购金额档位', icon: Coins, desc: '用户侧申购弹框的快捷金额档位', summary: () => `${amountPresets.length} 档 · ${amountPresets[0].label} ~ ${amountPresets[amountPresets.length - 1].label}` },
-  { key: 'sectors', name: '行业分类', icon: Tags, desc: '项目 / 路演的行业分类选项', summary: () => `${sectors.length} 个` },
+  { key: 'sectors', name: '行业分类', icon: Tags, desc: '固定 12 赛道（代码契约，只读）', summary: () => `${sectors.length} 个` },
   { key: 'rates', name: '汇率配置', icon: ArrowLeftRight, desc: '法币换汇参考汇率', summary: () => `${Object.keys(exchangeRates).length} 对 · ${exchangeRates['hkd-usd'].from}↔${exchangeRates['hkd-usd'].to} ${exchangeRates['hkd-usd'].rate}` },
   { key: 'withdrawFee', name: '出金费率', icon: Landmark, desc: '本地/跨境两档费率与最低出金门槛（用户端公示）', summary: () => `本地 ${withdrawalFeeConfig.localRate}% · 跨境 ${withdrawalFeeConfig.crossRate}% · 门槛 HKD ${withdrawalFeeConfig.minAmount.HKD} / USD ${withdrawalFeeConfig.minAmount.USD}` },
   { key: 'contact', name: '商务联系方式', icon: Mail, desc: '对外 BD 联系（登录页 / 路演列表）；电话/WhatsApp 行展示开关', summary: () => `电话${businessContact.showPhone !== false ? '开' : '关'} · WhatsApp${businessContact.showWhatsapp !== false ? '开' : '关'}` },
@@ -53,9 +53,6 @@ export default function AdminConfig({ admin }) {
   // 各配置抽屉的编辑 state（打开时从共享数据重置）
   const [presetWan, setPresetWan] = useState('');
   const [presetErr, setPresetErr] = useState('');
-  const [sectorList, setSectorList] = useState([...sectors]);
-  const [newSector, setNewSector] = useState('');
-  const [sectorErr, setSectorErr] = useState('');
   const [rates, setRates] = useState(() => Object.keys(exchangeRates).map(k => ({ key: k, ...exchangeRates[k] })));
   const [ratesErr, setRatesErr] = useState('');
   const [feeForm, setFeeForm] = useState(() => ({
@@ -85,7 +82,6 @@ export default function AdminConfig({ admin }) {
   const openEdit = (key) => {
     setEditKey(key);
     // 打开时重置编辑 state（组件常驻，需从共享数据回读最新值）
-    if (key === 'sectors') setSectorList([...sectors]);
     if (key === 'rates') setRates(Object.keys(exchangeRates).map(k => ({ key: k, ...exchangeRates[k] })));
     if (key === 'withdrawFee') setFeeForm({
       localRate: String(withdrawalFeeConfig.localRate),
@@ -103,8 +99,8 @@ export default function AdminConfig({ admin }) {
     if (key === 'brand') setBrand({ ...platformBrand });
     if (key === 'mandate') { setMandateState(JSON.parse(JSON.stringify(mandateConfig))); setMandateErr(''); }
     if (key === 'terms') { setLegalDocId('user-agreement'); setLegalLang('zh-CN'); loadLegalDraft('user-agreement', 'zh-CN'); setTermsTag(''); }
-    setPresetErr(''); setSectorErr(''); setRatesErr(''); setContactErr(''); setAccountErr(''); setBrandErr(''); setFeeErr(''); setFundFeeErr('');
-    setNewSector(''); setPresetWan('');
+    setPresetErr(''); setRatesErr(''); setContactErr(''); setAccountErr(''); setBrandErr(''); setFeeErr(''); setFundFeeErr('');
+    setPresetWan('');
   };
 
   const closeEdit = () => setEditKey(null);
@@ -133,26 +129,6 @@ export default function AdminConfig({ admin }) {
     const res = removeAmountPreset(p.value, operator);
     if (!res.ok) { setPresetErr(res.error); return; }
     setPresetErr(''); flash('presets');
-  };
-
-  // ---- 行业抽屉（即时写回 + 删除确认 + 被项目引用禁删） ----
-  const handleSectorAdd = () => {
-    const s = newSector.trim();
-    if (!s) { setSectorErr('请输入行业名称'); return; }
-    if (sectorList.includes(s)) { setSectorErr('该行业已存在'); return; }
-    sectorList.push(s); setNewSector(''); setSectorList([...sectorList]);
-    sectors.push(s);
-    logAudit({ operator, category: 'config', action: 'update', target: '行业分类', targetId: '', note: `新增行业：${s}` });
-    Storage.save(); setSectorErr(''); flash('sectors');
-  };
-  const handleSectorRemove = (s) => {
-    if (projects.some(p => p.sector === s)) { setSectorErr(`行业「${s}」已被项目引用，不能删除`); return; }
-    if (!window.confirm(`删除行业「${s}」？`)) return;
-    const next = sectorList.filter(x => x !== s);
-    setSectorList(next);
-    sectors.splice(sectors.indexOf(s), 1);
-    logAudit({ operator, category: 'config', action: 'update', target: '行业分类', targetId: '', note: `删除行业：${s}` });
-    Storage.save(); setSectorErr(''); flash('sectors');
   };
 
   // ---- 汇率抽屉 ----
@@ -366,25 +342,14 @@ export default function AdminConfig({ admin }) {
         return (
           <>
             <div className="admin-config-list">
-              {sectorList.map(s => {
-                const inUse = projects.some(p => p.sector === s);
-                return (
-                  <div key={s} className="admin-config-row">
-                    <span>{s}{inUse && <span className="text-muted text-sm"> · 已有项目引用</span>}</span>
-                    <button className="btn-icon" title={inUse ? '该行业已被项目引用，不能删除' : '删除行业'} disabled={inUse} onClick={() => handleSectorRemove(s)}><Trash2 size={14} /></button>
-                  </div>
-                );
-              })}
+              {sectors.map(s => (
+                <div key={s} className="admin-config-row"><span>{s}</span></div>
+              ))}
             </div>
-            <div className="form-row">
-              <div className="form-group">
-                <input className="form-input" placeholder="新增行业（如：半导体）" value={newSector} onChange={e => setNewSector(e.target.value)} />
-              </div>
-              <div className="form-group admin-flex-end">
-                <button className="btn btn-outline btn-md" onClick={handleSectorAdd}><Plus size={15} /> 添加</button>
-              </div>
+            <div className="admin-form-hint">
+              12 个赛道是固定封闭枚举（与 src/lib/sectors.js 同源），驱动筛选、赛道图与 slug。
+              新增赛道须产品、前端、词条一起上线，后台不开放自由增删。
             </div>
-            {sectorErr && <p className="form-error">{sectorErr}</p>}
           </>
         );
       case 'rates':

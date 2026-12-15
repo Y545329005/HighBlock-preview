@@ -7,6 +7,7 @@ import {
   formatMoney, formatExactAmount, formatShares, CURRENCY_META,
   getManagerForUser, currentUser,
 } from '../mock/data';
+import { projectOrderStatusOf } from '../lib/projectOrderStatus';
 import { useLang } from '../i18n';
 import { HbSheet, HbButton, HbTabs } from '../ui/components';
 import '../ui/tokens.css';
@@ -18,7 +19,7 @@ import '../ui/modules.css';
 //   顶部同款 .hb-svc-sum 汇总卡 → 状态分组「待处理 → 已完成 → 已结束」→ 同骨架订单卡
 //   → 空态 → 底部顾问卡。待处理永远置顶，不再有基金筛选条。
 //   · 基金签（默认）：待确认（申购/赎回）→ 已成交 → 已结束（已驳回/已撤销）；
-//   · 项目签：待确权 → 已确权 → 已结束（已退款/已撤销）。
+//   · 项目签：处理中（已签约/资金冻结/待确权）→ 已确权 → 已结束（已退款/已撤销）。
 // 两域待确认卡共用同一套 .hb-plan-card 与 44px 胶囊双键，撤销共用同一个 HbSheet 确认层。
 // 原 #fund-orders 的完整基金台账并入本页基金签，旧路由重定向到 #payment-plan/funds。
 // 路由参数：
@@ -91,9 +92,10 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
   const orders = getProjectOrders()
     .slice()
     .sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)));
-  const pending = orders.filter((o) => o.status === 'pending_confirm');
-  const done = orders.filter((o) => o.status === 'confirmed');
-  const closed = orders.filter((o) => o.status === 'refunded' || o.status === 'cancelled');
+  // 分组只认元数据，不硬编码四个状态：signed / frozen 等上游状态也必须落在「处理中」。
+  const pending = orders.filter((o) => projectOrderStatusOf(o.status).group === 'active');
+  const done = orders.filter((o) => projectOrderStatusOf(o.status).group === 'done');
+  const closed = orders.filter((o) => projectOrderStatusOf(o.status).group === 'closed');
   const manager = getManagerForUser(currentUser.id);
   const pendingByCcy = pending.reduce((acc, o) => {
     acc[o.currency] = (acc[o.currency] || 0) + Number(o.amount || 0);
@@ -143,20 +145,22 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
     const p = getLiveProjectById(o.projectId);
     return p ? projectTitle(p, lang) : o.projectId;
   };
-  const statusLabel = (o) => {
-    if (o.status === 'pending_confirm') return t('待确权');
-    if (o.status === 'confirmed') return t('已确权');
-    if (o.status === 'refunded') return t('已退款');
-    return t('已撤销');
+  const statusMetaOf = (o) => projectOrderStatusOf(o.status);
+  const statusLabel = (o) => t(statusMetaOf(o).label);
+  const planToneOf = (o) => {
+    const tone = statusMetaOf(o).tone;
+    return tone === 'ok' ? 'done' : tone === 'gold' ? 'pending' : 'plain';
   };
   const subLine = (o) => {
-    if (o.status === 'pending_confirm') return `${o.id} · ${t('待定价确权')}`;
+    const meta = statusMetaOf(o);
+    if (meta.group === 'active') return `${o.id} · ${t(meta.detail)}`;
     return `${o.id} · ${String(o.confirmedAt || o.refundedAt || o.cancelledAt || '').slice(0, 10)}`;
   };
 
   const renderOrder = (o) => {
-    const isPending = o.status === 'pending_confirm';
-    const tone = isPending ? 'pending' : o.status === 'confirmed' ? 'done' : 'plain';
+    const meta = statusMetaOf(o);
+    const isPending = meta.group === 'active';
+    const tone = planToneOf(o);
     return (
       <div
         key={o.id}
@@ -184,7 +188,7 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
           >
             {t('查看单据')}
           </button>
-          {isPending ? (
+          {meta.canCancel ? (
             <button
               type="button"
               className="hb-plan-btn hb-plan-btn--danger"
@@ -332,7 +336,7 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
           ) : (
             <>
               <div className="hb-svc-sum">
-                <div className="hb-svc-sum-k">{t('待确权金额')}</div>
+                <div className="hb-svc-sum-k">{t('处理中金额')}</div>
                 <div className="hb-svc-sum-v">
                   {hasPending
                     ? Object.entries(pendingByCcy).map(([c, v]) => (
@@ -343,10 +347,10 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
                     : '—'}
                 </div>
                 <div className="hb-svc-sum-s">
-                  {hasPending ? `${pending.length} ${t('笔待确权')}` : t('所有认购均已处理')}
+                  {hasPending ? `${pending.length} ${t('笔处理中')}` : t('所有认购均已处理')}
                 </div>
               </div>
-              {renderSection(t('待确权'), pending, renderOrder)}
+              {renderSection(t('处理中'), pending, renderOrder)}
               {renderSection(t('已确权'), done, renderOrder)}
               {renderSection(t('已结束'), closed, renderOrder)}
               {orders.length === 0 ? (

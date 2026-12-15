@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import {
   getProjectPortfolio, getFundPortfolio, getLiveProjectById, projectTitle,
-  convertToHKD, formatExactAmount,
+  convertToHKD, formatExactAmount, roundToMinor,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { HbButton } from '../ui/components';
@@ -50,10 +50,10 @@ export default function PortfolioHealth({ navigate, goBack }) {
   // 可赎回/锁定都按「份额 × 净值」算：只要有一只可赎就把整只基金市值算进去，
   // 部分解锁的持仓会被高估（2026-12-05 修正）。
   const redeemableValue = fp.rows.reduce(
-    (n, r) => n + convertToHKD((r.redeemInfo?.redeemable || 0) * r.nav, r.currency), 0,
+    (n, r) => n + convertToHKD(roundToMinor((r.redeemInfo?.redeemable || 0) * r.nav, r.currency), r.currency), 0,
   );
   const lockedValue = fp.rows.reduce(
-    (n, r) => n + convertToHKD((r.redeemInfo?.locked || 0) * r.nav, r.currency), 0,
+    (n, r) => n + convertToHKD(roundToMinor((r.redeemInfo?.locked || 0) * r.nav, r.currency), r.currency), 0,
   );
   const redeemPct = total > 0 ? (redeemableValue / total) * 100 : 0;
   const lockCount = fp.rows.filter((r) => (r.redeemInfo?.locked || 0) > 0).length;

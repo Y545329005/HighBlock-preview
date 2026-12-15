@@ -9,6 +9,7 @@ import { PROJECT_SEED, PROJECT_DOSSIERS, PROJECT_LOGOS } from './projectProfiles
 import { digitalAssetTerms } from './services';
 // 内容块模型（2026-12-14 试点第二批）：维护人自查预览的 API 替身要用它的入口校验
 import { validateBlocks } from '../lib/contentBlocks';
+import { SECTOR_NAMES } from '../lib/sectors';
 
 // ========== 钱：币种最小单位（ISO 4217 · 2026-12-14 金额口径统一） ==========
 /* 金额的精度是「币种的函数」，不是页面的属性，也不是排版选择。
@@ -345,9 +346,9 @@ export const kycProfileData = currentUser.kyc_profile;
 // 所以可用 130,000 正好等于美元基金起投额——「USD 出金审核」与「满额申购」两个分支都能演示。
 // 资产页同步展示「现金构成」，钱不再隐身。CNH 暂无收款账户与基金，保持 0。
 export const wallet = {
-  hkd: { label: '港币', symbol: 'HK$', balance: 9000000, frozen: 3000000 },
-  usd: { label: '美元', symbol: '$', balance: 150000, frozen: 0 },
-  cny: { label: '人民币', symbol: '¥', balance: 0, frozen: 0 },
+  hkd: { label: '港币', symbol: 'HK$', balance: 9000000 },
+  usd: { label: '美元', symbol: '$', balance: 150000 },
+  cny: { label: '人民币', symbol: '¥', balance: 0 },
 };
 
 // 数法转换订单（2026-12-10）：提前声明，getAvailableCash 在模块初始化期间就能安全读取。
@@ -356,8 +357,8 @@ export const conversionOrders = [];
 // ========== 币种口径（2026-10-28 基金一期） ==========
 // 基金以 CNH（离岸人民币）计价，钱包沿用历史键 cny（人民币）。键名不改，避免动
 // 出入金/换汇/后台核销的既有取键逻辑（`currency.toLowerCase()`）；对外展示统一走下面的元数据。
-// 冻结口径：申购冻结不落 wallet.frozen（那一位是历史换汇/项目配额冻结，二期会随换汇页恢复），
-// 改为按「待确认申购单金额」实时派生（getFundFrozen），单一事实源，避免两处各记一笔。
+// 冻结口径：不落 wallet.frozen（2026-12-15 已从钱包模型退役），
+// 一律由待确认申购 / 在途提现 / 在途换汇 / 数币转换实时派生（getCashPosition），单一事实源。
 export const CURRENCY_META = {
   HKD: { walletKey: 'hkd', symbol: 'HK$', label: '港币' },
   USD: { walletKey: 'usd', symbol: '$', label: '美元' },
@@ -1076,14 +1077,32 @@ export function getProjectFundsInFlight(userId = myUid()) {
   return out;
 }
 
-/** 可用余额 = 余额 − 已冻结 − 在途换汇 − 认购在途。币种键小写对齐 wallet。 */
+/** 现金头寸唯一出口：余额、派生冻结、可用。冻结来源全部实时派生，不落 wallet.frozen。 */
+export function getCashPosition(currency = 'HKD', userId = myUid()) {
+  const acc = walletAccountOf(currency);
+  const parts = {
+    fund: getFundFrozen(userId, currency),
+    withdraw: getWithdrawFrozen(userId, currency),
+    exchange: getExchangeFrozen(userId, currency),
+    convert: getConvertFrozen(userId, currency),
+  };
+  const balance = Number(acc?.balance) || 0;
+  const frozen = parts.fund + parts.withdraw + parts.exchange + parts.convert;
+  return {
+    currency: String(currency || 'HKD').toUpperCase(),
+    symbol: acc?.symbol || '',
+    balance,
+    frozen,
+    available: Math.max(0, balance - frozen),
+    parts,
+  };
+}
+
+/** 可用余额 = 派生可用现金 − 认购在途。币种键小写对齐 wallet。 */
 export function getAvailableBalance(currency = 'HKD', userId = myUid()) {
-  const key = String(currency).toLowerCase();
-  const acct = wallet[key] || { balance: 0, frozen: 0 };
-  const inFlight = getProjectFundsInFlight(userId)[currency] || 0;
-  // 在途换汇（2026-12-06）：卖出金额已占用，不能再拿去认购/再换一次
-  const exchangeOut = getExchangeFrozen(userId, currency);
-  return Math.max(0, (acct.balance || 0) - (acct.frozen || 0) - exchangeOut - inFlight);
+  const code = String(currency || 'HKD').toUpperCase();
+  const inFlight = getProjectFundsInFlight(userId)[code] || 0;
+  return Math.max(0, getAvailableCash(code, userId) - inFlight);
 }
 
 /**
@@ -1238,7 +1257,7 @@ export function refundProjectOrder(orderId, operator = '') {
 export function cancelProjectOrder(orderId, userId = myUid(), operator = '') {
   const o = projectOrders.find((x) => x.id === orderId);
   if (!o || o.userId !== userId) return { ok: false, error: '订单不存在' };
-  if (o.status !== 'pending_confirm') return { ok: false, error: '该订单当前不可撤销' };
+  if (!PROJECT_ORDER_ACTIVE.includes(o.status)) return { ok: false, error: '该订单当前不可撤销' };
   o.status = 'cancelled';
   o.cancelledAt = formatNow();
   const pj = getLiveProjectById(o.projectId);
@@ -4430,8 +4449,8 @@ export function getExchangeFrozen(userId = currentUser.id, currency = null) {
     .reduce((s, r) => s + r.amount, 0);
 }
 
-// 可用余额 = 账户余额 - 待确认申购冻结 - 在途提现 - 在途换汇（冻结全部实时派生，不落库）
-// 恒等式：可用 + 申购冻结 + 在途提现 + 在途换汇 ≡ 余额；审核通过时余额与在途同减 amount，恒等式保持
+// 冻结全部实时派生，不落库；统一在 getCashPosition 汇总四项：
+// 待确认申购 / 在途提现 / 在途换汇 / 数币转换。恒等式：可用 + 冻结 ≡ 余额。
 export function getConvertFrozen(userId = currentUser.id, currency = null) {
   return conversionOrders
     .filter((o) => o.userId === userId
@@ -4442,13 +4461,7 @@ export function getConvertFrozen(userId = currentUser.id, currency = null) {
 }
 
 export function getAvailableCash(currency, userId = currentUser.id) {
-  const acc = walletAccountOf(currency);
-  if (!acc) return 0;
-  return Math.max(0, acc.balance
-    - getFundFrozen(userId, currency)
-    - getWithdrawFrozen(userId, currency)
-    - getExchangeFrozen(userId, currency)
-    - getConvertFrozen(userId, currency));
+  return getCashPosition(currency, userId).available;
 }
 
 // 提交申购（余额冻结式：不扣款，确认时才扣；驳回/撤销只是释放派生冻结）
@@ -4694,6 +4707,18 @@ export function getHoldingRedeemInfo(holding) {
     : null;
 
   return { redeemable: Math.floor(redeemable), locked: Math.floor(locked), lockMonths, earliestUnlock };
+}
+
+/** 可赎回金额 = 可赎回份额 × 当前净值，按币种 minor unit 落盘（四舍五入 2 位）。 */
+export function getRedeemableAmount(holding) {
+  if (!holding) return 0;
+  const fund = funds.find(f => f.id === holding.fundId);
+  const nav = latestNav(fund);
+  const currency = holding.currency
+    || (Array.isArray(fund?.currency) ? fund.currency[0] : fund?.currency)
+    || fund?.navMeta?.currency
+    || 'HKD';
+  return roundToMinor(getHoldingRedeemInfo(holding).redeemable * nav, currency);
 }
 
 export function getHolding(holdingId, userId = currentUser.id) {
@@ -5114,7 +5139,7 @@ export function getFundPortfolio(userId = currentUser.id) {
         unrealizedPnl: unrealized,
         realizedPnl: realized,
         pnl,
-        pnlPct: h.costAmount > 0 ? (unrealized / h.costAmount) * 100 : 0,
+        pnlPct: h.costAmount > 0 ? (pnl / h.costAmount) * 100 : 0,
         redeemInfo: getHoldingRedeemInfo(h),
       };
     });
@@ -5127,21 +5152,8 @@ export function getFundPortfolio(userId = currentUser.id) {
     .slice(-1)[0] || null;
 
   const cash = ['HKD', 'USD', 'CNH'].map(cur => {
-    const acc = walletAccountOf(cur);
-    const fundFrozen = getFundFrozen(userId, cur);
-    // 在途提现也算冻结（2026-11-02 口径 B）：资产页「可用现金」此前只减申购冻结，
-    // 比出金页的「当前可用」多出在途提现那一块，同一个钱包两个数。
-    const withdrawFrozen = getWithdrawFrozen(userId, cur);
-    // 在途换汇（2026-12-06）：卖出金额提交即占用，与申购 / 提现同列。
-    const exchangeFrozen = getExchangeFrozen(userId, cur);
-    const frozen = fundFrozen + withdrawFrozen + exchangeFrozen;
-    return {
-      currency: cur,
-      symbol: acc?.symbol || '',
-      balance: acc?.balance || 0,
-      frozen,
-      available: Math.max(0, (acc?.balance || 0) - frozen),
-    };
+    // 冻结、可用与基金/项目/出金/换汇/数币转换同源；总额 = 余额 = 可用 + 冻结。
+    return getCashPosition(cur, userId);
   });
 
   const availableHKD = cash.reduce((s, c) => s + convertToHKD(c.available, c.currency), 0);
@@ -5170,7 +5182,7 @@ export function getFundPortfolio(userId = currentUser.id) {
     pendingRedeemHKD,
     latestNavDate,
     pnlHKD,
-    pnlPct: costHKD > 0 ? ((marketValueHKD - costHKD) / costHKD) * 100 : 0,
+    pnlPct: costHKD > 0 ? (pnlHKD / costHKD) * 100 : 0,
     totalHKD: availableHKD + frozenHKD + marketValueHKD,
   };
 }
@@ -5488,6 +5500,26 @@ export const projectOrders = [
     signature: null,          // 种子没有签名图，详情页按「已签署（演示）」处理
     agreementVersion: 'v1.0',
     riskLevel: '高风险',
+    nav: 1,
+  },
+  // 演示分支：当前用户的一笔已撤销认购（2026-12-15）。只进「已结束」组，不占额度、
+  // 不参与进度环与可用余额（PROJECT_ORDER_ACTIVE 不含 cancelled）。
+  {
+    id: 'PO20261204-0009',
+    userId: 'u1',
+    userName: '张三',
+    projectId: 'p2',
+    amount: 2000000,
+    currency: 'USD',
+    status: 'cancelled',
+    signedAt: '2026-12-04 09:10',
+    frozenAt: '2026-12-04 09:10',
+    confirmedAt: null,
+    refundedAt: null,
+    cancelledAt: '2026-12-04 10:20',
+    signature: null,
+    agreementVersion: 'v1.0',
+    riskLevel: '中高风险',
     nav: 1,
   },
   // 其他客户的在途认购（2026-12-10）：进度环的分母与分子都来自订单，
@@ -6306,10 +6338,10 @@ export function getPlatformOverview(userId = currentUser.id) {
     .reduce((s, c) => s + convertToHKD(inFlight[c] || 0, c), 0);
   const available = Math.max(0, fp.availableHKD - inFlightHKD);
   const redeemable = fp.rows.reduce(
-    (s, r) => s + convertToHKD((r.redeemInfo?.redeemable || 0) * r.nav, r.currency), 0,
+    (s, r) => s + convertToHKD(roundToMinor((r.redeemInfo?.redeemable || 0) * r.nav, r.currency), r.currency), 0,
   );
   const lockedFund = fp.rows.reduce(
-    (s, r) => s + convertToHKD((r.redeemInfo?.locked || 0) * r.nav, r.currency), 0,
+    (s, r) => s + convertToHKD(roundToMinor((r.redeemInfo?.locked || 0) * r.nav, r.currency), r.currency), 0,
   );
   const locked = lockedFund + pp.value;
   // 残差：冻结、在途认购/提现、待确认份额都落这里；四档相加必须等于总额。
@@ -9308,9 +9340,10 @@ export function getLiveEventsByProject(projectId) {
   return getLiveEvents().filter(e => e.projectId === projectId);
 }
 
-// ========== 项目行业分类（2026-08-07 从 Search.jsx 迁入） ==========
-// 赛道值域随项目档案重建（2026-12-01）：12 类，顺序取自附件项目列表的首次出现顺序。
-export const sectors = [...new Set(PROJECT_SEED.map((p) => p.sector))];
+// ========== 项目行业分类（2026-08-07 从 Search.jsx 迁入；2026-12-15 收敛为封闭枚举） ==========
+// 项目主数据契约：sector 必须是这 12 类之一（与 src/lib/sectors.js 同源）。
+// 赛道驱动筛选、赛道图与 slug；新增赛道须同时补 slug / 图片 / 词条，后台不再自由增删。
+export const sectors = [...SECTOR_NAMES];
 
 
 // ========== 后台管理系统（2026-08-12 · P0 核心闭环） ==========
@@ -15802,7 +15835,6 @@ export const Storage = {
         events: events,       // 后台 CRUD 内容持久化（2026-08-12）
         seedAnchor: seedAnchor,   // 种子日期锚点日（2026-11-23 相对化；跨天 load 时重锚）
         // 系统配置持久化（2026-08-12 规范审查 P1-④：配置中心"已保存"需刷新保留）
-        sectors: sectors,
         exchangeRates: exchangeRates,
         businessContact: businessContact,
         amountPresets: amountPresets,       // 问卷金额档位可配置化（2026-08-14）
@@ -15877,14 +15909,11 @@ export const Storage = {
         Object.assign(featureOverrides, data.featureOverrides);
       }
 
-      // wallet：restore hkd.frozen（其他字段保持 JS 对象引用，mock 数据无需深拷贝）
+      // wallet：只恢复余额；冻结全部由订单/申请派生，不再读旧快照的 wallet.frozen。
       if (data.wallet) {
         wallet.hkd.balance = data.wallet.hkd?.balance ?? wallet.hkd.balance;
-        wallet.hkd.frozen = data.wallet.hkd?.frozen ?? 0;
         wallet.usd.balance = data.wallet.usd?.balance ?? wallet.usd.balance;
-        wallet.usd.frozen = data.wallet.usd?.frozen ?? 0;   // 换汇冻结位（2026-08-19）
         wallet.cny.balance = data.wallet.cny?.balance ?? wallet.cny.balance;
-        wallet.cny.frozen = data.wallet.cny?.frozen ?? 0;   // 换汇冻结位（2026-08-19）
       }
       // 数字资产（2026-11-04）：追加型实体，旧快照缺 key 时保留种子（无需升版本）
       if (data.cryptoBalances && typeof data.cryptoBalances === 'object') {
@@ -16342,17 +16371,17 @@ export const Storage = {
       // 项目/路演内容（后台 CRUD 持久化，2026-08-12）
       if (Array.isArray(data.projects)) {
         projects.length = 0;
-        data.projects.forEach(p => projects.push(p));
+        data.projects.forEach(p => projects.push({
+          ...p,
+          // 赛道是封闭枚举：旧快照/旧后台留下的未知值归到「其他」，不把自由文本放回筛选与分布。
+          sector: SECTOR_NAMES.includes(p.sector) ? p.sector : '其他',
+        }));
       }
       if (Array.isArray(data.events)) {
         events.length = 0;
         data.events.forEach(e => events.push(e));
       }
-      // 系统配置恢复（2026-08-12 P1-④）：字段缺省时保持 mock 默认值（向后兼容旧快照）
-      if (Array.isArray(data.sectors)) {
-        sectors.length = 0;
-        data.sectors.forEach(s => sectors.push(s));
-      }
+      // 行业分类是代码契约（12 赛道固定表），不再从快照恢复自由文本。
       if (data.exchangeRates) {
         // 2026-10-28 修复：原实现先删光再按快照重建 —— 代码里新增的币种对（如 cnh-hkd）
         // 会被旧快照整体抹掉，换汇页永远少一对。改为「增量合并」：代码默认值保留，快照值覆盖同名。

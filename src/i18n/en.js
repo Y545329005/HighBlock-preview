@@ -4382,4 +4382,8 @@ export const en = {
   '服务推介': 'Services',
   '切换至': 'Switch to',
   '平台公告': 'Platform notices',
+  // 研发 6 问口径（2026-12-15）：赎回金额与项目认购进度分组
+  '可赎回金额': 'Redeemable amount',
+  '处理中金额': 'In progress',
+  '笔处理中': 'in progress',
 };

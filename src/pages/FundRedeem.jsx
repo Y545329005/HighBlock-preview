@@ -12,6 +12,7 @@ import {
   formatShares,
   fundMonthsLabel,
   fundRedemptionLabel,
+  getRedeemableAmount,
 } from '../mock/data';
 import { groupDigits, applyNumberInput } from '../lib';
 import { useLang } from '../i18n';
@@ -26,6 +27,7 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
   const fund = holding ? funds.find(f => f.id === holding.fundId) : null;
   const info = getHoldingRedeemInfo(holding);
   const nav = fund ? latestNav(fund) : 0;
+  const redeemableAmount = getRedeemableAmount(holding);
 
   // 默认空：预填「全部可赎回」等于把「点一下清仓」设成默认值，是全项目最危险的一种预填
   const [shares, setShares] = useState('');
@@ -160,6 +162,10 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
           <div className="p-fund-trade-row">
             <dt>{t('可赎回份额')}</dt>
             <dd>{formatShares(info.redeemable)} {t('份')}</dd>
+          </div>
+          <div className="p-fund-trade-row">
+            <dt>{t('可赎回金额')}</dt>
+            <dd>{holding.currency} {formatExactAmount(redeemableAmount, holding.currency)}</dd>
           </div>
           {info.locked > 0 && (
             <div className="p-fund-trade-row">

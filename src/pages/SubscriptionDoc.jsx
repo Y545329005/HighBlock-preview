@@ -11,6 +11,7 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { SUBSCRIPTION_DOC_TITLE } from '../lib/subscriptionDoc';
+import { projectOrderStatusOf } from '../lib/projectOrderStatus';
 
 // 项目认购单据（2026-12-05）
 //
@@ -18,12 +19,7 @@ import { SUBSCRIPTION_DOC_TITLE } from '../lib/subscriptionDoc';
 // 退款或撤销回单（终态）。共用同一套 A4 版式，只换标题、字段与声明——
 // 重画三套纸面会让同一笔认购在不同阶段长得像三件事。
 // 单据是规格不是屏幕：手机用 DocViewport 查看态，不重排。
-const STATUS_MAP = {
-  pending_confirm: '待定价确权',
-  confirmed: '已确权',
-  refunded: '未获配 · 已退款',
-  cancelled: '已撤销',
-};
+const statusDocLabel = (status) => projectOrderStatusOf(status).docLabel;
 const DECL_MAP = {
   pending_confirm: '本回执确认平台已收到认购申请并冻结相应额度，不构成份额确认。',
   confirmed: '本单确认认购份额已计入持仓；份额数量以管理人或登记机构的最终确认为准。',
@@ -66,7 +62,7 @@ export default function SubscriptionDoc({ id, goBack }) {
     { label: '份额类别', value: t(offering?.shareClass || 'SPV 份额') },
     { label: '扣款账户', value: order.currency === 'USD' ? t('美元账户') : t('港币账户') },
     { label: '签署时间', value: order.signedAt || '' },
-    { label: '当前状态', value: t(STATUS_MAP[order.status] || STATUS_MAP.pending_confirm) },
+    { label: '当前状态', value: t(statusDocLabel(order.status)) },
     { label: '协议版本', value: order.agreementVersion || 'v1.0' },
     ...(order.status === 'confirmed' ? [
       { label: '确权时间', value: order.confirmedAt || '' },
