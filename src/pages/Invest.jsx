@@ -49,10 +49,10 @@ import '../ui/modules.css';
 //   · 页签换成「基金 / 项目」，默认落基金（项目退第二格）；页签顺序与默认值一起改，
 //     并加模块级记忆，否则从项目详情返回会被甩回基金。
 //   · 待确权行改落「认购进度」#payment-plan：回执回答「我签了什么」，进度页回答
-//     「到哪一步、还要不要我操作」。进度页此前全站零入口（只能深链打开），此行成为它的入口；
-//     行内再进回执，单据不丢。历史折叠里的已退款 / 已撤销是终态单据，仍直接进回执。
+//     「到哪一步、还要不要我操作」。行内再进回执，单据不丢。历史折叠里的已退款 / 已撤销是
+//     终态单据，仍直接进回执。
 //
-// 过程记录归各自详情：动态 / 退出进度 / 分红 → #holding/:id；咨询 → #profile → #inquiries。
+// 过程记录归各自详情：动态 / 退出进度 / 分红 → #holding/:id；认购进程 → #payment-plan。
 // 基金状态（赎回中 / 锁定期至）留在基金页，本页只回答「持有什么、现在值多少」。
 
 const sign = (v) => (v < 0 ? '−' : '+');
@@ -290,6 +290,21 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                   <span className="asset-tile-t">{t('财富规划')}</span>
                 </button>
               </div>
+              {/* 认购进度常驻入口（2026-12-15）：之前只有待确权行与项目详情订单卡两处，
+                  没有待确权单时页面就无法从界面进入；有任一笔项目订单即显示。 */}
+              {orders.length > 0 ? (
+                <button
+                  type="button"
+                  className="hb-invest-planlink"
+                  onClick={() => navigate('#payment-plan')}
+                >
+                  <span>{t('认购进度')}</span>
+                  <span className="hb-invest-planlink-r">
+                    {pending.length > 0 ? `${pending.length} ${t('笔待确权')}` : null}
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </span>
+                </button>
+              ) : null}
 
               {/* 项目 / 基金：与探索页同款的一级页签（金色下划线、墨色文字）。
                   Tab 只放文字，金额留在卡头/行内——标签会随语言和数量变长，金额不进去。 */}
@@ -328,7 +343,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                         key={o.id}
                         name={name}
                         meta={`${t('已冻结')} ${CCY[o.currency] || 'HK$'}${formatMoney(o.amount)}`}
-                        onOpen={() => navigate('#payment-plan')}
+                        onOpen={() => navigate(`#payment-plan/${o.id}`)}
                       />
                     );
                   })}

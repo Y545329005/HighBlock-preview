@@ -83,7 +83,7 @@ export default function ManageCalendar({ view, from, goBack }) {
     list.push({
       date: iso(next),
       kind: 'stmt',
-      title: t('上月账户结单'),
+      title: t('上月月结单'),
       sub: t('出具后可在文件中心查看'),
     });
 

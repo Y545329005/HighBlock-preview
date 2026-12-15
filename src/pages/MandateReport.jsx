@@ -14,7 +14,7 @@ import { useLang } from '../i18n';
 // 委托月报（2026-11-20 · 协议 11.3）
 // 客户端只读「已出具」的记录：月报是合同义务单据，出具时快照冻结，
 // 页面不再回算任何数字（回算会让客户手里的版本与后台变化）。
-// 版式沿用账户结单：单纸排版 + DocViewport，手机看查看态，不另做屏幕版。
+// 版式沿用月结单：单纸排版 + DocViewport，手机看查看态，不另做屏幕版。
 
 export default function MandateReport({ id, goBack }) {
   const { t } = useLang();
@@ -296,7 +296,7 @@ export default function MandateReport({ id, goBack }) {
           <p className="doc-legal">
             {t('收益一律费前，费用在结单中单列。本报告按期末回算并出具，出具后不再随之后的补录变化。')}
           </p>
-          <p className="doc-legal">{t('本报告为委托账户月度报告，与账户结单不一致时，委托部分以本报告为准。')}</p>
+          <p className="doc-legal">{t('本报告为委托账户月度报告，与月结单不一致时，委托部分以本报告为准。')}</p>
           <footer className="doc-foot">
             <span>
               {platformBrand.nameFullZh} · <span className="doc-nowrap">{t(platformBrand.licenseType)}</span> · {t('中央编号')} {platformBrand.licenseNo}

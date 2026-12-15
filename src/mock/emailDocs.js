@@ -66,9 +66,9 @@ export function periodEmailDoc(stmt, t) {
     ? stmt.mandate.accounts.reduce((s, a) => s + a.trades.length, 0)
     : 0;
   return {
-    subject: `${t('账户结单')} · ${stmt.from} – ${stmt.to}`,
-    title: t('您的账户结单'),
-    intro: t('您 {from} 至 {to} 的账户结单已生成，含余额、基金与委托成交、资金往来明细。')
+    subject: `${t('月结单')} · ${stmt.from} – ${stmt.to}`,
+    title: t('您的月结单'),
+    intro: t('您 {from} 至 {to} 的月结单已生成，含余额、基金与委托成交、资金往来明细。')
       .replace('{from}', stmt.from)
       .replace('{to}', stmt.to),
     rows: [

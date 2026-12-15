@@ -79,7 +79,7 @@ export default function MandateDetail({ id, navigate, goBack }) {
           <h1>{t('委托账户')}</h1>
           <div className="page-header-actions">
             {/* 委托域凭证只放委托域：月报（协议 11.3）+ 成交通知单（协议 11.2）。
-                基金账户结单 / 交易确认单属全账户凭证，留在资产页「结单」，两边不交叉。 */}
+                基金月结单 / 交易确认单属全账户凭证，留在资产页「结单」，两边不交叉。 */}
             <button className="btn-icon" aria-label={t('委托单据')} onClick={() => navigate('#mandate-statements')}><FileText size={19} /></button>
           </div>
         </div>

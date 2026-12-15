@@ -561,6 +561,20 @@
   }
   :is(.hb-app, .hb-gate) .segmented-control::-webkit-scrollbar { display: none; }
 }
+/* 单据中心（2026-12-15 四签）：四枚页签在 390 下按旧 gap 32 会撑破视口，
+   改等分排布（窄屏/英文内容超宽时在页签条内横滚，不带动整页横滚）。 */
+.fund-statements-page .segmented-control {
+  justify-content: space-between;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fund-statements-page .segmented-control::-webkit-scrollbar { display: none; }
+.fund-statements-page .segmented-control button {
+  padding-left: 8px;
+  padding-right: 8px;
+  white-space: nowrap;
+}
 
 /* 资金页 PI 认证引导行（2026-12-07）：KYC 已过、PI 未过的用户出入金不受限，
    但认购需要 PI——标题正下方一行页面级提示，先读提示再进内容（不打断「金额 → 动作」主线）。

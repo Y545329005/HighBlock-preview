@@ -1,4 +1,4 @@
-import { Settings, Info, Copy, User, HelpCircle, ArrowLeft, Star, CalendarDays, ArrowLeftRight, FolderOpen, Footprints, MessageCircle, Landmark, Bell } from 'lucide-react';
+import { Settings, Info, Copy, User, HelpCircle, ArrowLeft, Star, CalendarDays, ArrowLeftRight, FolderOpen, Footprints, Landmark, Bell } from 'lucide-react';
 import { currentUser, getInvestorNo, getRiskAssessment, notifications } from '../mock/data';
 import { kycMetaOf, piMetaOf, piStateOf } from '../lib/accountStatus';
 import AccountManager from '../components/AccountManager';
@@ -133,10 +133,10 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
   // 服务与记录（2026-12-05）：只留「我手里有什么」。
   // 待办页已下线：动作类提示留在拦截点（申购 / 认购 / 认证），等待类留在业务页；
   // 角标不再有承载——一个数着「等平台」的角标永远清不掉，只是噪音。
-  // 2026-12-06：咨询记录从财富页移到这里——它是服务过程，不是资产。
+  // 2026-12-15：咨询记录入口移除（subscriptions 是旧问卷遗留数据，已无新增来源；
+  // #inquiries / #my-subscription 深链重定向 #profile；数据层保留给后台与年度足迹）。
   const primaryItems = [
     { icon: FolderOpen, label: '文件中心', hash: '#documents' },
-    { icon: MessageCircle, label: '咨询记录', hash: '#inquiries' },
     { icon: Footprints, label: '年度投资足迹', hash: '#annual-review' },
   ];
 

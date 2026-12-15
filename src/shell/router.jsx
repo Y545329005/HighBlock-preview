@@ -12,7 +12,8 @@ import { isFeatureLocked } from '../mock/features';
 // 2026-10-16 首期裁剪：资产树 13 页路由摘除（钱包/出入金/换汇/银行户口/持仓/报告等线上账本页，
 // 文件保留不删，二期按「线下转账+凭证登记」新形态恢复）；
 // 2026-10-19：#subscriptions 汇总页摘除（无入口死页 + 死循环，见下方 case 区注释），
-// my-subscription 保留（项目详情内直达），spv-sign 保持摘除
+// spv-sign 保持摘除；2026-12-15：#inquiries / #my-subscription 随咨询记录入口下线，
+// 旧深链重定向 #profile
 // 首屏后预取（2026-12-02 P0-1）：三个一级页 + 两个详情模板。
 // lazy 与预取必须共用同一个 loader —— 各写一次 import() 会被 Vite 打成两份 chunk。
 const loadDiscoverFeed = () => import('../pages/DiscoverFeed');
@@ -20,16 +21,13 @@ const loadHome = () => import('../pages/Home');
 const loadProjectDetail = () => import('../pages/ProjectDetail');
 const loadEventDetail = () => import('../pages/EventDetail');
 const loadProfile = () => import('../pages/Profile');
-const loadInquiries = () => import('../pages/Inquiries');
 const DiscoverFeed = lazy(loadDiscoverFeed);
 const HomePage = lazy(loadHome);
 const RiskAssessment = lazy(() => import('../pages/RiskAssessment'));
 const HelpCenter = lazy(() => import('../pages/HelpCenter'));
-const Inquiries = lazy(loadInquiries);
 const ProjectDetail = lazy(loadProjectDetail);
 const SearchPage = lazy(() => import('../pages/Search'));
 const EventDetail = lazy(loadEventDetail);
-const MySubscription = lazy(() => import('../pages/MySubscription'));
 const Favorites = lazy(() => import('../pages/Favorites'));
 const CompareProjects = lazy(() => import('../pages/CompareProjects'));
 const ViewHistory = lazy(() => import('../pages/ViewHistory'));
@@ -112,7 +110,7 @@ const MandateTrades = lazy(() => import('../pages/MandateTrades'));
 const MandateAdvice = lazy(() => import('../pages/MandateAdvice'));
 // 委托域凭证（2026-11-16）：单据页只放委托自己的月报 + 成交通知单；合约事实进独立页
 const MandateStatements = lazy(() => import('../pages/MandateStatements'));
-// 委托月报详情（2026-11-20）：只读已出具快照，版式与账户结单同（单纸 + DocViewport）
+// 委托月报详情（2026-11-20）：只读已出具快照，版式与月结单同（单纸 + DocViewport）
 const MandateReport = lazy(() => import('../pages/MandateReport'));
 const MandateAgreement = lazy(() => import('../pages/MandateAgreement'));
 // 全部持仓（2026-11-16）：详情页卡内只放前 5 只，全量走这一页
@@ -303,14 +301,15 @@ function renderAppPageInner(path, param, ctx) {
       // key=param：项目详情之间直接跳转（列表/搜索/相关项目）时 React 会复用实例，
       // useState 的页签初值不会重算——上一条的「咨詢」会带进下一条。
       return <ProjectDetail key={param} id={param} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
+    // 咨询记录下线（2026-12-15）：旧问卷订阅记录已无新增来源，入口移除；旧深链回落「我的」
     case 'inquiries':
-      return <Inquiries navigate={navigate} goBack={goBack} />;
+      return <Redirect to="#profile" navigate={navigate} replaceNavigate={replaceNavigate} />;
     case 'event':
       // key=param：详情页之间直接跳转（#event/e4 → #event/e2）时组件会被复用，
       // isRegistered 等 useState 初值不会重算，会带着上一场的报名态（2026-12-01 实测）
       return <EventDetail key={param} id={param} navigate={navigate} goBack={goBack} setToast={setToast} isLoggedIn={isLoggedIn} />;
     case 'my-subscription':
-      return <MySubscription id={param} navigate={navigate} goBack={goBack} />;
+      return <Redirect to="#profile" navigate={navigate} replaceNavigate={replaceNavigate} />;
     case 'favorites':
       // 我的 · 关注项目（2026-12-02）：项目卡星标的落点
       return <Favorites navigate={navigate} goBack={goBack} setToast={setToast} />;
@@ -361,7 +360,7 @@ function renderAppPageInner(path, param, ctx) {
       return <MandateTrades navigate={navigate} goBack={goBack} />;
     case 'mandate-advice':
       return <MandateAdvice id={param} goBack={goBack} />;
-    // 委托单据（2026-11-16）：月报 + 成交通知单；不接基金账户结单/交易确认单
+    // 委托单据（2026-11-16）：月报 + 成交通知单；不接基金月结单/交易确认单
     case 'mandate-statements':
       return <MandateStatements navigate={navigate} goBack={goBack} />;
     case 'mandate-report':
@@ -448,10 +447,11 @@ function renderAppPageInner(path, param, ctx) {
     // 命中即落 default 分支（资讯页）。
     // 2026-11-02：asset-trend 已接回（hero 迷你走势的落地页）；其余状态见各 case 注释。
     // 2026-10-19：#subscriptions 汇总页摘除（双壳均无活入口的死页；深链直入后列表⇄详情
-    // 双返回键成死循环）。问卷进度以项目为粒度：项目详情 CTA 直达 #my-subscription/:id。
+    // 双返回键成死循环）。
     // 2026-10-22 RO 整改：#project-heat（申购热度页）与 #reports（合规报告）随页面下线一并摘除；
     // 项目认购已线上（2026-12-05，projectOfferings / projectOrders）；
-    // 咨询记录仍由客户经理跟进，路由见 #my-subscription。
+    // 2026-12-15：咨询记录（旧问卷 subscriptions）入口移除，Inquiries/MySubscription 下線，
+    // #inquiries 与 #my-subscription 深链重定向 #profile；后台问卷与年度足迹数据保留。
     case 'about':
       return <About navigate={navigate} goBack={goBack} setToast={setToast} />;
     // 立即咨询（2026-12-02）：游客留资页。不设 PI / KYC 门——拦的是申购，不是问询
@@ -510,8 +510,9 @@ function renderAppPageInner(path, param, ctx) {
       return <Planning navigate={navigate} goBack={goBack} />;
     // 认购进度（2026-12-06 三轮）：原「缴款计划」页；线上直扣后不再排缴款日，
     // 只列待确权/已确权/已结束。路由名保留 payment-plan，避免旧深链断掉。
+    // 2026-12-15：param 传订单号时定位并高亮对应订单（项目详情「管理认购」）。
     case 'payment-plan':
-      return <PaymentPlan navigate={navigate} goBack={goBack} setToast={setToast} />;
+      return <PaymentPlan navigate={navigate} goBack={goBack} setToast={setToast} focusId={param} />;
     // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历并入 #calendar/cash
     case 'wealth-overview':
       return <WealthOverview navigate={navigate} goBack={goBack} />;

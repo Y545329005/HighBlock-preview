@@ -4129,7 +4129,7 @@ export function buildPeriodStatement({ from, to, userId = currentUser.id } = {})
     })),
   ].sort((a, b) => String(b.time).localeCompare(String(a.time)));
 
-  // 委托账户（2026-11-20）：全账户结单必须包含委托，否则客户在账户结单里看不到 B 号。
+  // 委托账户（2026-11-20）：全月结单必须包含委托，否则客户在月结单里看不到 B 号。
   // 期初/期末按时间戳回算：现金取流水、持仓取成交；不用当前持仓冒充历史。
   // 这里不按「当前未关闭」过滤——已关闭账户在它存续期间的历史结单里仍应出现；
   // 空账户由下面的 filter 兜掉（期末无资产、期初无资产、期间无流水与成交）。
@@ -19017,7 +19017,7 @@ function mandatePositionsAsOf(accountId, date, exclusive = false) {
         row.quantity += q;
         row.buyQty += q;
         // 成本含买入费用——与 deriveMandatePositions 同口径，否则同一持仓在
-        // 日结单（按成本估）与账户结单里会差一个手续费（2026-11-20 实测差 7.80）
+        // 日结单（按成本估）与月结单里会差一个手续费（2026-11-20 实测差 7.80）
         row.buyCostHKD += q * (Number(t.price) || 0) * (Number(t.fxRate) || 1)
           + (Number(t.fee) || 0) * (Number(t.fxRate) || 1);
         row.buyCostNative += q * (Number(t.price) || 0) + (Number(t.fee) || 0);

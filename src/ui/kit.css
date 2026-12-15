@@ -3299,50 +3299,6 @@
   opacity: 0.4;
 }
 
-/* --------------------------------- 时间线 -------------------------------- */
-.hb-timeline {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hb-timeline-row {
-  display: flex;
-  gap: var(--hb-s3);
-  padding: var(--hb-s3) 0;
-}
-
-.hb-timeline-icon {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--hb-panel);
-  color: var(--hb-gold);
-}
-
-.hb-timeline-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--hb-s3);
-  font-size: var(--hb-text-md);
-  font-weight: 700;
-}
-
-.hb-timeline-body {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--hb-s3);
-  margin-top: 4px;
-  font-size: var(--hb-text-md);
-  line-height: 1.6;
-  color: var(--hb-muted);
-}
-
 .hb-amount-pos {
   color: var(--hb-success-text);
   white-space: nowrap;
@@ -3353,9 +3309,6 @@
   white-space: nowrap;
 }
 
-.hb-milestone {
-  margin: var(--hb-s4) 0;
-}
 
 /* 子页标题：长项目名不撑成两行大标题 */
 .hb-subtitle {
@@ -3368,33 +3321,6 @@
 
 .hb-pill {
   white-space: nowrap;
-}
-
-/* 进度条（SubscriptionMilestone 共用组件）：作用域内换色 */
-.hb-app .milestone-step.done:not(:last-child)::after,
-.hb-app .milestone-step.current:not(:last-child)::after {
-  background: var(--hb-gold);
-}
-
-.hb-app .milestone-step.done .milestone-dot {
-  background: var(--hb-gold);
-  border-color: var(--hb-gold);
-}
-
-.hb-app .milestone-step.current .milestone-dot {
-  background: var(--hb-action);
-  border-color: var(--hb-action);
-}
-
-.hb-app .milestone-label {
-  font-size: var(--hb-text-md);
-  color: var(--hb-muted);
-}
-
-.hb-app .milestone-step.done .milestone-label,
-.hb-app .milestone-step.current .milestone-label {
-  color: var(--hb-text);
-  font-weight: 700;
 }
 
 /* 搜索栏 */
@@ -5777,92 +5703,6 @@
 }
 .ig-entity { margin-top: 11px; font-size: 12px; color: var(--hb-muted); }
 
-/* ============================ 投资台账（Invest.jsx · 2026-12-03） ============================
-   一行 = 一个项目：88×66 缩略图 + 项目名 + 状态/动作标签 + 日期。
-   缩略图取 project.coverImage（无真封面时 data.js 已回落赛道图）；台账不叠「賽道示意」
-   小角标（88px 放不下），该标记只在项目详情封面顶行保留。
-   首字母垫在图片下面：图 404 时自然露出，不留灰框。 */
-.hb-actlist {
-  margin-top: var(--hb-s4);
-}
-.hb-actcard {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-s3);
-  width: 100%;
-  padding: 13px 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-align: left;
-  color: var(--hb-text);
-  -webkit-tap-highlight-color: transparent;
-}
-.hb-actcard:active { background: var(--hb-panel); }
-.hb-actcard-thumb {
-  position: relative;
-  flex: none;
-  display: block;
-  width: 88px;
-  height: 66px;
-  border-radius: var(--hb-r2);
-  overflow: hidden;
-  background: var(--hb-action);
-}
-.hb-actcard-thumb img {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.hb-actcard-initial {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: var(--hb-text-2xl);
-  font-weight: 700;
-  letter-spacing: .02em;
-  color: #fff;
-}
-.hb-actcard-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.hb-actcard-title {
-  font-size: var(--hb-text-lg);
-  font-weight: 700;
-  line-height: 1.3;
-}
-.hb-actcard-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.hb-actcard-when {
-  margin-left: auto;
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-  letter-spacing: .02em;
-  white-space: nowrap;
-}
-.hb-actcard-chev {
-  flex: none;
-  font-size: var(--hb-text-3xl);
-  line-height: 1;
-  color: var(--hb-muted);
-}
-@media (max-width: 360px) {
-  .hb-actcard-thumb { width: 76px; height: 57px; }
-  .hb-actcard-initial { font-size: var(--hb-text-xl); }
-}
-
 /* --------------------------- 数字资产 · 托管钱包（2026-12-03） ---------------------------
    来源页 CryptoWallet.jsx。三条版面事实：
    1. 顶栏只有返回与标题（标题绝对居中）——「托管」是服务属性不是动作，不占右槽；
@@ -6233,16 +6073,6 @@
   flex: none;
 }
 
-/* 咨询记录行：复用台账行式（无缩略图），行尾是文字动作而不是裸箭头 */
-.hb-sublist { margin-top: 2px; }
-.hb-actcard-go {
-  flex: none;
-  font-size: var(--hb-text-xs);
-  font-weight: 600;
-  color: var(--hb-lock);
-  white-space: nowrap;
-}
-
 /* ============================================================================
    项目线上认购（2026-12-05）
    第 5 段三态 + 签约 + 订单卡。类名统一 hb-poffer- / hb-osig / hb-ostep，
@@ -6468,16 +6298,31 @@
   padding-top: 10px;
   border-top: 1px solid var(--hb-line);
 }
+/* 订单卡动作（2026-12-15）：与认购进度订单卡同一套胶囊按钮语言——
+   裸文字动作在卡片里读成说明文案；描边胶囊才看得出可点。 */
 .hb-order-act {
-  padding: 6px 2px;
-  border: 0;
-  background: none;
-  color: var(--hb-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-bg);
+  color: var(--hb-text);
   font-family: inherit;
-  font-size: var(--hb-text-sm);
+  font-size: var(--hb-text-base);
   font-weight: 600;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-order-act:active { background: var(--hb-panel); }
+.hb-order-act:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 2px;
 }
 .hb-order-act.is-primary {
+  border-color: var(--hb-text);
   color: var(--hb-text);
   font-weight: 700;
 }

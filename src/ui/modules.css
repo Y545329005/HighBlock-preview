@@ -34,33 +34,93 @@
 .hb-kv:first-child { border-top: 0; }
 .hb-kv span { color: var(--hb-muted); }
 .hb-kv b { font-weight: 600; }
-/* 可点行（2026-12-06）：缴款计划的每一行都能进认购回执。
-   button 默认边框/底色要清掉，但保留 .hb-kv 的发丝线；:first-child 的 0 边框特异性更高。 */
-.hb-kv--tap {
-  width: 100%;
-  appearance: none;
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--hb-line);
-  font: inherit;
-  color: inherit;
-  text-align: left;
+
+/* 认购进度订单卡（2026-12-15 · 效果稿方案 A）：浅灰卡分组每笔订单，信息在上、
+   底部两枚等宽胶囊键（查看单据 / 撤销认购）。撤销用白底红框，实心红只留给确认层。 */
+.hb-plan-card {
+  margin-bottom: var(--hb-s3);
+  padding: 13px 14px 14px;
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
 }
-.hb-kv--tap:active { background: var(--hb-panel); }
-.hb-kv--tap:focus-visible {
+.hb-plan-card:last-child { margin-bottom: 0; }
+.hb-plan-card.is-focus { outline: 2px solid var(--hb-gold); outline-offset: 2px; }
+.hb-plan-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+}
+.hb-plan-name { font-size: var(--hb-text-md); font-weight: 700; min-width: 0; }
+.hb-plan-amount {
+  flex: none;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hb-plan-card-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+  margin-top: 3px;
+}
+.hb-plan-sub {
+  min-width: 0;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.hb-plan-status {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: var(--hb-r-pill);
+  font-size: var(--hb-text-2xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.hb-plan-status--pending { background: var(--hb-warning-soft); color: var(--hb-warning-text); }
+.hb-plan-status--done { background: var(--hb-success-soft); color: var(--hb-success-text); }
+.hb-plan-status--plain { background: var(--hb-bg); color: var(--hb-muted); }
+.hb-plan-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hb-s2);
+  margin-top: 11px;
+}
+.hb-plan-actions.is-one { grid-template-columns: 1fr; }
+.hb-plan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  font: inherit;
+  font-size: var(--hb-text-base);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-plan-btn:active { background: var(--hb-panel); }
+.hb-plan-btn:focus-visible {
   outline: 2px solid var(--hb-gold);
   outline-offset: 2px;
 }
-
-/* 认购进度待确权行（2026-12-15）：主点击区进回执，行尾独立「撤销认购」文字动作
-   （HTML 不允许 button 嵌套）。文字标红——撤销是资金动作，触发与执行分两层，
-   真正的执行键在确认层里走 .hb-btn--danger。 */
-.hb-plan-row { display: flex; align-items: stretch; }
-.hb-plan-row > .hb-kv--tap { flex: 1; min-width: 0; }
-.hb-plan-row > .hb-order-act {
-  flex: none;
-  padding: 6px 0 6px 14px;
+.hb-plan-btn--danger {
+  border-color: rgba(220, 38, 38, 0.42);
   color: var(--hb-danger);
+}
+.hb-plan-btn--danger:active { background: var(--hb-danger-soft); }
+@media (max-width: 360px) {
+  .hb-plan-btn { font-size: var(--hb-text-sm); }
 }
 
 /* 入口卡：探索页 / 资产页共用，进新模块的唯一正向入口 */
@@ -1353,6 +1413,40 @@
   line-height: 1.6;
 }
 .hb-invest-emptyact { padding-bottom: var(--hb-s3); }
+/* 认购进度常驻入口（2026-12-15）：服务宫格下方、页签上方的一行描边入口。 */
+.hb-invest-planlink {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s2);
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--hb-s3);
+  padding: 0 var(--hb-s4);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r4);
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  font: inherit;
+  font-size: var(--hb-text-md);
+  font-weight: 600;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-invest-planlink:active { background: var(--hb-panel); }
+.hb-invest-planlink:focus-visible {
+  outline: 2px solid var(--hb-gold);
+  outline-offset: 2px;
+}
+.hb-invest-planlink-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  font-size: var(--hb-text-xs);
+  font-weight: 500;
+  color: var(--hb-muted);
+  white-space: nowrap;
+}
 /* 基金段头入口：基金小计在页签上，这里不重复；12px 文字动作，命中区外扩到 44px */
 .hb-invest-sec-link {
   position: relative;

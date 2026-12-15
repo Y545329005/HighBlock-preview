@@ -10,6 +10,7 @@ import {
   formatExactAmount,
 } from '../mock/data';
 import { useLang } from '../i18n';
+import { SUBSCRIPTION_DOC_TITLE } from '../lib/subscriptionDoc';
 
 // 项目认购单据（2026-12-05）
 //
@@ -17,12 +18,6 @@ import { useLang } from '../i18n';
 // 退款或撤销回单（终态）。共用同一套 A4 版式，只换标题、字段与声明——
 // 重画三套纸面会让同一笔认购在不同阶段长得像三件事。
 // 单据是规格不是屏幕：手机用 DocViewport 查看态，不重排。
-const TITLE_MAP = {
-  pending_confirm: '认购申请回执',
-  confirmed: '份额确认单',
-  refunded: '退款回单',
-  cancelled: '认购撤销回单',
-};
 const STATUS_MAP = {
   pending_confirm: '待定价确权',
   confirmed: '已确权',
@@ -60,7 +55,7 @@ export default function SubscriptionDoc({ id, goBack }) {
   const project = getLiveProjectById(order.projectId);
   const projectName = project ? projectTitle(project, 'zh-HK') : order.projectId;
   const offering = getProjectOffering(order.projectId);
-  const title = TITLE_MAP[order.status] || TITLE_MAP.pending_confirm;
+  const title = SUBSCRIPTION_DOC_TITLE[order.status] || SUBSCRIPTION_DOC_TITLE.pending_confirm;
   // 单据内统一 ISO 代码（2026-12-14 · 交付规范 §8.4 / 单据字段六纪律第 4 条）：
   // 屏卡片用 HK$ / US$ / CN¥，纸面用 HKD / USD / CNY——同一张纸不用两种写法。
   const cur = order.currency === 'USD' ? 'USD' : order.currency === 'CNY' ? 'CNY' : 'HKD';

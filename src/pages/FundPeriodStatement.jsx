@@ -9,7 +9,7 @@ import {
 import { useLang } from '../i18n';
 
 /* ─────────────────────────────────────────────────────────────
-   账户结单（期间）
+   月结单（期间）
    2026-11-20：取消「屏幕卡片流 + A4 打印版」双排版，只保留一种排版。
    原因：屏幕版是同一份数据的第二次手写，它丢掉了期初列、汇率与净值日——
    对账所需的字段恰恰被「为手机重排」这件事吃掉了。单据只有一种排版，
@@ -109,7 +109,7 @@ export default function FundPeriodStatement({ from, to, goBack }) {
           <button className="back-btn" onClick={() => goBack('#fund-statements')} aria-label={t('返回')}>
             <ArrowLeft size={20} />
           </button>
-          <h1>{t('账户结单')}</h1>
+          <h1>{t('月结单')}</h1>
         </div>
       </div>
 
@@ -120,7 +120,7 @@ export default function FundPeriodStatement({ from, to, goBack }) {
         <header className="doc-head">
           <div>
             <div className="doc-brand">{platformBrand.nameZh}</div>
-            <div className="doc-title">{t('账户结单')}</div>
+            <div className="doc-title">{t('月结单')}</div>
           </div>
           <div className="doc-meta">
             <span>{t('编号')} {issuedRec ? issuedRec.docNo : `HS-STM-${stmt.from.slice(0, 7).replace('-', '')}`}</span>
@@ -456,7 +456,7 @@ export default function FundPeriodStatement({ from, to, goBack }) {
         <p className="doc-legal">
           {t('本结单仅列示已完成记账的记录；处理中、待补凭证与失败的记录不列入，以免与期末余额不一致。数字资产数量按表内汇率折算为港元估值，仅供参考。基金交易金额为含费净额，费用明细见各笔交易确认单。基金投资涉及风险，过往业绩不代表未来表现。本结单由电脑系统自动生成，无需签署。')}
         </p>
-        <p className="doc-legal">{t('本账户结单为期末对账凭证；与日结单不一致时，以本结单为准。')}</p>
+        <p className="doc-legal">{t('本月结单为期末对账凭证；与日结单不一致时，以本结单为准。')}</p>
         <footer className="doc-foot">
           <span>
             {platformBrand.nameFullZh} · <span className="doc-nowrap">{t(platformBrand.licenseType)}</span> · {t('中央编号')} {platformBrand.licenseNo}

@@ -72,7 +72,7 @@ export default function DocumentCenter({ navigate, goBack }) {
       list.push({
         id: `ms-${s.id}`,
         kind: 'report',
-        title: `${t('账户结单')} · ${s.period}`,
+        title: `${t('月结单')} · ${s.period}`,
         meta: s.provisional ? t('暂定版') : t('正式版'),
         date: String(s.issuedAt || `${s.period}-01`).slice(0, 10),
         target: '#fund-statements',

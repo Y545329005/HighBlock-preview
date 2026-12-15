@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight, FileText, History } from 'lucide-react';
-import { fundStatements, formatExactAmount, periodMonths, getDailyStatements } from '../mock/data';
+import {
+  fundStatements, formatExactAmount, periodMonths, getDailyStatements,
+  getProjectOrders, getLiveProjectById, projectTitle,
+} from '../mock/data';
 import { isFeatureHidden } from '../mock/features';
+import { SUBSCRIPTION_DOC_TITLE } from '../lib/subscriptionDoc';
 import { useLang } from '../i18n';
 
 import '../ui/tokens.css';
@@ -13,7 +17,7 @@ import '../ui/bridge.css';
    单据对象（月 / 笔）、进入对象的入口（chevron）、对象之间的切换（页签）。
    上一版残留的 Web 语法全部撤除：月份横滑 chips（筛选器参数）、
    卡内整宽「导出该月结单」（表单 CTA）、行尾导出胶囊（表格行操作）。
-   页签 = 「账户结单 | 交易确认单」，与「我的交易」同形（.segmented-control）；
+   页签 = 「月结单 | 交易确认单」，与「我的交易」同形（.segmented-control）；
    月度行不显示金额——历史月份的期末取当前余额（无日终快照），显示即假数据；
    导出动作只留在文档页；导出记录 = header 右上图标（标注 2026-11-13：
    月结单持续增加，列表底部入口会被推得越来越远，放页面级出口才稳定）。
@@ -21,8 +25,9 @@ import '../ui/bridge.css';
 
 const TABS = [
   { key: 'daily', label: '日结单' },
-  { key: 'period', label: '账户结单' },
+  { key: 'period', label: '月结单' },
   { key: 'trade', label: '交易确认单' },
+  { key: 'orders', label: '认购单据' },
 ];
 
 export default function FundStatements({ initialTab, navigate, goBack }) {
@@ -44,7 +49,7 @@ export default function FundStatements({ initialTab, navigate, goBack }) {
     return Array.from(map.entries());
   }, [dailyList]);
 
-  // 账户结单列表：「上个月」起往前 24 个自然月——当月还没过完，出了也立刻过期。
+  // 月结单列表：「上个月」起往前 24 个自然月——当月还没过完，出了也立刻过期。
   // 24 个月演示「结单持续增长」的组织方式：按年分白卡组（标注 2026-11-13 需要日期筛选，
   // 年份分组零交互扛增长，与确认单页签同形）
   const months = useMemo(() => periodMonths(24), []);
@@ -100,9 +105,28 @@ export default function FundStatements({ initialTab, navigate, goBack }) {
     return Array.from(map.entries());
   }, [list]);
 
+  // 认购单据（2026-12-15）：项目认购订单按签约时间倒序，按年分组；
+  // 每笔订单一张单据（申请回执 / 份额确认单 / 退款回单 / 认购撤销回单），
+  // 点行进入 #subscription-doc/:id 查看与下载。
+  const orderList = useMemo(() => getProjectOrders()
+    .slice()
+    .sort((a, b) => String(b.signedAt || '').localeCompare(String(a.signedAt || ''))), []);
+  const orderGroups = useMemo(() => {
+    const map = new Map();
+    orderList.forEach(o => {
+      const year = String(o.signedAt || '').slice(0, 4) || '—';
+      if (!map.has(year)) map.set(year, []);
+      map.get(year).push(o);
+    });
+    return Array.from(map.entries());
+  }, [orderList]);
   const monthDay = (s) => {
     const stamp = String(s.confirmedAt || s.date || '');
     return stamp.length >= 10 ? stamp.slice(5, 10) : stamp;
+  };
+  const orderDay = (o) => {
+    const stamp = String(o.signedAt || '');
+    return stamp.length >= 10 ? stamp.slice(5, 10) : stamp || '—';
   };
 
   return (
@@ -205,7 +229,7 @@ export default function FundStatements({ initialTab, navigate, goBack }) {
               disabled={rangeInvalid}
               onClick={() => navigate(`#fund-period-statement/${rangeFrom}/${rangeTo}`)}
             >
-              {t('生成账户结单')}
+              {t('生成月结单')}
             </button>
           </div>
           {monthGroups.map(([year, rows]) => (
@@ -274,6 +298,54 @@ export default function FundStatements({ initialTab, navigate, goBack }) {
                     <ChevronRight size={18} className="p-statements-go" />
                   </button>
                 ))}
+              </div>
+            </section>
+          ))
+        )
+      )}
+      {tab === 'orders' && (
+        orderList.length === 0 ? (
+          <div className="p-statements-empty">
+            <FileText size={22} />
+            <p className="p-statements-empty-title">{t('暂无认购单据')}</p>
+            <p className="p-statements-empty-hint">{t('项目认购提交后，单据会出现在这里')}</p>
+          </div>
+        ) : (
+          orderGroups.map(([year, rows]) => (
+            <section key={year} className="p-statements-group">
+              <h2 className="p-statements-year">{year}</h2>
+              <div className="p-statements-card">
+                {rows.map(o => {
+                  const project = getLiveProjectById(o.projectId);
+                  const name = project ? projectTitle(project, lang) : o.projectId;
+                  const cur = o.currency === 'USD' ? 'USD' : o.currency === 'CNY' ? 'CNY' : 'HKD';
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      className="p-statements-row"
+                      onClick={() => navigate(`#subscription-doc/${o.id}`)}
+                    >
+                      <span className="p-statements-main">
+                        <span className="p-statements-fund">{name}</span>
+                        <span className="p-statements-line2">
+                          <span className="p-statements-when">
+                            <span className="p-statements-date">{orderDay(o)}</span>
+                            <span className="p-statements-dot">·</span>
+                            <span className="p-statements-kind">
+                              {t(SUBSCRIPTION_DOC_TITLE[o.status] || SUBSCRIPTION_DOC_TITLE.pending_confirm)}
+                            </span>
+                          </span>
+                          <span className="p-statements-amount">
+                            <em>{cur}</em>
+                            <b>{formatExactAmount(o.amount, cur)}</b>
+                          </span>
+                        </span>
+                      </span>
+                      <ChevronRight size={18} className="p-statements-go" />
+                    </button>
+                  );
+                })}
               </div>
             </section>
           ))

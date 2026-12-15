@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import {
   cancelProjectOrder,
@@ -19,14 +19,23 @@ import '../ui/modules.css';
 //
 // 入口：财富页项目段的待确权行（2026-12-14 起一律进本页，不再按笔数分流）；
 // 行内再进回执，按 goBack 回本页。
-// 待确权/已确权/已结束三段共用同一行式，行可点、按 goBack 回本页。
-// 待确权行行尾有「撤销认购」文字动作（2026-12-15）：撤销是资金动作，必过确认层；
+// 待确权/已确权/已结束三段共用同一张订单卡（2026-12-15 效果稿方案 A）：
+// 信息在上、底部两枚等宽胶囊键（查看单据 / 撤销认购）。撤销是资金动作，必过确认层；
 // 确认后调 cancelProjectOrder，冻结金额即时释放回可用余额。
+// 从项目详情「管理认购」进来时带 focusId（#payment-plan/<orderId>）定位该笔订单。
 const SYM = { USD: 'US$', CNY: 'CN¥', HKD: 'HK$' };
 
-export default function PaymentPlan({ navigate, goBack, setToast }) {
+export default function PaymentPlan({ navigate, goBack, setToast, focusId }) {
   const { t, lang } = useLang();
   const [cancelTarget, setCancelTarget] = useState(null);
+  const focusRef = useRef(null);
+  useEffect(() => {
+    if (!focusId) return;
+    const el = focusRef.current;
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, [focusId]);
   const orders = getProjectOrders()
     .slice()
     .sort((a, b) => String(b.signedAt).localeCompare(String(a.signedAt)));
@@ -68,39 +77,43 @@ export default function PaymentPlan({ navigate, goBack, setToast }) {
     return `${o.id} · ${String(o.confirmedAt || o.refundedAt || o.cancelledAt || '').slice(0, 10)}`;
   };
 
-  const renderRow = (o, tone) => {
-    const main = (
-      <button
-        type="button"
-        className="hb-kv hb-kv--tap"
-        key={o.id}
-        style={{ alignItems: 'flex-start' }}
-        onClick={() => navigate(`#subscription-doc/${o.id}`)}
-        aria-label={`${nameOf(o)} · ${t('查看回执')}`}
-      >
-        <span style={{ flex: 1, textAlign: 'left' }}>
-          <b style={{ fontSize: 'var(--hb-text-base)' }}>{nameOf(o)}</b>
-          <br />
-          <small style={{ color: 'var(--hb-muted)' }}>{subLine(o)}</small>
-        </span>
-        <span style={{ textAlign: 'right' }}>
-          <b style={{ fontSize: 'var(--hb-text-base)', color: tone === 'muted' ? 'var(--hb-muted)' : 'var(--hb-text)' }}>
-            {SYM[o.currency] || 'HK$'} {formatMoney(o.amount)}
-          </b>
-          <br />
-          <small style={{ color: 'var(--hb-muted)' }}>{statusLabel(o)} ›</small>
-        </span>
-      </button>
-    );
-    // 待确权行：主点击区进回执，行尾独立「撤销认购」动作
-    // （HTML 不允许 button 嵌套，行容器用 div；已确权/已结束行保持纯展示）。
-    if (o.status !== 'pending_confirm') return main;
+  const renderOrder = (o) => {
+    const isPending = o.status === 'pending_confirm';
+    const tone = isPending ? 'pending' : o.status === 'confirmed' ? 'done' : 'plain';
     return (
-      <div className="hb-plan-row" key={o.id}>
-        {main}
-        <button type="button" className="hb-order-act hb-plan-cancel" onClick={() => setCancelTarget(o)}>
-          {t('撤销认购')}
-        </button>
+      <div
+        key={o.id}
+        ref={focusId === o.id ? focusRef : undefined}
+        className={`hb-plan-card${focusId === o.id ? ' is-focus' : ''}`}
+      >
+        <div className="hb-plan-card-top">
+          <span className="hb-plan-name">{nameOf(o)}</span>
+          <span className="hb-plan-amount">
+            {SYM[o.currency] || 'HK$'} {formatMoney(o.amount)}
+          </span>
+        </div>
+        <div className="hb-plan-card-meta">
+          <span className="hb-plan-sub">{subLine(o)}</span>
+          <span className={`hb-plan-status hb-plan-status--${tone}`}>{statusLabel(o)}</span>
+        </div>
+        <div className={`hb-plan-actions${isPending ? '' : ' is-one'}`}>
+          <button
+            type="button"
+            className="hb-plan-btn"
+            onClick={() => navigate(`#subscription-doc/${o.id}`)}
+          >
+            {t('查看单据')}
+          </button>
+          {isPending ? (
+            <button
+              type="button"
+              className="hb-plan-btn hb-plan-btn--danger"
+              onClick={() => setCancelTarget(o)}
+            >
+              {t('撤销认购')}
+            </button>
+          ) : null}
+        </div>
       </div>
     );
   };
@@ -144,7 +157,7 @@ export default function PaymentPlan({ navigate, goBack, setToast }) {
                 {t('待确权')}
                 <small>{pending.length} {t('项')}</small>
               </div>
-              {pending.map((o) => renderRow(o))}
+              {pending.map((o) => renderOrder(o))}
             </div>
           ) : null}
 
@@ -154,7 +167,7 @@ export default function PaymentPlan({ navigate, goBack, setToast }) {
                 {t('已确权')}
                 <small>{done.length} {t('项')}</small>
               </div>
-              {done.map((o) => renderRow(o, 'muted'))}
+              {done.map((o) => renderOrder(o))}
             </div>
           ) : null}
 
@@ -164,7 +177,7 @@ export default function PaymentPlan({ navigate, goBack, setToast }) {
                 {t('已结束')}
                 <small>{closed.length} {t('项')}</small>
               </div>
-              {closed.map((o) => renderRow(o, 'muted'))}
+              {closed.map((o) => renderOrder(o))}
             </div>
           ) : null}
 

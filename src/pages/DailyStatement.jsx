@@ -288,7 +288,7 @@ export default function DailyStatement({ id, goBack }) {
         <p className="doc-legal">
           {t('本日结单为当日资产快照，由电脑系统生成，无需签署。基金份额按最新公布净值估值，未公布净值的日期沿用上一净值。如对记录有疑问，请于收到后 7 天内联系客户经理。')}
         </p>
-        <p className="doc-legal">{t('日结单为过程快照；如与账户结单不一致，以账户结单为准。')}</p>
+        <p className="doc-legal">{t('日结单为过程快照；如与月结单不一致，以月结单为准。')}</p>
         <footer className="doc-foot">
           <span>
             {platformBrand.nameFullZh} · <span className="doc-nowrap">{t(platformBrand.licenseType)}</span> · {t('中央编号')} {platformBrand.licenseNo}

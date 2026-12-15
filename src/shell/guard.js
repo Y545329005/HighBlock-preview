@@ -80,7 +80,7 @@ export const BROWSE_PATHS = new Set([
   'home',
   'events', 'event',
   'projects', 'project', 'favorites', 'compare', 'history', 'my-events',
-  'search', 'invest', 'my-subscription',
+  'search', 'invest',
   'insights', 'insight', 'sector',
   'about', 'notifications',
 ]);
