@@ -75,7 +75,7 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
     setToast && setToast(instant
       ? t('申购已确认，份额已入账')
       : t('申购申请已提交，资金已冻结，等待财务确认'));
-    navigate(instant ? '#funds/holdings' : '#payment-plan/funds/pending');
+    navigate(instant ? '#invest/funds' : '#payment-plan/funds/pending');
   };
 
   // 未上架 / 不存在：不可进入申购流程（数据层 submitFundOrder 也拦 status）

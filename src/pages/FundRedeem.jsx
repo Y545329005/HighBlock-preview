@@ -129,7 +129,7 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
     setToast && setToast(instant
       ? t('赎回已确认，回款已到账')
       : t('赎回申请已提交，份额已冻结，等待财务确认'));
-    navigate(instant ? '#funds/holdings' : '#payment-plan/funds/pending');
+    navigate(instant ? '#invest/funds' : '#payment-plan/funds/pending');
   };
 
   return (

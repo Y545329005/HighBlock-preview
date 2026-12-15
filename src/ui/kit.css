@@ -6018,61 +6018,6 @@
   color: var(--hb-muted);
 }
 
-.hb-pholdlist { margin-top: 2px; }
-.hb-phold {
-  padding: 15px 0;
-}
-.hb-phold-top {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.hb-phold-name {
-  font-size: var(--hb-text-lg);
-  font-weight: 700;
-  line-height: 1.3;
-}
-.hb-phold-shares {
-  margin-left: auto;
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.hb-phold-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-top: 8px;
-}
-.hb-phold-value {
-  font-size: var(--hb-text-lg);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.hb-phold-pnl {
-  margin-left: auto;
-  font-size: var(--hb-text-sm);
-  font-weight: 700;
-  color: var(--hb-success-text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.hb-phold-pnl.is-down { color: var(--hb-danger); }
-.hb-phold-note {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 7px;
-  font-size: var(--hb-text-2xs);
-  letter-spacing: .02em;
-  color: var(--hb-muted);
-}
-.hb-phold-note .hb-textact {
-  margin-left: auto;
-  flex: none;
-}
-
 /* ============================================================================
    项目线上认购（2026-12-05）
    第 5 段三态 + 签约 + 订单卡。类名统一 hb-poffer- / hb-osig / hb-ostep，

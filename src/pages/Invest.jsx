@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useLang } from '../i18n';
 import { ChevronDown, ChevronRight, ClipboardList, Eye, EyeOff, NotebookText, PieChart, Target } from 'lucide-react';
 import {
-  funds,
   getLiveProjectById,
   getProjectPortfolio,
   getProjectOrders,
@@ -54,13 +53,28 @@ import '../ui/modules.css';
 //     终态单据，仍直接进回执。
 //
 // 过程记录归各自详情：动态 / 退出进度 / 分红 → #holding/:id；认购进程 → #payment-plan。
-// 基金状态（赎回中 / 锁定期至）留在基金页，本页只回答「持有什么、现在值多少」。
+// 2026-12-15：基金「持仓明细」二级页下线，状态胶囊（赎回中 / 可赎回 / 锁定期至 / 持有中）
+// 并回本页基金行；基金 / 项目两签统一为同一张 .hb-invest-card（段头含市值小计）与同款持仓行。
 
 const sign = (v) => (v < 0 ? '−' : '+');
 const shortDate = (v) => String(v || '').slice(0, 10);
 // 行内估值日/净值日只到月日：完整日期在详情页；MM-DD 才放得进右侧三行。
 const md = (v) => (v ? String(v).slice(5, 10) : '');
 const MASK = '••••';
+// 基金持仓状态（原 #funds/holdings 页逻辑并入）：只给最需要知道的一个结论，优先级
+// 赎回中 > 可赎回 > 锁定期至 > 持有中。tone 用 HbPill 支持的四档。
+function fundStatusOf(row, t) {
+  if ((row.frozenShares || 0) > 0) return { label: t('赎回中'), tone: 'warn' };
+  const info = row.redeemInfo || {};
+  if ((info.redeemable || 0) > 0) return { label: t('可赎回'), tone: 'ok' };
+  if ((info.locked || 0) > 0) {
+    return {
+      label: info.earliestUnlock ? `${t('锁定期至')} ${String(info.earliestUnlock).slice(0, 7)}` : t('锁定期内'),
+      tone: 'gold',
+    };
+  }
+  return { label: t('持有中'), tone: 'plain' };
+}
 
 // 页签记忆（模块级、不落 localStorage）：进基金/持仓详情返回会重挂本页，
 // 组件的 useState 初值会回到默认值。默认已改成基金，若不记这一笔，
@@ -102,15 +116,20 @@ function HoldingRow({ mono, name, pill, meta, value, pnl, pnlDown, date, onOpen 
   );
 }
 
-export default function Invest({ navigate, isLoggedIn = true }) {
+export default function Invest({ navigate, replaceNavigate, isLoggedIn = true, routeParam }) {
   const { t, lang } = useLang();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   // null = 跟随数据落点：两类都有时默认基金；只有一类时直接落那一类。
-  const [listTab, setListTab] = useState(() => rememberedListTab);
+  // routeParam（#invest/funds | #invest/projects）：即时申赎成功后的定向落点，优先于上次记忆。
+  const [listTab, setListTab] = useState(() => (
+    routeParam === 'funds' || routeParam === 'projects' ? routeParam : rememberedListTab
+  ));
   const changeListTab = (key) => {
     rememberedListTab = key;
     setListTab(key);
+    // 定向深链切页签后归一为 #invest：从详情返回按记忆页签落，不被旧参数拽回。
+    if (routeParam && replaceNavigate) replaceNavigate('#invest');
   };
 
   // 游客态（2026-12-02）：写死内容的静态页面，不是图片。见 InvestGuest.jsx 头注释。
@@ -146,13 +165,7 @@ export default function Invest({ navigate, isLoggedIn = true }) {
   const holdCost = pf.cost + fundPf.costHKD;
   const holdPnl = pf.pnl + fundPf.pnlHKD;
   const holdPct = holdCost > 0 ? (holdPnl / holdCost) * 100 : 0;
-  // 月度开放的产品（当前 = 多策略 FOF）持有后用旗舰卡；其余基金仍是行。
-  // 判据取产品条款（openFrequency），不硬编码基金 id——后台新建同频产品也会自动走旗舰卡。
-  const monthlyFundIds = new Set(funds
-    .filter((f) => f.dealing?.openFrequency === 'monthly-end')
-    .map((f) => f.id));
-  const flagshipRows = fundPf.rows.filter((r) => monthlyFundIds.has(r.fundId));
-  const plainFundRows = fundPf.rows.filter((r) => !monthlyFundIds.has(r.fundId));
+  // 2026-12-15：基金持仓不再分旗舰卡 / 普通行——两签统一走同一张卡片与同款持仓行。
 
   // 持仓空仓只看已确权持仓（2026-12-15）：待确权不是持仓，订单不再混进项目列表，
   // 无持仓时走「持仓 0」真实骨架，待确权由服务宫格第 4 格「认购进度」的状态点承接。
@@ -342,104 +355,51 @@ export default function Invest({ navigate, isLoggedIn = true }) {
               ) : null}
 
               {activeTab === 'funds' && hasFund ? (
-                <>
-                  {/* 有页签时页签下沿已是分隔线，段头不再叠一条 border-top。 */}
-                  <div className={`hb-invest-sec${showTabs ? ' is-tabbed' : ''}`}>
-                    <h2>{t('基金持仓')}</h2>
-                    <span className="hb-invest-sec-links">
-                      {/* 2026-12-10：产品列表移到探索第四段，财富只回答「已投的」；
-                          基金账户视图（基金资产 + 交易与对账 + 全部持仓）的入口也落在这里，
-                          探索货架不再显示任何持仓信息。 */}
-                      {!piOk ? (
-                        <button
-                          type="button"
-                          className="hb-invest-sec-link"
-                          onClick={() => navigate('#pi-services')}
-                        >
-                          {t('了解专业投资者服务')}
-                          <ChevronRight size={13} aria-hidden="true" />
-                        </button>
-                      ) : null}
+                <div className="hb-invest-card">
+                  <div className="hb-invest-card-head">
+                    <h2>{showTabs ? t('持仓') : t('基金持仓')}</h2>
+                    <span className="hb-invest-sec-sum">
+                      {t('市值')} <b>{hidden ? MASK : (fundPf.rows.length > 0 ? formatMoney(fundPf.marketValueHKD) : '--')}</b>
+                    </span>
+                  </div>
+                  {/* 原 #funds/holdings 的 PI 过期说明随页面下线并回这里：仍持仓 / 仍可赎回。
+                      了解专业投资者服务的入口跟着说明走，段头只留市值小计（与项目签同款）。 */}
+                  {!piOk ? (
+                    <div className="hb-invest-pinote">
+                      <span>{t('产品页与申购已暂停；持仓、对账单与赎回不受影响。')}</span>
                       <button
                         type="button"
                         className="hb-invest-sec-link"
-                        onClick={() => navigate('#funds/holdings')}
+                        onClick={() => navigate('#pi-services')}
                       >
-                        {t('持仓明细')}
+                        {t('了解专业投资者服务')}
                         <ChevronRight size={13} aria-hidden="true" />
                       </button>
-                    </span>
-                  </div>
-                  <div>
-                    {flagshipRows.map((row) => {
-                      const name = t(row.fundName);
-                      const info = row.redeemInfo || {};
-                      const lockedLabel = info.redeemable > 0
-                        ? t('可赎回')
-                        : (info.earliestUnlock
-                          ? `${t('锁定期至')} ${String(info.earliestUnlock).slice(0, 7)}`
-                          : t('锁定期内'));
-                      return (
-                        <button
-                          key={row.id}
-                          type="button"
-                          className="hb-invest-card is-flagship"
-                          onClick={() => navigate(piOk ? `#fund/${row.fundId}` : `#fund-redeem/${row.id}`)}
-                        >
-                          <span className="hb-invest-flag-head">
-                            <span className="hb-invest-flag-title">
-                              <span className="hb-invest-mono" aria-hidden="true">{monogramOf(name)}</span>
-                              <span className="hb-invest-flag-name">
-                                <span className="hb-invest-name-text">{name}</span>
-                                <span className="hb-invest-meta">{t('月度开放')}</span>
-                              </span>
-                            </span>
-                            <HbPill tone={info.redeemable > 0 ? 'ok' : 'gold'}>{lockedLabel}</HbPill>
-                          </span>
-                          <span className="hb-invest-flag-facts">
-                            <span>
-                              <span className="hb-invest-fact-k">{t('市值')}</span>
-                              <b>{hidden ? MASK : formatMoney(row.marketValue)}</b>
-                            </span>
-                            <span>
-                              <span className="hb-invest-fact-k">{t('份额')}</span>
-                              <b>{formatShares(row.shares)}</b>
-                            </span>
-                            <span>
-                              <span className="hb-invest-fact-k">{t('单位净值')}</span>
-                              <b>{Number(row.nav).toFixed(4)}</b>
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                    {plainFundRows.length > 0 ? (
-                      <div className="hb-invest-card">
-                        {plainFundRows.map((row) => {
-                          // 单只基金收益率 = pnl / costAmount（与基金页同口径，含已实现）。
-                          const pct = row.costAmount > 0 ? (row.pnl / row.costAmount) * 100 : 0;
-                          const name = t(row.fundName);
-                          return (
-                            <HoldingRow
-                              key={row.id}
-                              name={name}
-                              meta={`${formatShares(row.shares)} ${t('份')}`}
-                              value={hidden ? MASK : formatMoney(row.marketValue)}
-                              pnl={hidden
-                                ? MASK
-                                : `${sign(row.pnl)}${formatMoney(Math.abs(row.pnl))} (${sign(pct)}${Math.abs(pct).toFixed(2)}%)`}
-                              pnlDown={row.pnl < 0}
-                              date={`${t('净值')} ${row.navDate ? md(row.navDate) : t('待公布')}`}
-                              onOpen={() => navigate(piOk ? `#fund/${row.fundId}` : `#fund-redeem/${row.id}`)}
-                            />
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
-                </>
+                    </div>
+                  ) : null}
+                  {fundPf.rows.map((row) => {
+                    // 单只基金收益率 = pnl / costAmount（含已实现），与基金详情同口径。
+                    const pct = row.costAmount > 0 ? (row.pnl / row.costAmount) * 100 : 0;
+                    const name = t(row.fundName);
+                    const st = fundStatusOf(row, t);
+                    return (
+                      <HoldingRow
+                        key={row.id}
+                        name={name}
+                        pill={<HbPill tone={st.tone}>{st.label}</HbPill>}
+                        meta={`${formatShares(row.shares)} ${t('份')}`}
+                        value={hidden ? MASK : formatMoney(row.marketValue)}
+                        pnl={hidden
+                          ? MASK
+                          : `${sign(row.pnl)}${formatMoney(Math.abs(row.pnl))} (${sign(pct)}${Math.abs(pct).toFixed(2)}%)`}
+                        pnlDown={row.pnl < 0}
+                        date={`${t('净值')} ${row.navDate ? md(row.navDate) : t('待公布')}`}
+                        onOpen={() => navigate(piOk ? `#fund/${row.fundId}` : `#fund-redeem/${row.id}`)}
+                      />
+                    );
+                  })}
+                </div>
               ) : null}
-
               {/* 认证全过、无持仓（2026-12-08 方案一）：项目段给空态行与描边按钮，
                   段结构与有持仓后一致（描边 = 视觉锚点回到 hero，实心整宽按钮是
                   「还有事要办」的语言）；基金入口给一条去产品列表的路。

@@ -619,10 +619,8 @@ export default function App() {
   // 2026-12-05 三格：探索（项目/路演/研究）/ 投资 / 资产。
   // 基金撤出底栏，收进资产页「基金持仓」卡；#funds 降为二级页（隐藏底栏、左上返回资产）。
   const TOP_LEVEL_PAGES = ['home', 'events', 'projects', 'insights', 'funds', 'invest', 'asset'];
-  // 2026-12-14：探索四段都是一级页；唯一例外是基金账户视图 #funds/holdings——
-  // 它是财富页「持仓明细」的二级页，带返回、不挂底栏。
-  const isTopLevel = TOP_LEVEL_PAGES.includes(hash.path)
-    && !(hash.path === 'funds' && hash.param === 'holdings');
+  // 2026-12-15：基金「持仓明细」二级页下线，探索四段全部是一级页，不再有隐藏底栏的例外。
+  const isTopLevel = TOP_LEVEL_PAGES.includes(hash.path);
   // 联动决定 BottomNav 显示 + .app-content 72px 留白（避免游客态 TopLevel 出现死间距）
   // 游客也可在公开页（探索 / 投资 / 我的）看到 Tab，否则进了探索页切不动
   const showBottomNav = isTopLevel && (isLoggedIn || PUBLIC_PATHS.has(hash.path));

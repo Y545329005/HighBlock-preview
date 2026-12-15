@@ -92,7 +92,6 @@ const KYCSubmitted = lazy(() => import('../pages/KYCSubmitted'));
 const KYCPI = lazy(() => import('../pages/KYCPI'));
 const PISubmitted = lazy(() => import('../pages/PISubmitted'));
 // 一期基金（线下收款 + 人工确认 + 结单）
-const Funds = lazy(() => import('../pages/Funds'));
 const FundDetail = lazy(() => import('../pages/FundDetail'));
 const FundSubscribe = lazy(() => import('../pages/FundSubscribe'));
 const FundRedeem = lazy(() => import('../pages/FundRedeem'));
@@ -281,9 +280,9 @@ function renderAppPageInner(path, param, ctx) {
     case 'funds':
       // 2026-12-14：探索四段合成一条滚动（DiscoverFeed），四个 hash 是同一份文档的四个落点。
       // focus 只决定初始落点；段切换由滚动与点按驱动，地址用 replace 跟随，不压导航栈。
-      // 例外：#funds/holdings 是基金账户视图（已投的），仍是独立二级页。
+      // 2026-12-15：基金「持仓明细」二级页下线，旧深链重定向到财富页基金签（不压栈）。
       if (path === 'funds' && param === 'holdings') {
-        return <Funds navigate={navigate} goBack={goBack} isLoggedIn={isLoggedIn} />;
+        return <Redirect to="#invest/funds" navigate={navigate} replaceNavigate={replaceNavigate} />;
       }
       return (
         <DiscoverFeed
@@ -462,9 +461,17 @@ function renderAppPageInner(path, param, ctx) {
     // 设计基座评审页（2026-12-01 APP 重做 · 批次①）：不进导航，仅 #ui-kit 深链可达
     case 'ui-kit':
       return <UiKit navigate={navigate} />;
-    // 投资（2026-12-01 壳层）：一级导航第二格——认购目录 + 我的认购
+    // 投资（2026-12-01 壳层）：一级导航第二格——已投的（基金 / 项目持仓）
+    // routeParam=funds|projects：即时申赎成功后的定向落点（#invest/funds）。
     case 'invest':
-      return <Invest navigate={navigate} isLoggedIn={isLoggedIn} />;
+      return (
+        <Invest
+          navigate={navigate}
+          replaceNavigate={replaceNavigate}
+          isLoggedIn={isLoggedIn}
+          routeParam={param}
+        />
+      );
     // 风险测评 / 适当性（2026-12-03）：申购前的用户侧风险等级，结果存 data.js riskAssessments
     case 'risk-assessment':
       return <RiskAssessment goBack={goBack} />;
