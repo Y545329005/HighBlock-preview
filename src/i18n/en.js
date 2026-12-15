@@ -1738,9 +1738,10 @@ export const en = {
   // ── 认购进度（2026-12-06 三轮）──
   '认购进度': 'Subscriptions',
   '交易进度': 'Orders',
+  '待确认申请': 'Pending applications',
   '待确权金额': 'Amount pending confirmation',
   '资金已冻结，确权时自动扣款；无需另行缴款。': 'Funds are frozen and will be debited automatically on confirmation; no separate payment is needed.',
-  '需要调整认购安排？': 'Need to adjust the subscription?',
+  '需要调整交易安排？': 'Need to adjust a transaction?',
   '已退款': 'Refunded',
   '项目列表': 'Projects',
   '基金列表': 'Funds',

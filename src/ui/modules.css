@@ -122,8 +122,7 @@
 @media (max-width: 360px) {
   .hb-plan-btn { font-size: var(--hb-text-sm); }
 }
-/* 交易进度（2026-12-15 统一页）：基金签筛选条 + 基金订单补充信息 + 空态 */
-.hb-plan-filters { margin-top: var(--hb-s3); }
+/* 交易进度（2026-12-15 统一页）：基金订单补充信息 + 空态 */
 .hb-plan-type {
   margin-left: 2px;
   font-size: var(--hb-text-2xs);

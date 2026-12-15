@@ -8,20 +8,22 @@ import {
   getManagerForUser, currentUser,
 } from '../mock/data';
 import { useLang } from '../i18n';
-import { HbSheet, HbButton, HbTabs, HbChips } from '../ui/components';
+import { HbSheet, HbButton, HbTabs } from '../ui/components';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
 // 交易进度（2026-12-15 统一页；原「缴款计划」→「认购进度」→「交易进度」）
 //
-// 一个账户级进度页，基金在前、项目在后（基金优先）：
-//   · 基金签（默认）：基金申购/赎回订单（all/pending/confirmed 筛选），待确认可撤销；
-//   · 项目签：项目认购订单（待确权/已确权/已结束），待确权可撤销；
+// 一个账户级进度页，基金在前、项目在后（基金优先）；两签共用同一套版式：
+//   顶部同款 .hb-svc-sum 汇总卡 → 状态分组「待处理 → 已完成 → 已结束」→ 同骨架订单卡
+//   → 空态 → 底部顾问卡。待处理永远置顶，不再有基金筛选条。
+//   · 基金签（默认）：待确认（申购/赎回）→ 已成交 → 已结束（已驳回/已撤销）；
+//   · 项目签：待确权 → 已确权 → 已结束（已退款/已撤销）。
 // 两域待确认卡共用同一套 .hb-plan-card 与 44px 胶囊双键，撤销共用同一个 HbSheet 确认层。
 // 原 #fund-orders 的完整基金台账并入本页基金签，旧路由重定向到 #payment-plan/funds。
 // 路由参数：
 //   #payment-plan                         → 基金签（默认）
-//   #payment-plan/funds[/pending]         → 基金签（可带待确认筛选）
+//   #payment-plan/funds[/pending]         → 基金签（旧 pending 深链兼容，分组始终待确认置顶）
 //   #payment-plan/projects[ /<orderId> ]   → 项目签（可定位高亮订单）
 //   #payment-plan/<orderId>               → 旧深链兼容：项目签 + 定位
 const SYM = { USD: 'US$', CNY: 'CN¥', HKD: 'HK$' };
@@ -36,11 +38,6 @@ const FUND_STATUS_META = {
   [FUND_ORDER_STATUS.REJECTED]: { key: '已驳回', tone: 'plain' },
   [FUND_ORDER_STATUS.CANCELLED]: { key: '已撤销', tone: 'plain' },
 };
-const FUND_FILTERS = [
-  { key: 'all', label: '全部' },
-  { key: FUND_ORDER_STATUS.PENDING, label: '待确认' },
-  { key: FUND_ORDER_STATUS.CONFIRMED, label: '已成交' },
-];
 // 基金订单时间：今天 / 昨天 / 今年内 M月D日 / 跨年带年份，结尾到分（原 FundOrders 同款）。
 function formatWhen(stamp, lang, t) {
   const matched = String(stamp || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
@@ -78,13 +75,7 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
   const initialFocusId = initialTab === 'projects'
     ? (routeParam === 'projects' ? (subParam || null) : (isTabKey(routeParam) ? null : (routeParam || null)))
     : null;
-  const initialFundFilter = initialTab === 'funds'
-    ? (subParam === 'pending'
-      ? FUND_ORDER_STATUS.PENDING
-      : (subParam === FUND_ORDER_STATUS.CONFIRMED ? FUND_ORDER_STATUS.CONFIRMED : 'all'))
-    : 'all';
   const [tab, setTab] = useState(initialTab);
-  const [fundFilter, setFundFilter] = useState(initialFundFilter);
   const [cancelTarget, setCancelTarget] = useState(null);
   const focusRef = useRef(null);
   const focusId = initialFocusId;
@@ -110,33 +101,34 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
   }, {});
   const hasPending = pending.length > 0;
 
-  // ── 基金订单 ──────────────────────────────────────────────
+  // ── 基金订单（与项目签同构：待確認 → 已成交 → 已結束）──────────
   const allFundOrders = myFundOrders();
   const fundPending = allFundOrders.filter((o) => o.status === FUND_ORDER_STATUS.PENDING);
-  const visibleFundOrders = fundFilter === 'all'
-    ? allFundOrders
-    : allFundOrders.filter((o) => o.status === fundFilter);
-  const fundFilterItems = FUND_FILTERS.map((f) => ({
-    key: f.key,
-    label: f.key === FUND_ORDER_STATUS.PENDING && fundPending.length > 0
-      ? `${t(f.label)} ${fundPending.length}`
-      : t(f.label),
-  }));
+  const fundDone = allFundOrders.filter((o) => o.status === FUND_ORDER_STATUS.CONFIRMED);
+  const fundClosed = allFundOrders.filter((o) => (
+    o.status === FUND_ORDER_STATUS.REJECTED || o.status === FUND_ORDER_STATUS.CANCELLED
+  ));
+  const fundPendingSubscribe = fundPending.filter((o) => o.type === 'subscribe').length;
+  const fundPendingRedeem = fundPending.filter((o) => o.type === 'redeem').length;
 
-  // ── 页签 / 筛选切换（同步 hash，用 replace 不压栈）────────────
+  // ── 页签切换（同步 hash，用 replace 不压栈）───────────────────
   const changeTab = (key) => {
     setTab(key);
     if (replaceNavigate) replaceNavigate(key === 'funds' ? '#payment-plan/funds' : '#payment-plan/projects');
   };
-  const changeFundFilter = (key) => {
-    setFundFilter(key);
-    if (replaceNavigate) {
-      const suffix = key === FUND_ORDER_STATUS.PENDING
-        ? '/pending'
-        : key === FUND_ORDER_STATUS.CONFIRMED ? '/confirmed' : '';
-      replaceNavigate(`#payment-plan/funds${suffix}`);
-    }
-  };
+
+  // 两签共用同一套状态分组：待处理 → 已完成 → 已结束；空段不渲染。
+  const renderSection = (title, rows, renderItem) => (
+    rows.length === 0 ? null : (
+      <div className="hb-sec" key={title}>
+        <div className="hb-sec-h">
+          {title}
+          <small>{rows.length} {t('项')}</small>
+        </div>
+        {rows.map(renderItem)}
+      </div>
+    )
+  );
 
   // ── 撤销（项目认购 / 基金申赎共用确认层）────────────────────
   const doCancel = () => {
@@ -181,6 +173,9 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
           <span className="hb-plan-sub">{subLine(o)}</span>
           <span className={`hb-plan-status hb-plan-status--${tone}`}>{statusLabel(o)}</span>
         </div>
+        {isPending ? (
+          <p className="hb-plan-fnote">{t('资金已冻结，确权时自动扣款；无需另行缴款。')}</p>
+        ) : null}
         <div className={`hb-plan-actions${isPending ? '' : ' is-one'}`}>
           <button
             type="button"
@@ -238,7 +233,7 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
           <span className="hb-plan-amount">{main.v}</span>
         </div>
         <div className="hb-plan-card-meta">
-          <span className="hb-plan-sub">{main.k} · {o.id} · {formatWhen(o.createdAt, lang, t)}</span>
+          <span className="hb-plan-sub">{o.id} · {main.k} · {formatWhen(o.createdAt, lang, t)}</span>
           <span className={`hb-plan-status hb-plan-status--${meta.tone}`}>{t(meta.key)}</span>
         </div>
         {rows.length > 0 ? (
@@ -320,19 +315,19 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
         <div className="hb-body">
           {tab === 'funds' ? (
             <>
-              <div className="hb-plan-filters">
-                <HbChips
-                  items={fundFilterItems}
-                  value={fundFilter}
-                  onChange={changeFundFilter}
-                  ariaLabel={t('交易进度')}
-                />
+              <div className="hb-svc-sum">
+                <div className="hb-svc-sum-k">{t('待确认申请')}</div>
+                <div className="hb-svc-sum-v">{fundPending.length}{lang === 'en' ? '' : ` ${t('项')}`}</div>
+                <div className="hb-svc-sum-s">
+                  {t('申购')} {fundPendingSubscribe}{lang === 'en' ? '' : ` ${t('项')}`} · {t('赎回')} {fundPendingRedeem}{lang === 'en' ? '' : ` ${t('项')}`}
+                </div>
               </div>
-              {visibleFundOrders.length === 0 ? (
+              {renderSection(t('待确认'), fundPending, renderFundOrder)}
+              {renderSection(t('已成交'), fundDone, renderFundOrder)}
+              {renderSection(t('已结束'), fundClosed, renderFundOrder)}
+              {allFundOrders.length === 0 ? (
                 <div className="hb-plan-empty">{t('暂无交易记录')}</div>
-              ) : (
-                visibleFundOrders.map((o) => renderFundOrder(o))
-              )}
+              ) : null}
             </>
           ) : (
             <>
@@ -351,51 +346,25 @@ export default function PaymentPlan({ navigate, replaceNavigate, goBack, setToas
                   {hasPending ? `${pending.length} ${t('笔待确权')}` : t('所有认购均已处理')}
                 </div>
               </div>
-              {hasPending ? (
-                <div className="hb-sec">
-                  <div className="hb-sec-h">
-                    {t('待确权')}
-                    <small>{pending.length} {t('项')}</small>
-                  </div>
-                  {pending.map((o) => renderOrder(o))}
-                </div>
+              {renderSection(t('待确权'), pending, renderOrder)}
+              {renderSection(t('已确权'), done, renderOrder)}
+              {renderSection(t('已结束'), closed, renderOrder)}
+              {orders.length === 0 ? (
+                <div className="hb-plan-empty">{t('暂无交易记录')}</div>
               ) : null}
-              {done.length > 0 ? (
-                <div className="hb-sec">
-                  <div className="hb-sec-h">
-                    {t('已确权')}
-                    <small>{done.length} {t('项')}</small>
-                  </div>
-                  {done.map((o) => renderOrder(o))}
-                </div>
-              ) : null}
-              {closed.length > 0 ? (
-                <div className="hb-sec">
-                  <div className="hb-sec-h">
-                    {t('已结束')}
-                    <small>{closed.length} {t('项')}</small>
-                  </div>
-                  {closed.map((o) => renderOrder(o))}
-                </div>
-              ) : null}
-              {hasPending ? (
-                <p className="hb-note" style={{ marginTop: 'var(--hb-s4)' }}>
-                  {t('资金已冻结，确权时自动扣款；无需另行缴款。')}
-                </p>
-              ) : null}
-              <div className="hb-svc-adv">
-                <div className="hb-svc-adv-main">
-                  <div className="hb-svc-adv-k">{t('需要调整认购安排？')}</div>
-                  <div className="hb-svc-adv-n">
-                    {manager ? `${manager.name} · ${t(manager.role || '专属客户经理')}` : t('专属客户经理')}
-                  </div>
-                </div>
-                <button type="button" className="hb-svc-adv-go" onClick={() => navigate('#advisor')}>
-                  {t('联系顾问')} ›
-                </button>
-              </div>
             </>
           )}
+          <div className="hb-svc-adv">
+            <div className="hb-svc-adv-main">
+              <div className="hb-svc-adv-k">{t('需要调整交易安排？')}</div>
+              <div className="hb-svc-adv-n">
+                {manager ? `${manager.name} · ${t(manager.role || '专属客户经理')}` : t('专属客户经理')}
+              </div>
+            </div>
+            <button type="button" className="hb-svc-adv-go" onClick={() => navigate('#advisor')}>
+              {t('联系顾问')} ›
+            </button>
+          </div>
         </div>
       </div>
       {/* 撤销确认层：项目认购 / 基金申赎共用同一套（HbSheet + .hb-danger-note + 危险键） */}
