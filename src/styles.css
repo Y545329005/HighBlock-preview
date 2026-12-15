@@ -5075,6 +5075,60 @@ input, select, textarea {
   color: var(--text-secondary);
 }
 
+/* 步骤二折叠引导卡（2026-12-15）：默认收起登记表单与注意，点击后展开 */
+.fund-deposit-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+  width: 100%;
+  min-height: 56px;
+  padding: 11px 12px;
+  border: 1px solid var(--hb-line);
+  border-left: 3px solid var(--hb-gold);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+  font-family: inherit;
+  text-align: left;
+  color: var(--hb-text);
+}
+
+.fund-deposit-toggle:active {
+  background: var(--hb-panel);
+}
+
+.fund-deposit-toggle-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fund-deposit-toggle-main strong {
+  font-size: var(--hb-text-md);
+  font-weight: 600;
+  color: var(--hb-text);
+}
+
+.fund-deposit-toggle-main span {
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+
+.fund-deposit-toggle-chev {
+  flex-shrink: 0;
+  color: var(--hb-muted);
+  transition: transform 0.18s ease;
+}
+
+.fund-deposit-toggle.is-open {
+  margin-bottom: var(--hb-s2);
+}
+
+.fund-deposit-toggle.is-open .fund-deposit-toggle-chev {
+  transform: rotate(180deg);
+}
+
 /* 注意（2026-12-14）：三种「钱出去才发作」的失败，放在登记之后、页尾之前 */
 .fund-deposit-notes {
   margin: var(--space-5) 0 var(--space-2);

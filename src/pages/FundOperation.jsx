@@ -49,6 +49,8 @@ export default function FundOperation({ mode, navigate, goBack }) {
   // 资金去向（2026-11-13 RO 补充会议）：A 现金账户（默认）/ B 委托账户。
   // 只有「已授权可见」的委托账户才作为选项——未授权账户连入金去向都不该出现。
   const [depositTarget, setDepositTarget] = useState('cash');
+  // 入金步骤二默认折叠（2026-12-15 标注）：先看转账信息，点引导卡再展开登记表单
+  const [depositFormOpen, setDepositFormOpen] = useState(false);
   // 2026-12-05：委托账户整体隐藏时，入金去向不再提供委托选项（B 户不可达）。
   const mandateHidden = isFeatureHidden('mandate');
   const mandate = mandateHidden
@@ -332,7 +334,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
         <AccountRow rowKey="ref" label={t('参考代码')} value={refCode} mono copiedKey={copiedKey} onCopy={copy} />
         <p className="fund-acct-warn">
           <AlertTriangle size={14} />
-          <span>{t('汇款时请在【备注 / 给收款人的信息】栏填写参考代码，否则可能导致入金处理延迟；部分银行需同时填写「账单编号」。')}</span>
+          <span>{t('汇款备注请填参考代码，否则入账可能延迟；部分银行另需填「账单编号」。')}</span>
         </p>
 
         <AccountRow rowKey="bankNameEn" label={t('银行名称')} value={acc.bankNameEn || acc.bank} long copiedKey={copiedKey} onCopy={copy} />
@@ -349,7 +351,23 @@ export default function FundOperation({ mode, navigate, goBack }) {
         <h2 className="fund-step-title">{t('转账后登记')}</h2>
       </div>
 
-      <div className="card fund-operation-form">
+      <button
+        type="button"
+        className={`fund-deposit-toggle${depositFormOpen ? ' is-open' : ''}`}
+        aria-expanded={depositFormOpen}
+        aria-controls="fund-deposit-form"
+        onClick={() => setDepositFormOpen((v) => !v)}
+      >
+        <span className="fund-deposit-toggle-main">
+          <strong>{t('已转账？点此登记')}</strong>
+          <span>{t('填写金额与回执，提交后财务核对入账')}</span>
+        </span>
+        <ChevronDown size={18} aria-hidden="true" className="fund-deposit-toggle-chev" />
+      </button>
+
+      {depositFormOpen && (
+        <>
+      <div className="card fund-operation-form" id="fund-deposit-form">
         {!mandateHidden && mandate.state === 'active' && mandate.account && (
           <div className="form-group">
             <label className="form-label">{t('资金去向')}</label>
@@ -412,6 +430,8 @@ export default function FundOperation({ mode, navigate, goBack }) {
           <li>{t('本地转账一般即时到账；跨境电汇 1–3 个工作日，以银行为准。')}</li>
         </ul>
       </div>
+        </>
+      )}
 
     </>
   );
@@ -488,11 +508,11 @@ export default function FundOperation({ mode, navigate, goBack }) {
         </div>
       </div>
 
-      <p className="text-muted text-sm fund-operation-note">
-        {isDeposit
-          ? t('资金进入 HighBlock 客户资金账户，财务核对后上账。')
-          : `${t('提现打款至本人白名单户口，财务复核后汇出。')}`}
-      </p>
+      {!isDeposit && (
+        <p className="text-muted text-sm fund-operation-note">
+          {t('提现打款至本人白名单户口，财务复核后汇出。')}
+        </p>
+      )}
 
       {!isDeposit && !hasNoCard && renderWithdraw()}
 

@@ -127,13 +127,14 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
   const credentialsSub = piState !== 'verified' || !risk
     ? `${t('专业投资者')} ${t(pi.label)} · ${t(riskItem.label)}`
     : undefined;
+  // 投资移民配套（2026-12-15 标注）：紧跟「个人信息」下方——CIES 客群与 PI 客群重合，
+  // 入口贴着含 PI 状态摘要的身份行；同时保留 featureEntry 三态开关，不另做门控。
+  const ciesEntry = featureEntry('cies', '#cies');
   // 服务与记录（2026-12-05）：只留「我手里有什么」。
   // 待办页已下线：动作类提示留在拦截点（申购 / 认购 / 认证），等待类留在业务页；
   // 角标不再有承载——一个数着「等平台」的角标永远清不掉，只是噪音。
   // 2026-12-06：咨询记录从财富页移到这里——它是服务过程，不是资产。
-  const ciesEntry = featureEntry('cies', '#cies');
   const primaryItems = [
-    ...(ciesEntry ? [{ icon: Landmark, label: '投资移民配套', hash: ciesEntry.hash }] : []),
     { icon: FolderOpen, label: '文件中心', hash: '#documents' },
     { icon: MessageCircle, label: '咨询记录', hash: '#inquiries' },
     { icon: Footprints, label: '年度投资足迹', hash: '#annual-review' },
@@ -213,6 +214,17 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
             onClick={() => navigate('#personal-info')}
             ariaLabel={t('个人信息')}
           />
+          {/* 投资移民配套（2026-12-15 标注）：放在个人信息正下方，与 PI 认证关系相邻 */}
+          {ciesEntry ? (
+            <HbRow
+              icon={<Landmark size={16} aria-hidden="true" />}
+              label={t('投资移民配套')}
+              sub={t('平台资产与交易证明')}
+              chevron
+              onClick={() => navigate(ciesEntry.hash)}
+              ariaLabel={t('投资移民配套')}
+            />
+          ) : null}
           {/* 站内信（2026-12-10 标注）：消息属于账户域，不是每次打开都要看的东西。
               从探索页头右端降到「我的」列表一行，行尾只挂未读数，不再占工具位。 */}
           <HbRow
