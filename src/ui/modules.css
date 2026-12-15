@@ -163,7 +163,6 @@
   color: var(--hb-muted);
 }
 
-
 /* 入口卡：探索页 / 资产页共用，进新模块的唯一正向入口 */
 .hb-entry {
   display: flex;
@@ -2832,19 +2831,22 @@ button.cies-doc-latest:active { opacity: 0.7; }
   letter-spacing: var(--hb-tracking-display);
   color: var(--hb-text);
 }
-.hb-home-date {
-  margin: 6px 0 0;
-  font-size: var(--hb-text-sm);
-  color: var(--hb-muted);
-}
-
+/* 資產卡（2026-12-15 二改）：整卡可點 → 資產總覽；去掉現金/持倉行，
+   高度約 163 → 116；右上去向圖示承擔入口暗示，不再另設「持倉 ›」子按鈕。 */
 .hb-home-hero {
+  display: block;
   position: relative;
   overflow: hidden;
+  width: 100%;
   margin: var(--hb-s4) 0 0;
+  padding: 16px 18px;
+  border: 0;
   border-radius: var(--hb-r4);
-  padding-top: 20px;
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
 }
+.hb-home-hero:active { filter: brightness(0.95); }
 .hb-home-hero-rule {
   position: absolute;
   top: 0;
@@ -2853,41 +2855,43 @@ button.cies-doc-latest:active { opacity: 0.7; }
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--hb-gold) 50%, transparent);
 }
+.hb-home-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+}
+.hb-home-hero-go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -4px -6px -4px 0;
+  border-radius: var(--hb-r-pill);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.86);
+}
 .hb-home-hero .hb-pfolio-v {
+  display: block;
+  margin-top: 6px;
   font-size: var(--hb-display-md);
   letter-spacing: var(--hb-tracking-display);
 }
 .hb-home-pnl {
+  display: block;
   margin-top: 6px;
   font-size: var(--hb-text-sm);
   color: var(--hb-on-dark-pos);
 }
 .hb-home-pnl.is-down { color: var(--hb-on-dark-neg); }
 .hb-home-hero-sub {
+  display: block;
   margin-top: 7px;
   font-size: var(--hb-text-xs);
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.55);
-}
-.hb-home-hero-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--hb-s2);
-  margin-top: 14px;
-  font-size: var(--hb-text-xs);
-  color: rgba(255, 255, 255, 0.66);
-}
-.hb-home-hero-foot button {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin: -12px 0;
-  padding: 12px 0 12px 8px;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: rgba(255, 255, 255, 0.82);
 }
 
 .hb-home-ops {
@@ -2900,7 +2904,6 @@ button.cies-doc-latest:active { opacity: 0.7; }
 .hb-ops-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -2968,88 +2971,236 @@ button.cies-doc-latest:active { opacity: 0.7; }
   font-weight: 700;
   line-height: 1.3;
 }
-.hb-ops-meta {
+/* 下方說明行移除後（2026-12-15 二改）：日期與認購狀態進封面，不另佔一行。 */
+.hb-ops-tag.is-wait {
+  background: var(--hb-warning);
+  color: #fff;
+}
+.hb-ops-when {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  z-index: 1;
   font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .hb-home-quick { margin-top: var(--hb-s4); }
 
-.hb-home-all {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  margin-top: var(--hb-s4);
-  padding: 12px 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--hb-text-md);
-  font-weight: 700;
+/* 左上「我的」頭像未讀角標（2026-12-15 二改）：個人通知未讀數掛回頭像
+   （公告條不再承擔個人通知）；未讀 0 不渲染，>99 顯示 99+。 */
+.hb-home-me-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--hb-r-pill);
+  border: 2px solid var(--hb-bg);
+  background: var(--hb-gold);
   color: var(--hb-text);
-  text-align: left;
-}
-.hb-home-all span {
-  margin-left: auto;
-  color: var(--hb-muted);
-  font-size: var(--hb-text-sm);
-  font-weight: 500;
+  font-size: var(--hb-text-2xs);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
-/* RWA 服務入口行（2026-12-15）：掛首頁快捷之後、全部項目之前；游客分支在雙格之後。
-   居中的灰色塊（與待確權同一套），不進雙格（時間敏感 × 可行動）也不進快捷 4 格
-   （高頻賬戶動作）；一條 row 而已，不是第二個推薦位。 */
-.hb-home-rwa {
+/* 平台公告條（2026-12-15 二改）：低頻後置在 Banner 之後、僅登錄態。
+   數據只讀平台公告（broadcastLogs 全員已發送），不混個人收件箱；
+   點擊打開平台公告面板。無平台公告時整條不渲染。 */
+.hb-home-notice {
   display: flex;
   align-items: center;
-  gap: var(--hb-s3);
+  gap: var(--hb-s2);
   width: 100%;
   margin-top: var(--hb-s4);
-  padding: 11px 13px;
+  padding: 9px 11px;
   border: 0;
   border-radius: var(--hb-r1);
   background: var(--hb-panel);
   font: inherit;
   color: var(--hb-text);
   text-align: left;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.hb-home-rwa:active {
-  background: var(--hb-line);
-}
-.hb-home-rwa-ic {
+.hb-home-notice:active { background: var(--hb-line); }
+.hb-home-notice-tag {
   flex: none;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--hb-r3);
-  background: var(--hb-bg);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-gold-soft);
   color: var(--hb-gold-text);
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  line-height: 1.4;
 }
-.hb-home-rwa-txt {
+.hb-home-notice-txt {
   flex: 1;
   min-width: 0;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.hb-home-rwa-txt b {
-  display: block;
+.hb-home-notice-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--hb-muted);
+}
+
+/* 平台公告面板（HbSheet 內容）：列表不畫行線，靠間距分組。 */
+.hb-home-annlist { display: flex; flex-direction: column; }
+.hb-home-annitem { padding: 12px 0; }
+.hb-home-annitem:first-child { padding-top: 4px; }
+.hb-home-annitem:last-child { padding-bottom: 2px; }
+.hb-home-anntitle {
+  margin: 0;
   font-size: var(--hb-text-md);
   font-weight: 700;
+  color: var(--hb-text);
 }
-.hb-home-rwa-txt small {
-  display: block;
-  margin-top: 2px;
+.hb-home-anndate {
+  margin: 3px 0 0;
   font-size: var(--hb-text-xs);
   color: var(--hb-muted);
 }
-.hb-home-rwa-ch {
-  flex: none;
-  color: var(--hb-muted);
+.hb-home-annbody {
+  margin: 5px 0 0;
+  font-size: var(--hb-text-base);
+  line-height: 1.6;
+  color: var(--hb-text);
+}
+
+/* 首頁服務 Banner（2026-12-15，二改 3:1）：位於快捷 8 格之後、平台公告之前。
+   RWA 代幣化 / 投資移民配套兩張輪播；只啓用一個時渲染單張靜態（無圓點、不自動）。
+   圖片是本地資源（images/home/*.jpg，1028×344），文案壓在左側，右側留視覺主體。 */
+.hb-home-banner {
+  position: relative;
+  margin-top: var(--hb-s4);
+  border-radius: var(--hb-r2);
+  overflow: hidden;
+  background: #0b1f42;
+  touch-action: pan-y;
+}
+.hb-home-banner-track {
+  display: flex;
+  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.hb-home-banner-slide {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  display: block;
+  aspect-ratio: 3 / 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #0b1f42;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-home-banner-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+  transition: filter 0.15s;
+}
+.hb-home-banner-slide:active .hb-home-banner-img { filter: brightness(0.92); }
+.hb-home-banner-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(6, 18, 38, 0.86) 0%, rgba(6, 18, 38, 0.58) 44%, rgba(6, 18, 38, 0.04) 78%);
+}
+.hb-home-banner-copy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: 80%;
+  padding: 14px 18px;
+}
+.hb-home-banner-title {
+  font-size: var(--hb-text-3xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.hb-home-banner-sub {
+  margin-top: 3px;
+  font-size: var(--hb-text-xs);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.75);
+}
+.hb-home-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 8px;
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  color: var(--hb-gold);
+}
+.hb-home-banner-dots {
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+.hb-home-banner-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-home-banner-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0 -10px;
+}
+.hb-home-banner-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--hb-r-pill);
+  background: rgba(255, 255, 255, 0.4);
+  transition: width 0.25s, background 0.25s;
+}
+.hb-home-banner-dot.on::before {
+  width: 16px;
+  background: var(--hb-gold);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-home-banner-track { transition: none; }
+  .hb-home-banner-dot::before { transition: none; }
 }
 
 .hb-home-guest { margin-top: var(--hb-s5); }

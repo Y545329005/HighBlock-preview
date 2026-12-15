@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ClipboardList, Calendar, Headphones, CheckCheck, Coins, Landmark } from 'lucide-react';
-import { notifications, currentUser, markNotificationRead } from '../mock/data';
+import { notificationsOf, markNotificationRead } from '../mock/data';
 import { useLang } from '../i18n';
 import { HbEmpty, HbTabs } from '../ui/components';
 import '../ui/tokens.css';
@@ -35,7 +35,7 @@ export default function Notifications({ navigate, goBack }) {
   const [, setRefresh] = useState(0);
 
   // 2026-09-11 定向通知后：收件箱 = 全员通知（无 toUserId）+ 发给当前用户的通知
-  const myNotifications = notifications.filter(n => !n.toUserId || n.toUserId === currentUser.id);
+  const myNotifications = notificationsOf();
 
   const list = myNotifications
     .filter(n => tab === 'all' || n.type === tab)

@@ -7782,6 +7782,16 @@ export const notifications = [
   },
 ];
 
+// 收件箱口径单一出口（2026-12-15）：首页公告条 / 「我的」未读数 / 消息页共用。
+// 全员通知（无 toUserId）+ 发给当前用户；unread 在集合上再过滤 !read。
+export function notificationsOf(userId = currentUser.id) {
+  return notifications.filter((n) => !n.toUserId || n.toUserId === userId);
+}
+
+export function unreadNotificationsOf(userId = currentUser.id) {
+  return notificationsOf(userId).filter((n) => !n.read);
+}
+
 // 通知类型语义元数据（2026-08-14 广播台账化）：后台/用户侧统一语义
 // subscription 主色蓝 / event 金 / wallet 绿 / service 橙（对齐用户侧 Notifications.jsx typeMeta）
 export const NOTICE_TYPE_META = {
@@ -7834,6 +7844,16 @@ export const broadcastLogs = [
     scheduledAt: null,
   },
 ];
+
+// 平台公告（2026-12-15 首页二改）：公告条只放平台公告，不混入个人收件箱。
+// 数据源 = 通知触达的广播台账：只取已发送的全员广播（定向广播 targetUserIds 非空，
+// 属个人消息，留在消息中心）；按 createdAt 倒序。
+export function platformAnnouncements() {
+  return broadcastLogs
+    .filter((l) => l.status === 'sent' && !(l.targetUserIds && l.targetUserIds.length))
+    .slice()
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
 
 export function markNotificationRead(id) {
   const n = notifications.find(item => item.id === id);

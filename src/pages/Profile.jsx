@@ -1,5 +1,5 @@
 import { Settings, Info, Copy, User, HelpCircle, ArrowLeft, Star, CalendarDays, ArrowLeftRight, FolderOpen, Footprints, Landmark, Bell } from 'lucide-react';
-import { currentUser, getInvestorNo, getRiskAssessment, notifications } from '../mock/data';
+import { currentUser, getInvestorNo, getRiskAssessment, unreadNotificationsOf } from '../mock/data';
 import { kycMetaOf, piMetaOf, piStateOf } from '../lib/accountStatus';
 import AccountManager from '../components/AccountManager';
 import { maskEmail, copyText } from '../lib';
@@ -100,10 +100,9 @@ export default function Profile({ navigate, goBack, setToast, isLoggedIn = true 
   ];
 
   const investorNo = getInvestorNo(currentUser.id);
-  // 站内信（2026-12-10）：入口从探索页头搬到这里，未读口径沿用原实现——
-  // 全员通知 + 发给当前用户、且未读。这条口径只有一处，改的时候不要各算一遍。
-  const unread = notifications
-    .filter((n) => (!n.toUserId || n.toUserId === currentUser.id) && !n.read).length;
+  // 站内信（2026-12-10）：入口从探索页头搬到这里，未读口径走 data.js 单一出口
+  // （全员通知 + 发给当前用户、且未读），与首页公告条、消息页共用一个函数。
+  const unread = unreadNotificationsOf(currentUser.id).length;
   const handleCopyInvestorNo = () => {
     copyText(investorNo);
     setToast(t('已复制'));

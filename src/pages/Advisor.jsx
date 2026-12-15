@@ -123,7 +123,7 @@ export default function Advisor({ navigate, goBack, setToast }) {
           </div>
 
           <div className="hb-sec">
-            <div className="hb-sec-h">{t('预约面谈')}</div>
+            <div className="hb-sec-h">{t('预约会面')}</div>
             <div className="hb-adv-days">
               {days.map((d) => {
                 const v = iso(d);
@@ -190,7 +190,7 @@ export default function Advisor({ navigate, goBack, setToast }) {
           ) : null}
 
           <p className="hb-note" style={{ marginTop: 'var(--hb-s5)' }}>
-            {t('预约只代表面谈时间，不代表任何产品额度或成交安排。')}
+            {t('预约只代表会面时段，不代表任何产品认购或成交安排。')}
           </p>
         </div>
       </div>
