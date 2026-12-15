@@ -1737,6 +1737,7 @@ export const en = {
   '提交后按最近净值即时确认，回款立即进入可用余额。': 'Submitted orders confirm at the latest NAV immediately and proceeds go straight to your available balance.',
   // ── 认购进度（2026-12-06 三轮）──
   '认购进度': 'Subscriptions',
+  '交易进度': 'Orders',
   '待确权金额': 'Amount pending confirmation',
   '资金已冻结，确权时自动扣款；无需另行缴款。': 'Funds are frozen and will be debited automatically on confirmation; no separate payment is needed.',
   '需要调整认购安排？': 'Need to adjust the subscription?',
@@ -3478,6 +3479,8 @@ export const en = {
   '持仓生效': 'Holding active',
   '管理认购 ›': 'Manage subscription ›',
   '撤销后，已冻结的认购金额将即时释放回可用余额。': 'After cancellation, the frozen subscription amount is released to your available balance immediately.',
+  '撤销后，已冻结的申购金额将即时释放回可用余额。': 'After cancellation, the frozen subscription amount is released to your available balance immediately.',
+  '撤销后，已冻结的赎回份额将即时释放回持仓。': 'After cancellation, the frozen redemption units are released back to your holdings immediately.',
   '手写签名区': 'Signature area',
   '扣款方式': 'Payment method',
   '扣款账户': 'Paying account',

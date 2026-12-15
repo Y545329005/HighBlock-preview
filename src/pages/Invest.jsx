@@ -6,6 +6,7 @@ import {
   getLiveProjectById,
   getProjectPortfolio,
   getProjectOrders,
+  myFundOrders, FUND_ORDER_STATUS,
   getPlatformTotalHKD,
   getMyExitProgress,
   getFundPortfolio,
@@ -129,6 +130,14 @@ export default function Invest({ navigate, isLoggedIn = true }) {
   // 待处理只收「待定价确权」：未获配退款与已撤销是终态，进历史。
   const pending = orders.filter((o) => o.status === 'pending_confirm');
   const closed = orders.filter((o) => o.status === 'refunded' || o.status === 'cancelled');
+  // 统一交易进度格的状态点：基金待确认（申购/赎回）+ 项目待确权，任一存在即亮（不显示笔数）。
+  const fundPendingCount = myFundOrders().filter((o) => o.status === FUND_ORDER_STATUS.PENDING).length;
+  const hasInFlightOrders = pending.length > 0 || fundPendingCount > 0;
+  const progressAria = [
+    t('交易进度'),
+    fundPendingCount > 0 ? `${t('待确认')} ${fundPendingCount}` : null,
+    pending.length > 0 ? `${t('待确权')} ${pending.length}` : null,
+  ].filter(Boolean).join(' · ');
   const exits = getMyExitProgress();
   const activeExits = exits.filter((e) => e.status !== 'completed');
   const doneExits = exits.filter((e) => e.status === 'completed');
@@ -244,9 +253,9 @@ export default function Invest({ navigate, isLoggedIn = true }) {
               </section>
 
               {/* 服务（2026-12-06 二轮）：组合结构换下咨询记录——后者是服务过程，不是资产；
-                  移到「我的 → 服务与记录」。2026-12-15：认购进度并入宫格第 4 格（同一套
-                  .asset-tile）；有持仓 4 格、无持仓 2 格并排。待确权只做无数字状态点，
-                  不显示笔数（等平台确权不是用户待办），笔数留在进度页汇总卡。 */}
+                  移到「我的 → 服务与记录」。2026-12-15：统一「交易进度」并入宫格第 4 格
+                  （同一套 .asset-tile）；有持仓 4 格、无持仓 2 格并排。基金待确认（申购/赎回）
+                  或项目待确权任一存在即亮无数字状态点；笔数留给统一进度页。 */}
               <div className={`asset-grid hb-invest-svc${hasHoldings ? '' : ' is-two'}`}>
                 {hasHoldings ? (
                   <button type="button" className="asset-tile asset-tile--indigo" onClick={() => navigate('#briefing')}>
@@ -268,15 +277,13 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                   type="button"
                   className="asset-tile asset-tile--teal"
                   onClick={() => navigate('#payment-plan')}
-                  aria-label={pending.length > 0
-                    ? `${t('认购进度')} · ${pending.length} ${t('笔待确权')}`
-                    : t('认购进度')}
+                  aria-label={progressAria}
                 >
                   <span className="asset-tile-ico">
                     <ClipboardList size={18} aria-hidden="true" />
-                    {pending.length > 0 ? <span className="hb-invest-plan-dot" aria-hidden="true" /> : null}
+                    {hasInFlightOrders ? <span className="hb-invest-plan-dot" aria-hidden="true" /> : null}
                   </span>
-                  <span className="asset-tile-t">{lang === 'en' ? t('订单') : t('认购进度')}</span>
+                  <span className="asset-tile-t">{t('交易进度')}</span>
                 </button>
               </div>
 

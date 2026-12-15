@@ -49,8 +49,9 @@ export default function Funds({ navigate, goBack, isLoggedIn = true }) {
 
   const orders = isLoggedIn ? myFundOrders() : [];
   const pendingOrders = orders.filter((o) => o.status === FUND_ORDER_STATUS.PENDING);
-  const pendingSubscribeHKD = pendingOrders
-    .filter((o) => o.type === 'subscribe')
+  const pendingSubscribeOrders = pendingOrders.filter((o) => o.type === 'subscribe');
+  const pendingRedeemOrders = pendingOrders.filter((o) => o.type === 'redeem');
+  const pendingSubscribeHKD = pendingSubscribeOrders
     .reduce((sum, o) => sum + convertToHKD(Number(o.amount) || 0, o.currency || 'HKD'), 0);
   const pendingRedeemHKD = p.pendingRedeemHKD || 0;
   const statements = isLoggedIn ? myFundStatements() : [];
@@ -91,14 +92,21 @@ export default function Funds({ navigate, goBack, isLoggedIn = true }) {
           </section>
 
           <div className="hb-fund-quick">
-            <div className="hb-fund-quick-cell">
+            {/* 2026-12-15：待确认/赎回中不是死数字，点进统一交易进度页的基金签待确认筛选 */}
+            <button type="button" className="hb-fund-quick-cell" onClick={() => navigate('#payment-plan/funds/pending')}>
               <span className="hb-fund-quick-k">{t('买入待确认')}</span>
               <b className="hb-fund-quick-v">{formatExactAmount(pendingSubscribeHKD)}</b>
-            </div>
-            <div className="hb-fund-quick-cell">
+              {pendingSubscribeOrders.length > 0 ? (
+                <span className="hb-fund-quick-go">{t('待确认')} {pendingSubscribeOrders.length} ›</span>
+              ) : null}
+            </button>
+            <button type="button" className="hb-fund-quick-cell" onClick={() => navigate('#payment-plan/funds/pending')}>
               <span className="hb-fund-quick-k">{t('赎回中')}</span>
               <b className="hb-fund-quick-v">{formatExactAmount(pendingRedeemHKD)}</b>
-            </div>
+              {pendingRedeemOrders.length > 0 ? (
+                <span className="hb-fund-quick-go">{t('待确认')} {pendingRedeemOrders.length} ›</span>
+              ) : null}
+            </button>
             <button type="button" className="hb-fund-quick-cell is-action" onClick={() => setSheetOpen(true)}>
               <span className="hb-fund-quick-k">{t('交易与对账')}</span>
               <b className="hb-fund-quick-go">{t('订单')} · {t('对账单')} ›</b>
@@ -190,7 +198,7 @@ export default function Funds({ navigate, goBack, isLoggedIn = true }) {
             sub={`${orders.length} ${t('笔订单')}`}
             value={pendingOrders.length > 0 ? <HbPill tone="gold">{t('待确认')} {pendingOrders.length}</HbPill> : null}
             chevron
-            onClick={() => { setSheetOpen(false); navigate('#fund-orders'); }}
+            onClick={() => { setSheetOpen(false); navigate('#payment-plan/funds'); }}
           />
           <HbRow
             label={t('对账单')}

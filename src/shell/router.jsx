@@ -64,7 +64,7 @@ const InsightDetail = lazy(() => import('../pages/InsightDetail'));
 const DocumentReader = lazy(() => import('../pages/DocumentReader'));
 const SectorDetail = lazy(() => import('../pages/SectorDetail'));
 const HoldingDetail = lazy(() => import('../pages/HoldingDetail'));
-// 服务域（2026-12-05）：分配通知单 + 投后简报 / 规划 / 认购进度（原缴款计划）。
+// 服务域（2026-12-05）：分配通知单 + 投后简报 / 规划 / 交易进度（原认购进度 / 缴款计划）。
 // 专属服务页与待办页均已下线：动作类提示留在拦截点，等待类留在业务页。
 const DistributionNotice = lazy(() => import('../pages/DistributionNotice'));
 const Briefing = lazy(() => import('../pages/Briefing'));
@@ -102,7 +102,6 @@ const FundStatementExports = lazy(() => import('../pages/FundStatementExports'))
 const FundPeriodStatement = lazy(() => import('../pages/FundPeriodStatement'));
 const Receipt = lazy(() => import('../pages/Receipt'));
 const MailPreview = lazy(() => import('../pages/MailPreview'));
-const FundOrders = lazy(() => import('../pages/FundOrders'));
 // 委托账户（2026-11-13）：只读展示 + 成交通知单 + 日结单；2026-11-16 增提取申请页（协议 10）
 const MandateDetail = lazy(() => import('../pages/MandateDetail'));
 const MandateWithdraw = lazy(() => import('../pages/MandateWithdraw'));
@@ -160,7 +159,7 @@ const ConvertDetail = lazy(() => import('../pages/ConvertDetail'));
 const SCREEN_GUARD_PATHS = new Set([
   // 受控文件（2026-12-14）：切离 App 时全白遮罩，避免后台切换后内容仍留在系统任务缩略图里。
   'doc',
-  'funds', 'fund', 'fund-subscribe', 'fund-redeem', 'fund-orders',
+  'funds', 'fund', 'fund-subscribe', 'fund-redeem', 'fund-orders', 'payment-plan',
   'fund-statements', 'fund-statement', 'fund-statement-exports',
   'fund-period-statement', 'receipt', 'mail-preview',
   // 委托账户与日结单同属「持仓/资产类敏感页」，一并纳入防切离展示；
@@ -348,8 +347,9 @@ function renderAppPageInner(path, param, ctx) {
     // 邮件校样页（不挂入口）：param=类型、param2=id、param3=期间结单截止日
     case 'mail-preview':
       return <MailPreview type={param} id={param2} to={param3} goBack={goBack} />;
+    // 2026-12-15：基金订单并进统一「交易进度」页基金签，旧深链重定向（不压栈）
     case 'fund-orders':
-      return <FundOrders navigate={navigate} goBack={goBack} setToast={setToast} />;
+      return <Redirect to="#payment-plan/funds" navigate={navigate} replaceNavigate={replaceNavigate} />;
     // 委托账户（2026-11-13）：只读页面。param = 账户 id / 交易 id / 日结单 id
     case 'mandate-detail':
       return <MandateDetail id={param} navigate={navigate} goBack={goBack} />;
@@ -508,11 +508,19 @@ function renderAppPageInner(path, param, ctx) {
       return <Briefing navigate={navigate} goBack={goBack} />;
     case 'planning':
       return <Planning navigate={navigate} goBack={goBack} />;
-    // 认购进度（2026-12-06 三轮）：原「缴款计划」页；线上直扣后不再排缴款日，
-    // 只列待确权/已确权/已结束。路由名保留 payment-plan，避免旧深链断掉。
-    // 2026-12-15：param 传订单号时定位并高亮对应订单（项目详情「管理认购」）。
+    // 交易进度（2026-12-15 统一页；原「缴款计划」→「认购进度」）：基金签默认 + 项目签；
+    // routeParam=funds|projects（旧 #payment-plan/<orderId> 仍兼容），subParam=筛选/订单号。
     case 'payment-plan':
-      return <PaymentPlan navigate={navigate} goBack={goBack} setToast={setToast} focusId={param} />;
+      return (
+        <PaymentPlan
+          routeParam={param}
+          subParam={param2}
+          navigate={navigate}
+          replaceNavigate={replaceNavigate}
+          goBack={goBack}
+          setToast={setToast}
+        />
+      );
     // 资产域（2026-12-05）：全景财富 / 质押额度；资金日历并入 #calendar/cash
     case 'wealth-overview':
       return <WealthOverview navigate={navigate} goBack={goBack} />;

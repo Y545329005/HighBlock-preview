@@ -122,6 +122,47 @@
 @media (max-width: 360px) {
   .hb-plan-btn { font-size: var(--hb-text-sm); }
 }
+/* 交易进度（2026-12-15 统一页）：基金签筛选条 + 基金订单补充信息 + 空态 */
+.hb-plan-filters { margin-top: var(--hb-s3); }
+.hb-plan-type {
+  margin-left: 2px;
+  font-size: var(--hb-text-2xs);
+  font-weight: 600;
+  color: var(--hb-muted);
+}
+.hb-plan-frows {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.hb-plan-frow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hb-s2);
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-plan-frow b {
+  color: var(--hb-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.hb-plan-fnote {
+  margin: 8px 0 0;
+  font-size: var(--hb-text-xs);
+  line-height: 1.55;
+  color: var(--hb-muted);
+}
+.hb-plan-fnote.is-danger { color: var(--hb-danger); }
+.hb-plan-empty {
+  padding: var(--hb-s8) 0;
+  text-align: center;
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+}
+
 
 /* 入口卡：探索页 / 资产页共用，进新模块的唯一正向入口 */
 .hb-entry {

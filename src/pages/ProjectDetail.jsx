@@ -436,7 +436,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
             {order.status === 'pending_confirm' ? (
               <div className="hb-order-actions">
                 <button type="button" className="hb-order-act" onClick={() => navigate(`#subscription-doc/${order.id}`)}>{t('查看单据 ›')}</button>
-                <button type="button" className="hb-order-act" onClick={() => navigate(`#payment-plan/${order.id}`)}>{t('管理认购 ›')}</button>
+                <button type="button" className="hb-order-act" onClick={() => navigate(`#payment-plan/projects/${order.id}`)}>{t('管理认购 ›')}</button>
               </div>
             ) : (
               <div className="hb-order-actions">
