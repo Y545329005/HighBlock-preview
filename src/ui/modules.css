@@ -1206,30 +1206,6 @@
   overflow-wrap: break-word;
 }
 
-/* 待确权行（2026-12-06 四轮）：没有市值/收益/估值，三列统一用弱化色显示 `--`。 */
-.hb-invest-nums.is-muted .hb-invest-val,
-.hb-invest-nums.is-muted .hb-invest-pnl {
-  color: var(--hb-muted);
-  font-weight: 500;
-  line-height: 1.4;
-}
-.hb-invest-nums.is-muted .hb-invest-date { line-height: 1.4; }
-.hb-invest-nums.is-muted .hb-invest-val svg { color: var(--hb-muted); }
-/* 待确权行没有三列数据：三个 `--` 并排，避免行高被三条空行拉长 */
-.hb-invest-row.is-pending-row .hb-invest-nums {
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.hb-invest-row.is-pending-row .hb-invest-pnl,
-.hb-invest-row.is-pending-row .hb-invest-date { margin-top: 0; }
-.hb-invest-pend-chev {
-  color: var(--hb-muted);
-  flex: none;
-  align-self: center;
-}
-
 /* 分组白卡（方案 A，2026-12-06）：段头收进卡头，行与行之间是发丝线，卡与页面同宽。
    画布仍是白底——只靠 1px 描边分组，不与探索 / 资金两页换底。 */
 .hb-invest-card {
@@ -1351,9 +1327,23 @@
 }
 
 /* 服务入口宫格（2026-12-06 二轮）：复用资金页的 .asset-grid / .asset-tile。
-   有持仓时三格：投后简报 / 组合结构 / 财富规划；无持仓时只剩财富规划，单列铺满。 */
+   2026-12-15：有持仓四格（投后简报 / 组合结构 / 财富规划 / 认购进度）；
+   无持仓两格并排（财富规划 / 认购进度），不再单格铺满。 */
 .hb-invest-svc { margin-top: var(--hb-s3); }
-.asset-grid.is-one { grid-template-columns: 1fr; }
+/* 无持仓时：认购进度 + 财富规划两格并排（2026-12-15 四格宫格后不再单格铺满） */
+.asset-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* 认购进度格的无数字状态点：有待确权（pending_confirm）时才出现，不显示笔数；
+   橙色 = 进行中，白描边把它从 40px 图标底上切出来；全部处理完自动消失。 */
+.hb-invest-plan-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--hb-bg);
+  border-radius: 50%;
+  background: var(--hb-warning);
+}
 
 /* 项目 / 基金页签（2026-12-06 三轮）：与探索页同款的一级页签（金色下划线、墨色文字）。
    标签只放文字；金额留在卡头/行内。 */
@@ -1413,40 +1403,6 @@
   line-height: 1.6;
 }
 .hb-invest-emptyact { padding-bottom: var(--hb-s3); }
-/* 认购进度常驻入口（2026-12-15）：服务宫格下方、页签上方的一行描边入口。 */
-.hb-invest-planlink {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-s2);
-  width: 100%;
-  min-height: 48px;
-  margin-top: var(--hb-s3);
-  padding: 0 var(--hb-s4);
-  border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r4);
-  background: var(--hb-bg);
-  color: var(--hb-text);
-  font: inherit;
-  font-size: var(--hb-text-md);
-  font-weight: 600;
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
-}
-.hb-invest-planlink:active { background: var(--hb-panel); }
-.hb-invest-planlink:focus-visible {
-  outline: 2px solid var(--hb-gold);
-  outline-offset: 2px;
-}
-.hb-invest-planlink-r {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  font-size: var(--hb-text-xs);
-  font-weight: 500;
-  color: var(--hb-muted);
-  white-space: nowrap;
-}
 /* 基金段头入口：基金小计在页签上，这里不重复；12px 文字动作，命中区外扩到 44px */
 .hb-invest-sec-link {
   position: relative;

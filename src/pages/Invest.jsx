@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLang } from '../i18n';
-import { ChevronDown, ChevronRight, Eye, EyeOff, NotebookText, PieChart, Target } from 'lucide-react';
+import { ChevronDown, ChevronRight, ClipboardList, Eye, EyeOff, NotebookText, PieChart, Target } from 'lucide-react';
 import {
   funds,
   getLiveProjectById,
@@ -60,8 +60,6 @@ const shortDate = (v) => String(v || '').slice(0, 10);
 // 行内估值日/净值日只到月日：完整日期在详情页；MM-DD 才放得进右侧三行。
 const md = (v) => (v ? String(v).slice(5, 10) : '');
 const MASK = '••••';
-// 待确权条上的冻结金额：只做状态展示，走概览口径（整数不带 .00）。
-const CCY = { USD: 'US$', CNY: 'CN¥', HKD: 'HK$' };
 
 // 页签记忆（模块级、不落 localStorage）：进基金/持仓详情返回会重挂本页，
 // 组件的 useState 初值会回到默认值。默认已改成基金，若不记这一笔，
@@ -98,32 +96,6 @@ function HoldingRow({ mono, name, pill, meta, value, pnl, pnlDown, date, onOpen 
         </span>
         <span className={`hb-invest-pnl${pnlDown ? ' is-down' : ''}`}>{pnl}</span>
         <span className="hb-invest-date">{date}</span>
-      </span>
-    </button>
-  );
-}
-
-// 待确权行（2026-12-06 四轮）：不是持仓，没有市值/收益/估值，三列一律 `--`；
-// 金额在副行（已冻结），状态用「待确权」胶囊。整行进「认购进度」（#payment-plan）。
-function PendingRow({ name, meta, onOpen }) {
-  const { t } = useLang();
-  return (
-    <button type="button" className="hb-invest-row is-pending-row" onClick={onOpen}>
-      <span className={`hb-invest-mono${monogramOf(name).length > 1 ? ' is-tiny' : ''}`} aria-hidden="true">
-        {monogramOf(name)}
-      </span>
-      <span className="hb-invest-main">
-        <span className="hb-invest-name">
-          <span className="hb-invest-name-text">{name}</span>
-          <HbPill tone="warn">{t('待确权')}</HbPill>
-        </span>
-        <span className="hb-invest-meta">{meta}</span>
-      </span>
-      <span className="hb-invest-nums is-muted">
-        <span className="hb-invest-val">--</span>
-        <span className="hb-invest-pnl">--</span>
-        <span className="hb-invest-date">--</span>
-        <ChevronRight size={14} className="hb-invest-pend-chev" aria-hidden="true" />
       </span>
     </button>
   );
@@ -173,15 +145,16 @@ export default function Invest({ navigate, isLoggedIn = true }) {
   const flagshipRows = fundPf.rows.filter((r) => monthlyFundIds.has(r.fundId));
   const plainFundRows = fundPf.rows.filter((r) => !monthlyFundIds.has(r.fundId));
 
-  const empty = pf.rows.length === 0 && fundPf.rows.length === 0 && pending.length === 0 && closed.length === 0;
+  // 持仓空仓只看已确权持仓（2026-12-15）：待确权不是持仓，订单不再混进项目列表，
+  // 无持仓时走「持仓 0」真实骨架，待确权由服务宫格第 4 格「认购进度」的状态点承接。
+  const empty = pf.rows.length === 0 && fundPf.rows.length === 0;
   // 资格空态（2026-12-07）：没有持仓的真实原因若是「认证没过」，空态要说真话并给出路。
   // 复用探索页进度条同一份「第一道未过的闸门」映射（authNudgeState）；全过（null）才显示普通空态。
   const gate = authNudgeState(currentUser);
   const gateIsPi = gate && (gate.target === '#kyc-pi' || gate.target === '#pi-submitted');
   const hasHoldings = pf.rows.length > 0 || fundPf.rows.length > 0;
-  // 待确权订单也占「项目」这一类：它虽然还不是持仓，但要出现在项目列表里，
-  // 否则只有待确权、没有已确权项目时，项目页签会整段消失。
-  const hasProjectItems = pf.rows.length > 0 || pending.length > 0;
+  // 项目页签只由已确权项目持仓占位（待确权不算持仓）。
+  const hasProjectItems = pf.rows.length > 0;
   const hasFund = fundPf.rows.length > 0;
   // 两类都有才出页签；只有一类时直接展示列表，不造一个空切换。
   const showTabs = hasProjectItems && hasFund;
@@ -271,8 +244,10 @@ export default function Invest({ navigate, isLoggedIn = true }) {
               </section>
 
               {/* 服务（2026-12-06 二轮）：组合结构换下咨询记录——后者是服务过程，不是资产；
-                  移到「我的 → 服务与记录」。无持仓时只剩财富规划，单列铺满。 */}
-              <div className={`asset-grid hb-invest-svc${hasHoldings ? '' : ' is-one'}`}>
+                  移到「我的 → 服务与记录」。2026-12-15：认购进度并入宫格第 4 格（同一套
+                  .asset-tile）；有持仓 4 格、无持仓 2 格并排。待确权只做无数字状态点，
+                  不显示笔数（等平台确权不是用户待办），笔数留在进度页汇总卡。 */}
+              <div className={`asset-grid hb-invest-svc${hasHoldings ? '' : ' is-two'}`}>
                 {hasHoldings ? (
                   <button type="button" className="asset-tile asset-tile--indigo" onClick={() => navigate('#briefing')}>
                     <span className="asset-tile-ico"><NotebookText size={18} aria-hidden="true" /></span>
@@ -289,22 +264,21 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                   <span className="asset-tile-ico"><Target size={18} aria-hidden="true" /></span>
                   <span className="asset-tile-t">{t('财富规划')}</span>
                 </button>
-              </div>
-              {/* 认购进度常驻入口（2026-12-15）：之前只有待确权行与项目详情订单卡两处，
-                  没有待确权单时页面就无法从界面进入；有任一笔项目订单即显示。 */}
-              {orders.length > 0 ? (
                 <button
                   type="button"
-                  className="hb-invest-planlink"
+                  className="asset-tile asset-tile--teal"
                   onClick={() => navigate('#payment-plan')}
+                  aria-label={pending.length > 0
+                    ? `${t('认购进度')} · ${pending.length} ${t('笔待确权')}`
+                    : t('认购进度')}
                 >
-                  <span>{t('认购进度')}</span>
-                  <span className="hb-invest-planlink-r">
-                    {pending.length > 0 ? `${pending.length} ${t('笔待确权')}` : null}
-                    <ChevronRight size={15} aria-hidden="true" />
+                  <span className="asset-tile-ico">
+                    <ClipboardList size={18} aria-hidden="true" />
+                    {pending.length > 0 ? <span className="hb-invest-plan-dot" aria-hidden="true" /> : null}
                   </span>
+                  <span className="asset-tile-t">{lang === 'en' ? t('订单') : t('认购进度')}</span>
                 </button>
-              ) : null}
+              </div>
 
               {/* 项目 / 基金：与探索页同款的一级页签（金色下划线、墨色文字）。
                   Tab 只放文字，金额留在卡头/行内——标签会随语言和数量变长，金额不进去。 */}
@@ -331,22 +305,8 @@ export default function Invest({ navigate, isLoggedIn = true }) {
                       {t('市值')} <b>{hidden ? MASK : (pf.rows.length > 0 ? formatMoney(pf.value) : '--')}</b>
                     </span>
                   </div>
-                  {/* 待确权订单不是持仓，但用户要求把它放进项目列表，用「待确权」状态行。
-                      没有市值/收益/估值，三列显式给 `--`；金额放在副行（已冻结）。
-                      2026-12-14：点行进「认购进度」（#payment-plan），不是直接进回执——
-                      回执是签约那一刻的单据，回答不了「现在到哪一步」。进度页行内再进回执。 */}
-                  {pending.map((o) => {
-                    const project = getLiveProjectById(o.projectId);
-                    const name = project ? projectTitle(project, lang) : o.projectId;
-                    return (
-                      <PendingRow
-                        key={o.id}
-                        name={name}
-                        meta={`${t('已冻结')} ${CCY[o.currency] || 'HK$'}${formatMoney(o.amount)}`}
-                        onOpen={() => navigate(`#payment-plan/${o.id}`)}
-                      />
-                    );
-                  })}
+                  {/* 2026-12-15：待确权订单不再混进持仓列表（不是持仓、无市值/收益/估值）；
+                      统一在服务宫格「认购进度」格查看与管理，项目持仓只列已确权项目。 */}
                   {pf.rows.map((h) => {
                     const project = getLiveProjectById(h.projectId);
                     const name = project ? projectTitle(project, lang) : h.projectName;
