@@ -15,6 +15,9 @@ import { HbEmpty } from '../ui/components';
 //    比 NAV 轴好读。刻度文字**不能画进 svg**——图表用 preserveAspectRatio="none"，
 //    svg 内文字会被横向拉伸；且 svg 内留白会随屏宽缩放在 0.97~1.09 之间漂移，与 HTML 对不齐。
 //    因此刻度是独立的 HTML 栏，留白在 flex 布局层解决。
+// 5) 2026-12-15 收益染色：曲线/面积/末点圆点按**当前激活区间**首尾涨跌染色
+//    （涨 --hb-success-text / 跌 --hb-danger），推翻同日「视觉收口」的 data-blue 方案；
+//    切区间即换色，与区间收益文字的 pos/neg 同一规则。
 const DAY = 86400000;
 const RANGES = [
   { key: '6M', n: 26, label: '近6月' },
@@ -71,6 +74,8 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
   }
   const first = pts[0];
   const last = pts[pts.length - 1];
+  // 曲线方向随激活区间（2026-12-15 收益染色）：首尾涨绿跌红
+  const up = last >= first;
   const scale = navScale(pts, W, H, PAD);
   const line = navPath(pts, W, H, PAD);
 
@@ -157,9 +162,9 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
             stroke="var(--hb-muted)" strokeWidth="1" strokeDasharray="4 4"
             vectorEffect="non-scaling-stroke"
           />
-          <polygon points={`${PAD},${H - PAD} ${line.join(' ')} ${W - PAD},${H - PAD}`} fill="var(--hb-data-blue-soft)" fillOpacity="0.55" stroke="none" />
-          <polyline points={line.join(' ')} fill="none" stroke="var(--hb-data-blue)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          <circle cx={scale.x(pts.length - 1)} cy={scale.y(last)} r="3" fill="var(--hb-data-blue)" />
+          <polygon points={`${PAD},${H - PAD} ${line.join(' ')} ${W - PAD},${H - PAD}`} fill={up ? 'var(--hb-success-soft)' : 'var(--hb-danger-soft)'} fillOpacity="0.55" stroke="none" />
+          <polyline points={line.join(' ')} fill="none" stroke={up ? 'var(--hb-success-text)' : 'var(--hb-danger)'} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <circle cx={scale.x(pts.length - 1)} cy={scale.y(last)} r="3" fill={up ? 'var(--hb-success-text)' : 'var(--hb-danger)'} />
         </svg>
       </div>
 

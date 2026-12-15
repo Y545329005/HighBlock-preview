@@ -925,6 +925,8 @@
   letter-spacing: -.035em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  /* 收益表达数字染绿（2026-12-15）：目标回报/预期年化统一用文字绿档，净值/金额/风险标不染 */
+  color: var(--hb-success-text);
 }
 .hb-fcard-risk {
   font-size: var(--hb-text-sm);
@@ -969,6 +971,11 @@
   fill: var(--hb-panel);
   stroke: none;
 }
+/* 迷你曲线也表达收益（2026-12-15）：窗口首尾涨绿跌红，与详情页走势图同一规则 */
+.hb-fcard-spark svg.is-up .hb-fcard-spark-line { stroke: var(--hb-success-text); }
+.hb-fcard-spark svg.is-up .hb-fcard-spark-area { fill: var(--hb-success-soft); }
+.hb-fcard-spark svg.is-down .hb-fcard-spark-line { stroke: var(--hb-danger); }
+.hb-fcard-spark svg.is-down .hb-fcard-spark-area { fill: var(--hb-danger-soft); }
 /* 三格事实：格间发丝竖线，与详情页的事实行同一语言 */
 .hb-fcard-facts {
   display: flex;
@@ -3508,6 +3515,8 @@ button.cies-doc-latest:active { opacity: 0.7; }
   font-size: var(--hb-display-md);
   line-height: 1.05;
   font-weight: 700;
+  /* 收益表达数字染绿（2026-12-15）：目标回报/预期年化，推翻「保持 --hb-text」旧口径 */
+  color: var(--hb-success-text);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

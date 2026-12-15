@@ -2197,6 +2197,23 @@ function makeNavSeries(seed, sinceInceptionPct, n = 104) {
   return pts;
 }
 
+// 近端下跌样例（2026-12-15 收益染色）：把序列末 weeks 周折向下，让「近 6 月」区间与
+// 卡上迷你曲线染红——涨/跌两个分支的种子都必须有（多状态纪律）。
+// 只用于**无持仓**的产品：有持仓产品的尾段参与持仓收益回溯（f2 的微负分支就依赖它），动不得。
+function foldNavTailDown(series, weeks, dropPct = 0.03) {
+  const pts = series.slice();
+  const n = pts.length;
+  if (weeks < 2 || n <= weeks + 1) return pts;
+  const from = pts[n - weeks - 1];
+  const to = from * (1 - dropPct);
+  for (let i = n - weeks; i < n; i++) {
+    const k = (i - (n - weeks) + 1) / weeks;
+    const zigzag = i === n - 1 ? 0 : (i % 2 ? -1 : 1) * from * 0.001; // 轻微锯齿，别画成一条直线
+    pts[i] = Math.round((from + (to - from) * k + zigzag) * 1000) / 1000;
+  }
+  return pts;
+}
+
 // 净值序列长度按「成立至今」自动推算（2026-10-28 详情页改版）。navSeries 是周频、末点=当前，
 // 长度必须与 inceptionDate 自洽，否则详情页的日期轴会把曲线画到成立之前——
 // 实测 f3 成立 2025-06 却用了默认 104 周（≈2 年），轴首点落到 2024-10，凭空多出 8 个月。
@@ -2418,7 +2435,9 @@ export const funds = [
     termMonths: 0,      // 开放式：月度申赎，无固定存续期
     inceptionDate: '2024-11',
     fundSizeYi: 1.6,
-    navSeries: makeNavSeries(808, 9.6, weeksSince('2024-11')),
+    // 近端下跌样例（2026-12-15 收益染色）：末 15 周折向下 → 近 6 月区间与卡上迷你曲线染红，
+    // 成立以来仍为正。选 f8 因为它无持仓种子，改尾段不破坏任何回溯依赖（f1/f2/f7 都有）。
+    navSeries: foldNavTailDown(makeNavSeries(808, 9.6, weeksSince('2024-11')), 15),
     navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
     economics: { managementFeePct: 1.2, performanceFeePct: 15 },
     dealing: { openFrequency: 'monthly-end', confirmDays: 3, redemptionNoticeDays: 10 },

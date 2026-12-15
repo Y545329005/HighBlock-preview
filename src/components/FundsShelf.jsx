@@ -61,7 +61,8 @@ function sparkOf(series) {
     const y = 33 - ((v - min) / span) * 30; // 3 ~ 33，上下各留 3px
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
-  return { line: pts.join(' '), area: `0,36 ${pts.join(' ')} 240,36`, weeks: src.length };
+  // 方向取窗口首尾（2026-12-15 收益染色）：涨绿跌红，与详情页走势图同一规则
+  return { line: pts.join(' '), area: `0,36 ${pts.join(' ')} 240,36`, weeks: src.length, up: src[src.length - 1] >= src[0] };
 }
 
 export default function FundsShelf({ navigate, piOk }) {
@@ -119,7 +120,7 @@ export default function FundsShelf({ navigate, piOk }) {
                 <span className="hb-fcard-spark-cap">
                   {t('净值走势')} · {spark.weeks} {t('周')}
                 </span>
-                <svg viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <svg viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true" focusable="false" className={spark.up ? 'is-up' : 'is-down'}>
                   <polyline className="hb-fcard-spark-area" points={spark.area} />
                   <polyline className="hb-fcard-spark-line" points={spark.line} />
                 </svg>
