@@ -25,7 +25,7 @@ import '../ui/kit.css';
 
 // 活动详情（2026-12-01 按稿重做）：探索链路的下游页。
 // 版式：满宽封面 → 时间地点事实格 → 名额 → 介绍/议程/看点/主讲人 → 关联项目 → 吸底报名。
-// 报名表单改用统一下拉弹层（HbSheet），语义与其它动作（资料申请、项目咨询）一致。
+// 报名表单改用统一下拉弹层（HbSheet），语义与其它动作（项目咨询等）一致。
 
 export default function EventDetail({ id, navigate, goBack, setToast, isLoggedIn = true }) {
   const { t, lang } = useLang();

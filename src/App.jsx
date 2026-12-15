@@ -54,7 +54,6 @@ const AdminConfig = lazy(() => import('./admin/AdminConfig'));
 const AdminFeatures = lazy(() => import('./admin/AdminFeatures'));
 const AdminLeads = lazy(() => import('./admin/AdminLeads'));
 const AdminCrypto = lazy(() => import('./admin/AdminCrypto'));
-const AdminMaterialRequests = lazy(() => import('./admin/AdminMaterialRequests'));
 // 研报管理（2026-12-14）：只做 PDF 上传/替换，供用户「发送到邮箱」作为附件。
 const AdminInsights = lazy(() => import('./admin/AdminInsights'));
 const AdminDocuments = lazy(() => import('./admin/AdminDocuments'));
@@ -580,7 +579,6 @@ export default function App() {
             {effectiveSub === 'config' && <AdminConfig admin={adminUser} />}
             {effectiveSub === 'leads' && <AdminLeads admin={adminUser} />}
             {effectiveSub === 'crypto' && <AdminCrypto admin={adminUser} />}
-            {effectiveSub === 'material-requests' && <AdminMaterialRequests admin={adminUser} />}
             {/* 发布审批中心（2026-11-27 本地闭环）：审批动作在抽屉（法务审阅 → RO 签发即发布），super 另有回滚/重置 */}
             {effectiveSub === 'publish' && <AdminPublish admin={adminUser} navigate={navigate} />}
             </Suspense>

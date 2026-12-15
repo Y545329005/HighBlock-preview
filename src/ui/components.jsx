@@ -248,7 +248,7 @@ export function HbSourceLinks({ links, title }) {
       {links.map((l, i) => (
         <button key={`${l.url}-${i}`} type="button" onClick={() => openExternal(l.url)}>
           {l.label}
-          {/* 外链给一枚小箭头：这行会跳出 App，和页内的「申请查看」不是同一类动作 */}
+          {/* 外链给一枚小箭头：这行会跳出 App，和页内的「查看」不是同一类动作 */}
           <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
         </button>
       ))}

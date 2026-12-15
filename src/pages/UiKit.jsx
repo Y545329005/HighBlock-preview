@@ -205,7 +205,7 @@ export default function UiKit() {
         </Block>
 
         <Block title="底部弹层" api="<HbSheet open title onClose>">
-          <p className="hb-kit-note">弹层是资料申请、项目咨询两个动作的统一容器。</p>
+          <p className="hb-kit-note">弹层是项目咨询等动作的统一容器。</p>
         </Block>
       </div>
 

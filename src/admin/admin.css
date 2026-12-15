@@ -4798,15 +4798,6 @@
 .admin-question-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .admin-question-text { margin: 0 0 6px; font-size: var(--text-md); line-height: 1.7; }
 
-/* 资料申请（2026-12-06）：项目 / 客户 / 类型 / 备注 / 时间 / 状态 / 操作 */
-.admin-table--materials .admin-table-header,
-.admin-table--materials .admin-table-row {
-  grid-template-columns: minmax(150px, 1.4fr) minmax(110px, 1fr) 120px minmax(170px, 1.8fr) 150px 100px 64px;
-  gap: 12px;
-}
-.admin-table--materials .admin-table-row { cursor: pointer; }
-.admin-table--materials .admin-table-row:hover { background: var(--primary-light); }
-.admin-table--materials .col-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fund-trade-src { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--text-secondary); }
 
 /* 投后（2026-12-06）：分红发放与退出分配。两者都是项目级低频作业，放在项目查看抽屉里，

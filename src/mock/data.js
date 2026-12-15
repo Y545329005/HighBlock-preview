@@ -1529,9 +1529,9 @@ export function getMaterialRequest(projectId, type, userId = myUid()) {
   return materialRequests.find((r) => r.userId === userId && r.projectId === projectId && r.type === type) || null;
 }
 
-// 资料申请工作台（2026-12-06）：申请此前只写不读，用户永远停在「已申请」。
-// 状态只有三态：待处理 / 已提供 / 已拒绝；处理结果通过站内通知回到用户，
-// 项目详情不需要新增 UI（它只显示「已申请」这个事实）。
+// 资料申请（2026-12-06 → 2026-12-15 下线）：项目资料改为 PI 直接查看已投放文件，
+// 用户端不再产生新申请、后台菜单撤下。这里的数据结构、读写函数与旧通知保留，
+// 只用于兼容旧快照与历史通知链接；不要重新接回项目详情的 UI。
 export const MATERIAL_REQUEST_STATUS = { PENDING: 'pending', PROVIDED: 'provided', REJECTED: 'rejected' };
 
 export const materialRequestStatusMeta = {
@@ -1595,82 +1595,145 @@ export const documentAssets = [
   {
     id: 'doc-p1-finance',
     ownerKind: 'project', ownerId: 'p1', materialType: 'finance',
-    title: '财务尽调摘要',
-    subtitle: '2026 年 9 月 · 经审计前数据',
+    title: '財務盡職審查摘要',
+    subtitle: '2026 年 9 月 · 經審計前數據',
     docNo: 'HB-P1-FIN-2026-11',
     pages: 18, sizeMb: 6.4, updatedAt: '2026-11-20',
     accessLevel: 'pi', url: '',
     facts: [
-      { label: '营业收入（2025 年度）', value: 'HK$ 3.82 亿' },
+      { label: '營業收入（2025 年度）', value: 'HK$ 3.82 億' },
       { label: '毛利率', value: '41.2%' },
-      { label: '经营性现金流', value: 'HK$ 4,160 万' },
-      { label: '有息负债', value: 'HK$ 6,800 万' },
-      { label: '主要客户集中度（前五）', value: '58%' },
+      { label: '經營性現金流', value: 'HK$ 4,160 萬' },
+      { label: '有息負債', value: 'HK$ 6,800 萬' },
+      { label: '主要客戶集中度（前五）', value: '58%' },
     ],
     sections: [
-      { h: '一、口径与范围', p: '本摘要基于公司提供的 2023–2025 年度管理账与银行流水整理，尚未经核数师审计。金额单位为港元，汇率按期末中间价折算。' },
-      { h: '二、收入结构', p: '收入主要来自设备交付与年度维护服务，设备交付占比 64%，维护服务占比 36%。维护服务的续约率过去三年保持在 90% 以上，收入可见度高于一次性交付。' },
-      { h: '三、需进一步核实事项', p: '前五大客户中的两家为关联方，交易定价与信用期需在正式尽调中核对；存货周转天数上升 21 天，需确认是否为备货节奏所致。' },
+      { h: '一、口徑與範圍', p: '本摘要基於公司提供的 2023–2025 年度管理賬與銀行流水整理，尚未經核數師審計。金額單位為港元，匯率按期末中間價折算。' },
+      { h: '二、收入結構', p: '收入主要來自設備交付與年度維護服務，設備交付佔比 64%，維護服務佔比 36%。維護服務的續約率過去三年保持在 90% 以上，收入可見度高於一次性交付。' },
+      { h: '三、需進一步核實事項', p: '前五大客戶中的兩家為關聯方，交易定價與信用期需在正式盡職審查中核對；存貨周轉天數上升 21 天，需確認是否為備貨節奏所致。' },
     ],
   },
   {
     id: 'doc-p3-bp',
     ownerKind: 'project', ownerId: 'p3', materialType: 'bp',
-    title: '商业计划书（摘要版）',
-    subtitle: '2026 年 10 月版 · 20 页',
+    title: '商業計劃書（摘要版）',
+    subtitle: '2026 年 10 月版 · 20 頁',
     docNo: 'HB-P3-BP-2026-10',
     pages: 20, sizeMb: 9.2, updatedAt: '2026-10-28',
     accessLevel: 'pi', url: '',
     facts: [
-      { label: '本轮融资规模', value: 'US$ 2,500 万' },
-      { label: '投前估值', value: 'US$ 1.8 亿' },
-      { label: '资金用途', value: '产线扩建 · 海外渠道' },
-      { label: '现有股东', value: '3 家机构 · 2 名创始人' },
+      { label: '本輪融資規模', value: 'US$ 2,500 萬' },
+      { label: '投前估值', value: 'US$ 1.8 億' },
+      { label: '資金用途', value: '產線擴建 · 海外渠道' },
+      { label: '現有股東', value: '3 家機構 · 2 名創始人' },
     ],
     sections: [
-      { h: '一、业务概览', p: '公司为工业视觉检测设备供应商，客户覆盖消费电子与新能源两个行业。核心产品为在线检测系统与配套算法授权。' },
-      { h: '二、增长路径', p: '未来两年计划把海外收入占比从 12% 提升至 30%，主要依靠东南亚与欧洲的渠道合作，不新建直销团队。' },
-      { h: '三、风险提示', p: '海外渠道依赖合作方，收入确认节奏存在不确定性；产线扩建的资本开支回收期约 3.5 年。' },
+      { h: '一、業務概覽', p: '公司為工業視覺檢測設備供應商，客戶覆蓋消費電子與新能源兩個行業。核心產品為在線檢測系統與配套算法授權。' },
+      { h: '二、增長路徑', p: '未來兩年計劃把海外收入佔比從 12% 提升至 30%，主要依靠東南亞與歐洲的渠道合作，不新建直銷團隊。' },
+      { h: '三、風險提示', p: '海外渠道依賴合作方，收入確認節奏存在不確定性；產線擴建的資本開支回收期約 3.5 年。' },
+    ],
+  },
+  // 2026-12-15：p2（SpaceX）补三份已投放文件——此前 p2 没有任何受控文件，
+  // 截图那页全是「申请查看」。三份覆盖 BP / 会议纪要 / 财务资料，用来演示 PI 直接查看。
+  {
+    id: 'doc-p2-bp',
+    ownerKind: 'project', ownerId: 'p2', materialType: 'bp',
+    title: '商業計劃書（摘要版）',
+    subtitle: '2026 年 10 月版',
+    docNo: 'HB-P2-BP-2026-10',
+    pages: 20, sizeMb: 9.2, updatedAt: '2026-10-30',
+    accessLevel: 'pi', url: '',
+    facts: [
+      { label: '業務概覽', value: '商業航天發射與衛星互聯網服務' },
+      { label: '主要業務線', value: '發射服務 · 衛星互聯網' },
+      { label: '資金用途', value: '產能擴充 · 技術研發' },
+      { label: '資料性質', value: '公開來源整理摘要' },
+    ],
+    sections: [
+      { h: '一、業務概覽', p: '公司提供商業航天發射服務及衛星互聯網相關業務，收入來源包括發射任務合同與衛星網絡服務。本摘要僅整理公開披露資訊，供投研參考。' },
+      { h: '二、增長驅動', p: '發射頻次提升、可複用運載工具迭代與衛星星座部署進度是影響業務增長的主要因素；客戶結構以政府與商業機構為主。' },
+      { h: '三、風險提示', p: '發射節奏受監管審批、天氣與測試結果影響；資本開支規模較大，融資環境變化可能影響項目推進。' },
+    ],
+  },
+  {
+    id: 'doc-p2-minutes',
+    ownerKind: 'project', ownerId: 'p2', materialType: 'minutes',
+    title: '路演問答紀要',
+    subtitle: '2026 年 11 月 · 路演問答摘要',
+    docNo: 'HB-P2-MIN-2026-11',
+    pages: 8, sizeMb: 2.1, updatedAt: '2026-11-18',
+    accessLevel: 'pi', url: '',
+    facts: [
+      { label: '記錄時間', value: '2026 年 11 月' },
+      { label: '參與對象', value: '專業投資者' },
+      { label: '記錄方式', value: '要點摘要' },
+      { label: '是否逐字稿', value: '否' },
+    ],
+    sections: [
+      { h: '一、發射節奏', p: '管理層表示將按年度計劃推進發射任務，單一任務延期不改變年度目標；具體時間表以官方公告為準。' },
+      { h: '二、衛星互聯網', p: '關於衛星網絡覆蓋與用戶規模的問題，管理層未披露具體運營數據，僅說明按既定計劃部署。' },
+      { h: '三、資本開支與融資', p: '公司未在問答中提供新的融資安排細節；相關問題由客戶經理在後續溝通中跟進。' },
+    ],
+  },
+  {
+    id: 'doc-p2-finance',
+    ownerKind: 'project', ownerId: 'p2', materialType: 'finance',
+    title: '財務資料摘要',
+    subtitle: '2026 年 9 月 · 經審計前數據',
+    docNo: 'HB-P2-FIN-2026-09',
+    pages: 16, sizeMb: 5.8, updatedAt: '2026-11-12',
+    accessLevel: 'pi', url: '',
+    facts: [
+      { label: '資料範圍', value: '2023–2025 年度公開披露摘要' },
+      { label: '編制基礎', value: '未經審計的管理層口徑' },
+      { label: '收入構成', value: '發射服務 · 衛星互聯網' },
+      { label: '主要成本項', value: '研發 · 發射運營 · 折舊' },
+      { label: '需核實事項', value: '發射頻次與資本開支節奏' },
+    ],
+    sections: [
+      { h: '一、口徑與範圍', p: '本摘要依據公開披露資料與管理層提供的口徑整理，尚未經核數師審計，不構成任何投資建議。' },
+      { h: '二、經營概覽', p: '公司收入主要來自發射服務與衛星互聯網業務；研發投入與發射運營成本佔比較高，規模效應取決於發射頻次。' },
+      { h: '三、需進一步核實事項', p: '發射任務排期、客戶集中度與資本開支回收節奏需要在正式盡職審查中核對；具體數據以公司正式文件為準。' },
     ],
   },
   {
     id: 'doc-f1-ppm',
     ownerKind: 'fund', ownerId: 'f1', materialType: 'ppm',
-    title: '要约备忘录（PPM）',
+    title: '要約備忘錄（PPM）',
     subtitle: 'AIDC 基金 · 2026 年 11 月版',
     docNo: 'HB-F1-PPM-2026-11',
     pages: 46, sizeMb: 12.6, updatedAt: '2026-11-28',
     accessLevel: 'pi', url: '',
     facts: [
-      { label: '基金类型', value: '另类投资 · 私募' },
-      { label: '最低认购', value: 'HK$ 1,000,000' },
-      { label: '锁定期', value: '24 个月' },
-      { label: '管理费', value: '2% / 年' },
-      { label: '表现费', value: '20%（高水位）' },
+      { label: '基金類型', value: '另類投資 · 私募' },
+      { label: '最低認購', value: 'HK$ 1,000,000' },
+      { label: '鎖定期', value: '24 個月' },
+      { label: '管理費', value: '2% / 年' },
+      { label: '表現費', value: '20%（高水位）' },
     ],
     sections: [
-      { h: '一、投资目标', p: '基金主要投资于数据中心与算力基础设施相关资产，通过项目层面的股权与收益权安排获取回报。' },
-      { h: '二、认购与赎回', p: '认购按季度开放，赎回需提前 45 天通知；锁定期内不接受赎回。具体安排以基金文件及客户经理沟通为准。' },
-      { h: '三、风险因素', p: '本基金非 SFC 认可基金，不适用投资者赔偿基金。基础设施项目的建设周期、电力接入与租户集中度均可能影响回报。' },
+      { h: '一、投資目標', p: '基金主要投資於數據中心與算力基礎設施相關資產，通過項目層面的股權與收益權安排獲取回報。' },
+      { h: '二、認購與贖回', p: '認購按季度開放，贖回需提前 45 天通知；鎖定期內不接受贖回。具體安排以基金文件及客戶經理溝通為準。' },
+      { h: '三、風險因素', p: '本基金非 SFC 認可基金，不適用投資者賠償基金。基礎設施項目的建設週期、電力接入與租戶集中度均可能影響回報。' },
     ],
   },
   {
     id: 'doc-f1-kfs',
     ownerKind: 'fund', ownerId: 'f1', materialType: 'kfs',
-    title: '产品资料概要',
+    title: '產品資料概要',
     subtitle: 'AIDC 基金 · 2026 年 11 月版',
     docNo: 'HB-F1-KFS-2026-11',
     pages: 6, sizeMb: 1.2, updatedAt: '2026-11-28',
     accessLevel: 'pi', url: '',
     facts: [
-      { label: '产品名称', value: 'AIDC 基金' },
+      { label: '產品名稱', value: 'AIDC 基金' },
       { label: '管理人', value: 'HighBlock Securities Limited' },
-      { label: '风险等级', value: '中高风险' },
-      { label: '认购起点', value: 'HK$ 1,000,000' },
+      { label: '風險等級', value: '中高風險' },
+      { label: '認購起點', value: 'HK$ 1,000,000' },
     ],
     sections: [
-      { h: '产品性质', p: '本产品为非 SFC 认可的私募基金，仅向已确认的专业投资者提供。' },
-      { h: '费用与锁定期', p: '管理费 2% / 年，表现费 20%（高水位），锁定期 24 个月。' },
+      { h: '產品性質', p: '本產品為非 SFC 認可的私募基金，僅向已確認的專業投資者提供。' },
+      { h: '費用與鎖定期', p: '管理費 2% / 年，表現費 20%（高水位），鎖定期 24 個月。' },
     ],
   },
 ];
@@ -1682,6 +1745,21 @@ export function getDocumentAsset(id) {
 export function getProjectMaterialAsset(projectId, materialType) {
   return documentAssets.find((a) => a.ownerKind === 'project'
     && a.ownerId === projectId && a.materialType === materialType) || null;
+}
+
+// 项目详情「项目资料」列表（2026-12-15）：只返回已投放的受控文件，按资料类型的固定顺序排。
+// 用户侧不再有「申请查看」；有文件才可点，没有文件由页面给静态说明。
+const PROJECT_MATERIAL_ORDER = ['bp', 'minutes', 'finance', 'research', 'other'];
+export function getProjectMaterialAssets(projectId) {
+  return documentAssets
+    .filter((a) => a.ownerKind === 'project' && a.ownerId === projectId)
+    .slice()
+    .sort((a, b) => {
+      const ai = PROJECT_MATERIAL_ORDER.indexOf(a.materialType);
+      const bi = PROJECT_MATERIAL_ORDER.indexOf(b.materialType);
+      return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi)
+        || String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
 }
 
 export function getFundDocAsset(fundId, docType, assetId = '') {
@@ -1697,7 +1775,9 @@ export function getFundDocAsset(fundId, docType, assetId = '') {
    文件本体（PDF）在生产由对象存储承载；原型维护可读正文、事实表与绑定关系。
    校验与写动作集中在这里，后台页面只收集表单；修改/新增写审计并落快照。 */
 const DOC_MATERIAL_TYPES = {
-  project: ['bp', 'minutes', 'finance'],
+  // 2026-12-15：项目资料补齐 research / other，与项目详情「项目资料」的完整类型对齐；
+  // 之前后台只能建 3 类，研究报告 / 其他项目文件永远是死行。
+  project: ['bp', 'minutes', 'finance', 'research', 'other'],
   fund: ['kfs', 'ppm', 'other'],
 };
 
@@ -9359,11 +9439,10 @@ export const ADMIN_MENUS = [
   // 项目认购（2026-12-05 · 项目线上认购）：问卷是意向、认购是订单，两张表两个工作面，
   // 状态与金额口径都不同（问卷没有资金，订单有在途/扣款/退款），不并入问卷记录。
   { key: 'project-orders', label: '项目认购', hash: '#admin/project-orders', group: '资讯业务' },
-  // 资料申请（2026-12-06）：项目详情的「申请查看」此前只写 materialRequests，
-  // 没有接收端——用户永远停在「已申请」。队列与线索同构，处理结果走站内通知。
-  { key: 'material-requests', label: '资料申请', hash: '#admin/material-requests', group: '资讯业务' },
+  // 资料申请（2026-12-06 → 2026-12-15 下线）：项目资料改为 PI 直接查看已投放的受控文件，
+  // 用户端不再产生申请；菜单撤下，materialRequests 数据与旧通知保留兼容旧快照。
   // 受控文件（2026-12-15）：项目材料 / 基金文件的正文、事实表与投放位置维护；
-  // 用户端 #doc 只读这里维护的文件，资料申请「已提供」与基金文件下拉都引用它。
+  // 用户端 #doc 只读这里维护的文件，基金文件下拉也引用它。
   { key: 'documents', label: '受控文件', hash: '#admin/documents', group: '资讯业务' },
   // 发布审批（2026-11-27 本地闭环）：外发内容审批单流水（项目+路演共用一个审批域）。
   // 提交/撤销在 projects/events 页；审批动作（法务/RO）与发布/回滚在本页抽屉。
@@ -9416,8 +9495,8 @@ export const roleMenuKeys = {
   // 超级管理员 = 最高权限：全部菜单（2026-08-15 用户确认"所有页面所有功能都有"——my-clients 原 advisor 专属，补上）；锁定不可编辑
   // 2026-10-16 口径修订：问卷记录恢复（意向收集链），其余资金/交易/投后 10 key 保持摘除
   // 2026-11-17 IA 收敛：mandate-* 四 key + special-subs → mandate / fund-trades
-  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders', 'material-requests'],
-  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders', 'material-requests'],
+  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders'],
+  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders'],
   // 法务 / RO（2026-11-27 本地闭环）：各限审本节点（legal=节点1 审阅、ro=节点2 签发即发布），
   // 审批动作在发布审批页抽屉；提交/撤销/编辑仍归 ops/super
   legal: ['publish'],
@@ -9659,8 +9738,7 @@ export function getMenuBadges(role, admin) {
     + cryptoAddresses.filter(a => ['reviewing', 'whitelist_pending'].includes(a.status)).length
     + cryptoDeposits.filter(d => ['unmatched', 'wrong_asset', 'under_min'].includes(d.status)).length;
 
-  // 资料申请（2026-12-06）：与咨询线索同性质，球在运营手里才计数。
-  const pendingMaterials = getMaterialRequests().filter((r) => (r.status || MATERIAL_REQUEST_STATUS.PENDING) === MATERIAL_REQUEST_STATUS.PENDING).length;
+  // 资料申请（2026-12-06 → 2026-12-15 下线）：菜单已撤下，不再计算待办角标。
 
   // 我的客户任务（advisor 专属，2026-08-15）：名下客户待办合计——顾问待办口径
   // （待跟进 + 跟进中待办；资金/退出审批属运营/合规职责，非顾问任务不计）
@@ -9700,7 +9778,6 @@ export function getMenuBadges(role, admin) {
     'my-clients': myClientsBadge,
     leads: pendingLeads,
     crypto: pendingCrypto,
-    'material-requests': pendingMaterials,
     // 2026-12-15：新队列补待办角标——待确权订单/适当性复核、数法转换待复核、CIES 待签发。
     'project-orders': projectOrders.filter(o => o.status === 'pending_confirm').length
       + suitabilityReviews.filter(r => r.status === 'pending').length,

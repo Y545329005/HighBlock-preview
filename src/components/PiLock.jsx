@@ -2,7 +2,7 @@ import { Lock } from 'lucide-react';
 import { currentUser, getPiStatusForUser, PI_STATUS } from '../mock/data';
 import { useLang } from '../i18n';
 
-// PI 资格门（2026-12-02 · 首期落点：项目档案「分析」页签 + 资料申请）
+// PI 资格门（2026-12-02 · 首期落点：项目档案「分析」页签 + 项目资料）
 //
 // 定位：把「能不能看」从硬门改成分层——结构可见、资格内容锁定、状态可解释。
 // 首期只做 gate 形态（整块状态卡），不做 blur：

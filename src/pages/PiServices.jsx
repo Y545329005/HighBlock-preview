@@ -55,7 +55,7 @@ export default function PiServices({ navigate, goBack, isLoggedIn = false }) {
             {t('基金与项目认购仅向已确认的专业投资者开放')}
           </h1>
           <p className="hb-p">
-            {t('平台不向未确认身份的访客展示基金名称、净值、认购条款或费率。完成专业投资者认证后，产品列表、申购与资料申请才会出现。')}
+            {t('平台不向未确认身份的访客展示基金名称、净值、认购条款或费率。完成专业投资者认证后，产品列表与项目资料才会出现。')}
           </p>
 
           <HbFacts

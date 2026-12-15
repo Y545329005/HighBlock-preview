@@ -756,7 +756,7 @@ export default function AdminProjects({ admin = null }) {
                         {errors.offering ? <span className="form-error">{errors.offering}</span> : null}
                       </>
                     ) : (
-                      <p className="admin-form-hint">无发售条款 = 前台只展示研究档案、资料申请与咨询，不出现金额 / 费率 / 认购按钮。</p>
+                      <p className="admin-form-hint">无发售条款 = 前台只展示研究档案与咨询，不出现金额 / 费率 / 认购按钮。</p>
                     )}
                   </div>
                 </div>

@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { FileCheck, FolderKanban, CalendarCheck, CalendarClock, FileText, ClipboardList, ClipboardCheck, UserCheck, PackageOpen, Users, Landmark, Coins, Bell, ScrollText, Shield, Settings, LogOut, ChevronDown, KeyRound, X, BadgeCheck, HeartHandshake, LockKeyhole, Headphones, CircleDollarSign, Send, MessageCircle, Wallet, FolderOpen, SlidersHorizontal, ArrowLeftRight, Newspaper } from 'lucide-react';
+import { FileCheck, FolderKanban, CalendarCheck, CalendarClock, FileText, ClipboardList, ClipboardCheck, UserCheck, PackageOpen, Users, Landmark, Coins, Bell, ScrollText, Shield, Settings, LogOut, ChevronDown, KeyRound, X, BadgeCheck, HeartHandshake, LockKeyhole, Headphones, CircleDollarSign, Send, MessageCircle, Wallet, SlidersHorizontal, ArrowLeftRight, Newspaper } from 'lucide-react';
 import { ADMIN_MENUS, getRoleMenuKeys, changeAdminPassword, getMenuBadges } from '../mock/data';
 import { hiddenFeatureForAdminMenu } from '../mock/features';
 
@@ -33,7 +33,6 @@ const MENU_ICONS = {
   subscriptions: ClipboardList,
   'project-orders': ClipboardCheck, // 项目认购：签名与确权（2026-12-05）
   insights: Newspaper, // 研报管理：投研部门提供 PDF，后台只做上传/替换（2026-12-14）
-  'material-requests': FolderOpen, // 资料申请：项目资料的申请与办理（2026-12-06）
   documents: FileText, // 受控文件：项目材料 / 基金文件维护（2026-12-15）
   publish: Send, // 发布审批（2026-11-27 本地闭环：法务审阅 → RO 签发即发布）
   'fund-products': PackageOpen, // 基金产品维护（条款/文件/净值）

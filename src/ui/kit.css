@@ -3614,7 +3614,7 @@
   font-weight: 700;
 }
 
-/* 资料目录行：不可点（申请查看走客户经理），所以不给箭头、不给 hover 暗示。 */
+/* 资料目录行：静态信息，不给箭头、不给 hover 暗示。 */
 .hb-docrow--static {
   color: var(--hb-text);
 }
@@ -4351,23 +4351,39 @@
 
 /* ---------------------------- 资料行 ---------------------------- */
 
+/* 项目资料行（2026-12-15）：整行是按钮（有文件 → #doc/:id），左侧统一 FileText 线性图标，
+   不再用 DOC 方块字标；无文件时页面给 .hb-material-empty 静态说明。 */
 .hb-material {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 13px 12px;
+  width: 100%;
+  padding: 12px;
   margin: 8px 0;
   border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: none;
+  color: var(--hb-text);
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.hb-material-kind {
+.hb-material--link:active {
+  background: var(--hb-panel);
+}
+
+.hb-material-icon {
   flex: none;
-  padding: 6px 5px;
-  border: 1px solid var(--hb-line);
-  font-size: var(--hb-text-2xs);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--hb-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hb-gold);
+}
+
+.hb-material-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 .hb-material-main {
@@ -4379,6 +4395,7 @@
   display: block;
   font-size: var(--hb-text-md);
   font-weight: 700;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -4386,23 +4403,45 @@
   display: block;
   margin-top: 2px;
   font-size: var(--hb-text-sm);
-  color: var(--hb-muted);
-}
-
-.hb-material-act,
-.hb-material-state {
-  flex: none;
-  padding: 6px 2px;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--hb-text-sm);
-  font-weight: 600;
+  line-height: 1.4;
   color: var(--hb-muted);
 }
 
 .hb-material-act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 0 6px 2px;
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
   color: var(--hb-gold-text);
+  white-space: nowrap;
+}
+
+.hb-material-act svg {
+  color: var(--hb-gold);
+}
+
+.hb-material-empty {
+  margin: 8px 0;
+  padding: 14px;
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+}
+
+.hb-material-empty strong {
+  display: block;
+  font-size: var(--hb-text-md);
+  font-weight: 700;
+}
+
+.hb-material-empty span {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--hb-text-sm);
+  line-height: 1.55;
+  color: var(--hb-muted);
 }
 
 /* ---------------------------- 底部操作条 ---------------------------- */
@@ -4985,7 +5024,7 @@
   color: var(--hb-muted);
 }
 
-/* 公开资料行尾的外链图标：这行会跳出 App，与页内「申请查看」的金色文字分开 */
+/* 公开资料行尾的外链图标：这行会跳出 App，与页内「查看」的金色文字分开 */
 .hb-docrow-go {
   margin-left: auto;
   flex: none;

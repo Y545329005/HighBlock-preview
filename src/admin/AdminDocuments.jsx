@@ -7,7 +7,7 @@ import { useDrawerFocus } from './useDrawerFocus';
 
 // 受控文件管理（2026-12-15）
 //
-// 用户端 #doc 只读这里维护的文件；项目资料「已提供」与基金文件下拉都引用同一条记录。
+// 用户端 #doc 只读这里维护的文件；项目详情与基金文件都直接引用同一条记录。
 // 文件本体在生产由对象存储承载；原型维护可读正文、事实表与投放位置。
 
 const OWNER_KIND_LABEL = { project: '项目材料', fund: '基金文件' };
@@ -15,12 +15,13 @@ const MATERIAL_LABEL = {
   bp: '商业计划书 · BP',
   minutes: '会议纪要',
   finance: '财务资料',
+  research: 'HighBlock 研究报告',
   kfs: '产品资料概要（KFS）',
   ppm: '要约备忘录（PPM）',
-  other: '其他',
+  other: '其他文件',
 };
 const MATERIAL_OPTIONS = {
-  project: ['bp', 'minutes', 'finance'],
+  project: ['bp', 'minutes', 'finance', 'research', 'other'],
   fund: ['kfs', 'ppm', 'other'],
 };
 const today = () => {
@@ -130,7 +131,7 @@ export default function AdminDocuments({ admin }) {
       </div>
 
       <p className="admin-form-hint" style={{ marginBottom: 12 }}>
-        项目材料与基金文件都在这里维护；同一「归属对象 + 材料类型」只允许一份文件。资料申请标记「已提供」后，用户会收到本文档的站内链接。
+        项目材料与基金文件都在这里维护；同一「归属对象 + 材料类型」只允许一份文件。投放后，已认证 PI 在项目详情 / 基金详情直接可见并打开阅读。
       </p>
       {msg ? <p className="admin-form-hint" style={{ marginBottom: 8 }}>{msg}</p> : null}
 

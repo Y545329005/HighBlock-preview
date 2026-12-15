@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ExternalLink, FileText, ShieldCheck, Star } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronRight, ExternalLink, FileText, ShieldCheck, Star } from 'lucide-react';
 import {
   getLiveProjectById,
   getLiveProjects,
@@ -11,9 +11,7 @@ import {
   isCompared,
   toggleCompare,
   getCompareProjects,
-  getMaterialRequest,
-  addMaterialRequest,
-  getProjectMaterialAsset,
+  getProjectMaterialAssets,
   addProjectQuestion,
   projectQuestions,
   recordProjectView,
@@ -68,7 +66,7 @@ import '../ui/kit.css';
 
 // 没有「路演」页签：项目档案与路演不是一一对应关系（一场路演可以讲多个项目，
 // 一份档案也可能从没做过路演）。72 条档案的路演段里宣讲时间 / 嘉宾 / 地点全空、
-// 回放与材料都只有「申请查看」，等于一排空壳（2026-12-02 反馈后撤掉）。
+// 材料只有目录，等于一排空壳（2026-12-02 反馈后撤掉）。
 const TABS = [
   { key: 'overview', label: '概览' },
   { key: 'research', label: '分析' },
@@ -95,11 +93,14 @@ function fundNumber(value, qualifier, lang) {
   return `${prefix}${n}`;
 }
 
-const MATERIAL_TYPES = [
-  { type: 'bp', label: '商业计划书 · BP' },
-  { type: 'minutes', label: '会议纪要' },
-  { type: 'finance', label: '财务资料' },
-];
+// 资料行的类型名与顺序（2026-12-15）：有投放文件的行才展示，类型只进标题，不在左侧放 DOC 字标。
+const MATERIAL_LABELS = {
+  bp: '商业计划书 · BP',
+  minutes: '会议纪要',
+  finance: '财务资料',
+  research: 'HighBlock 研究报告',
+  other: '其他项目文件',
+};
 
 export default function ProjectDetail({ id, navigate, goBack, setToast, isLoggedIn = true }) {
   const { t, lang } = useLang();
@@ -121,7 +122,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     return () => clearPublishPreview();
   }, [id]);
   const previewActive = !!preview?.ok;
-  // 资格门（2026-12-02）：资料申请与「分析」页两段共用同一份状态判定。
+  // 资格门（2026-12-02）：项目资料与「分析」页两段共用同一份状态判定。
   // 预览会话不强制锁（2026-12-14）：有效 token 是内部能力凭证，viewer 标准画像参与 PI 判定。
   const gate = usePiGate(!isLoggedIn && !previewActive);
   // 已确认 PI（含 KYC 通过 + 资格有效）才看到交易层与认购动作。
@@ -134,8 +135,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
   const [consultJump, setConsultJump] = useState(0);
   const [questionOpen, setQuestionOpen] = useState(false);
   const [question, setQuestion] = useState('');
-  const [requestType, setRequestType] = useState(null);
-  const [requestNote, setRequestNote] = useState('');
   // 线上认购（2026-12-05）：金额、签名、交易密码、提交中与错误
   const [signOpen, setSignOpen] = useState(false);
   const [signAmount, setSignAmount] = useState('');
@@ -207,7 +206,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
       : 'gold';
   const logo = projectLogos[project.id];
   // 游客态不读 currentUser 派生的用户数据（2026-12-03）：模块单例默认是 u1，
-  // 不守会把演示账户的资料申请当成游客自己的
+  // 不守会把演示账户的提问等记录当成游客自己的
   // （与「我的」页游客分支整页 early return 同源，这里不能整页返回——内容是公开的）。
   // 我的提问（2026-12-03）：后台回复后，客户在同一个咨询页看到答案，提交不再是黑洞。
   const myQuestions = isLoggedIn
@@ -486,57 +485,13 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
     setTick((n) => n + 1);
   };
 
-  const submitRequest = () => {
-    addMaterialRequest(project.id, requestType, requestNote);
-    setRequestNote('');
-    setRequestType(null);
-    setToast?.(t('已提交资料申请'));
-    setTick((n) => n + 1);
-  };
-
-  // 材料行：附件用「DOC / WEB 徽标 + 名称 + 申请查看 / 查看」
-  const MaterialRow = ({ type, label, sub, kind = 'DOC' }) => {
-    // 游客不查申请状态：getMaterialRequest 默认读 currentUser（u1），
-    // 否则游客会在 p3/p10 看到「已申请」——那是演示账户申请的
-    const req = isLoggedIn ? getMaterialRequest(project.id, type) : null;
-    // 已提供的材料走 App 内受控阅读页（2026-12-14）：不跳外部、不下载；
-    // 未投放文件时只显示「已提供」，不给死链。
-    const asset = getProjectMaterialAsset(project.id, type);
-    const provided = Boolean(req && req.status === 'provided');
-    return (
-      <div className="hb-material">
-        <span className="hb-material-kind" aria-hidden="true">{kind}</span>
-        <span className="hb-material-main">
-          <strong>{label}</strong>
-          {sub ? <small>{sub}</small> : null}
-        </span>
-        {provided && asset ? (
-          gate.locked ? (
-            <button type="button" className="hb-material-act" onClick={() => navigate(gate.target)}>
-              {t('完成 PI 认证后查看')}
-            </button>
-          ) : (
-            <button type="button" className="hb-material-act" onClick={() => navigate(`#doc/${asset.id}`)}>
-              {t('查看')}
-            </button>
-          )
-        ) : provided ? (
-          <span className="hb-material-state">{t('已提供')}</span>
-        ) : req ? (
-          <span className="hb-material-state">{t('已申请')}</span>
-        ) : gate.locked ? (
-          // 未认证不进申请层：申请会直接落进客户经理队列，先引导认证，
-          // 否则客户经理要为一堆不合格申请逐个回绝（2026-12-02）。
-          <button type="button" className="hb-material-act" onClick={() => navigate(gate.target)}>
-            {t('完成 PI 认证后可申请')}
-          </button>
-        ) : (
-          <button type="button" className="hb-material-act" onClick={() => setRequestType(type)}>
-            {t('申请查看')}
-          </button>
-        )}
-      </div>
-    );
+  // 项目资料（2026-12-15）：PI 已确认直接看已投放的受控文件，不再走「申请查看」；
+  // 非 PI 只渲染一张 PI 锁卡（PiLock 锁定态不挂载子元素），公开资料不受影响。
+  const projectDocuments = getProjectMaterialAssets(project.id);
+  const docMetaLine = (asset) => {
+    const pageCount = `${asset.pages} ${t('页')}`;
+    const hasPagesInSub = /[页頁]/.test(asset.subtitle || '');
+    return [asset.subtitle, hasPagesInSub ? null : pageCount, `${asset.sizeMb} MB`].filter(Boolean).join(' · ');
   };
 
   return (
@@ -829,16 +784,36 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
 
           {tab === 'docs' ? (
             <>
-              <HbNote>{t('尽调材料需经客户经理确认后提供，页面仅陈列目录')}</HbNote>
-
-              {/* 一张清单装完所有「要申请才能看的文件」：原来项目资料 / 公开资料 /
-                  补充资料 三个标题把一个列表切成三段，最后一段只有一行。 */}
               <h2 className="hb-h2">{t('项目资料')}</h2>
-              {MATERIAL_TYPES.map((m) => (
-                <MaterialRow key={m.type} type={m.type} label={t(m.label)} />
-              ))}
-              <MaterialRow type="research" label={t('HighBlock 研究报告')} />
-              <MaterialRow type="other" label={t('其他项目文件')} />
+              <PiLock navigate={navigate} locked={!isLoggedIn && !previewActive}>
+                {projectDocuments.length ? (
+                  projectDocuments.map((asset) => (
+                    <button
+                      key={asset.id}
+                      type="button"
+                      className="hb-material hb-material--link"
+                      onClick={() => navigate(`#doc/${asset.id}`)}
+                    >
+                      <span className="hb-material-icon" aria-hidden="true">
+                        <FileText size={18} />
+                      </span>
+                      <span className="hb-material-main">
+                        <strong>{t(MATERIAL_LABELS[asset.materialType] || '项目资料')}</strong>
+                        <small>{docMetaLine(asset)}</small>
+                      </span>
+                      <span className="hb-material-act">
+                        {t('查看')}
+                        <ChevronRight size={13} aria-hidden="true" />
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="hb-material-empty">
+                    <strong>{t('暂无可查看的项目资料')}</strong>
+                    <span>{t('如需了解更多，请联系您的客户经理。')}</span>
+                  </div>
+                )}
+              </PiLock>
 
               <h2 className="hb-h2">{t('公开资料')}</h2>
               {d.sources?.length ? (
@@ -1206,24 +1181,6 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
           {t('提交后由您的客户经理尽快与您联络')}
         </p>
         <HbButton block onClick={submitQuestion}>{t('提交问题')}</HbButton>
-      </HbSheet>
-
-      <HbSheet
-        open={!!requestType}
-        title={t('申请查看资料')}
-        onClose={() => { setRequestType(null); setRequestNote(''); }}
-      >
-        <p className="hb-p">{name}</p>
-        <label className="hb-field">
-          <span>{t('申请用途')}</span>
-          <textarea
-            rows={3}
-            value={requestNote}
-            onChange={(e) => setRequestNote(e.target.value)}
-            placeholder={t('请输入')}
-          />
-        </label>
-        <HbButton block onClick={submitRequest}>{t('提交申请')}</HbButton>
       </HbSheet>
 
       {/* 认购风险确认（2026-12-06）：错配销售的证据链——客户先确认，再由 RO 复核。
