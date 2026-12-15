@@ -89,6 +89,9 @@ const EMPTY_FORM = {
   description: '', manager: '', managerNote: '',
   returnLabel: '目标回报', returnValue: '', returnNote: '非保证',
   minInvestment: '1000000', lockMonths: '12', minHoldMonths: '6', termMonths: '24',
+  stepInvestment: '100000', minRedemption: '10000',
+  underlyingAssets: '', strategy: '', shareClassOf: '',
+  riskPointsZh: '', riskPointsEn: '',
   currency: 'HKD',
   inceptionDate: '', fundSizeYi: '', redemptionDays: '15', redemptionMode: 'manual',
   managementFeePct: '', performanceFeePct: '',
@@ -117,6 +120,13 @@ function toForm(fund) {
     returnValue: fund.returnValue || '',
     returnNote: fund.returnNote || '',
     minInvestment: fund.minInvestment == null ? '' : String(fund.minInvestment),
+    stepInvestment: fund.stepInvestment == null ? '' : String(fund.stepInvestment),
+    minRedemption: fund.minRedemption == null ? '' : String(fund.minRedemption),
+    underlyingAssets: fund.underlyingAssets || '',
+    strategy: fund.strategy || '',
+    shareClassOf: fund.shareClassOf || '',
+    riskPointsZh: (Array.isArray(fund.riskPoints) ? fund.riskPoints : []).map(r => r.zh || '').join('\n'),
+    riskPointsEn: (Array.isArray(fund.riskPoints) ? fund.riskPoints : []).map(r => r.en || '').join('\n'),
     // 币种取产品自身，缺失时退回净值币种（两者数据层保证同源，这里只做兜底）
     currency: fund.currency?.[0] || fund.navMeta?.currency || 'HKD',
     lockMonths: fund.lockMonths == null ? '' : String(fund.lockMonths),
@@ -142,6 +152,20 @@ function toForm(fund) {
   };
 }
 
+const riskLines = (v) => String(v || '').split('\n').map(s => s.trim());
+function buildRiskPoints(form) {
+  const zh = riskLines(form.riskPointsZh);
+  const en = riskLines(form.riskPointsEn);
+  const len = Math.max(zh.length, en.length);
+  const out = [];
+  for (let i = 0; i < len; i += 1) {
+    const a = zh[i] || '';
+    const b = en[i] || '';
+    if (a || b) out.push({ zh: a, en: b });
+  }
+  return out;
+}
+
 // 表单 → patch（只送白名单字段；空字符串按语义转 null 而不是 0）
 function toPatch(form) {
   const num = (v) => (v === '' ? undefined : Number(v));
@@ -158,6 +182,12 @@ function toPatch(form) {
     returnValue: form.returnValue,
     returnNote: form.returnNote,
     minInvestment: num(form.minInvestment),
+    stepInvestment: form.stepInvestment === '' ? null : Number(form.stepInvestment),
+    minRedemption: form.minRedemption === '' ? null : Number(form.minRedemption),
+    underlyingAssets: form.underlyingAssets,
+    strategy: form.strategy,
+    shareClassOf: form.shareClassOf || '',
+    riskPoints: buildRiskPoints(form),
     // update 端白名单不含 currency（FUND_EDITABLE_KEYS），这里带上只为新建；
     // 编辑态不会静默改掉币种，数据层也不会接受。
     currency: form.currency,
@@ -317,6 +347,12 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
         returnLabel: form.returnLabel, returnValue: form.returnValue, returnNote: form.returnNote,
         minInvestment: form.minInvestment, currency: form.currency,
         lockMonths: form.lockMonths, minHoldMonths: form.minHoldMonths, termMonths: form.termMonths,
+        stepInvestment: form.stepInvestment,
+        minRedemption: form.minRedemption,
+        underlyingAssets: form.underlyingAssets,
+        strategy: form.strategy,
+        shareClassOf: form.shareClassOf || '',
+        riskPoints: buildRiskPoints(form),
         inceptionDate: form.inceptionDate, fundSizeYi: form.fundSizeYi,
         redemptionDays: form.redemptionDays, redemptionMode: form.redemptionMode,
         cadence: form.cadence,
@@ -491,6 +527,46 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
           <label>起投额（{form.currency}）</label>
           <input className="form-input" type="number" value={form.minInvestment} onChange={e => set('minInvestment', e.target.value)} />
           <div className="admin-form-hint">按{form.currency}计，APP 端按该币种符号展示（{ccySymbol(form.currency)}）。</div>
+        </div>
+        <div className="form-row">
+          <div className="form-group">
+            <label>追加认购门槛（{form.currency}）</label>
+            <input className="form-input" type="number" min="0" value={form.stepInvestment} onChange={e => set('stepInvestment', e.target.value)} placeholder="留空 = 按起投额" />
+            <div className="admin-form-hint">已有持仓后追加认购须为它的整数倍；留空或 0 时回落起投额。</div>
+          </div>
+          <div className="form-group">
+            <label>最低赎回金额（{form.currency}）</label>
+            <input className="form-input" type="number" min="0" value={form.minRedemption} onChange={e => set('minRedemption', e.target.value)} placeholder="0 = 不设最低" />
+            <div className="admin-form-hint">按单笔预估赎回金额判定；全额赎回豁免。</div>
+          </div>
+        </div>
+        <div className="form-group">
+          <label>底层资产</label>
+          <input className="form-input" value={form.underlyingAssets} onChange={e => set('underlyingAssets', e.target.value)} placeholder="留空 = APP 不展示该格" />
+        </div>
+        <div className="form-group">
+          <label>投资策略</label>
+          <textarea className="form-input" rows={2} value={form.strategy} onChange={e => set('strategy', e.target.value)} placeholder="留空 = APP 不展示该段" />
+        </div>
+        <div className="form-group">
+          <label>份额类别关系（母基金）</label>
+          <select className="form-input" value={form.shareClassOf} onChange={e => set('shareClassOf', e.target.value)}>
+            <option value="">无（主份额产品）</option>
+            {funds.filter(f => f.id !== selected?.id && !f.shareClassOf).map(f => (
+              <option key={f.id} value={f.id}>{f.name}（{f.id}）</option>
+            ))}
+          </select>
+          <div className="admin-form-hint">选母基金表示本产品是它的另一份额类别，详情页策略/底层/管理人从母基金回落；净值仍独立。</div>
+        </div>
+        <div className="form-row">
+          <div className="form-group">
+            <label>风险要点 · 中文（每行一条）</label>
+            <textarea className="form-input" rows={3} value={form.riskPointsZh} onChange={e => set('riskPointsZh', e.target.value)} placeholder="每行一条风险说明" />
+          </div>
+          <div className="form-group">
+            <label>风险要点 · English（每行一条，与中文按行对应）</label>
+            <textarea className="form-input" rows={3} value={form.riskPointsEn} onChange={e => set('riskPointsEn', e.target.value)} placeholder="One risk per line" />
+          </div>
         </div>
         <div className="form-group">
           <label>锁定期（月）</label>

@@ -185,7 +185,7 @@ export default function AdminMaterialRequests({ admin }) {
                 </p>
               ) : (
                 <p className="admin-form-hint">
-                  该项目尚未投放对应文件；标记「已提供」后客户只会看到状态，没有查看入口。
+                  该项目尚未投放对应文件；请先到「受控文件」新增该项目的此类材料，否则标记「已提供」后客户只看到状态、没有查看入口。
                 </p>
               )}
 

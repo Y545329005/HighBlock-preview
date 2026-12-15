@@ -935,13 +935,23 @@ export function submitSuitabilityReview({ projectId, amount, reason, acknowledge
   return { ok: true, review: rec };
 }
 
-export function resolveSuitabilityReview(id, pass, reviewer = 'RO', note = '') {
+export function resolveSuitabilityReview(id, pass, reviewer = 'RO', note = '', operator = '') {
   const r = suitabilityReviews.find((x) => x.id === id);
   if (!r || r.status !== 'pending') return { ok: false, error: '复核单状态不允许' };
+  if (!pass && !String(note || '').trim()) return { ok: false, error: '驳回必须填写原因' };
   r.status = pass ? 'approved' : 'rejected';
   r.reviewedAt = formatNow();
   r.reviewer = reviewer;
   r.reviewNote = note;
+  const project = projects.find((p) => p.id === r.projectId) || null;
+  logAudit({
+    operator: operator || reviewer || '运营后台',
+    category: 'subscription',
+    action: pass ? 'approve' : 'reject',
+    target: project?.title || r.projectId,
+    targetId: r.id,
+    note: `适当性复核 ${pass ? '通过' : '驳回'}${note ? ` · ${note}` : ''}`,
+  });
   Storage.save();
   return { ok: true, review: r };
 }
@@ -1149,7 +1159,7 @@ export function submitProjectOrder({ projectId, amount, signature, pin, userId =
 }
 
 /** 确权（后台 / 演示）：扣款 + 生成持仓。余额不足时拒绝，不做半截。 */
-export function confirmProjectOrder(orderId) {
+export function confirmProjectOrder(orderId, operator = '') {
   const o = projectOrders.find((x) => x.id === orderId);
   if (!o || o.status !== 'pending_confirm') return { ok: false, error: '订单状态不允许确权' };
   const key = String(o.currency || 'USD').toLowerCase();
@@ -1187,12 +1197,20 @@ export function confirmProjectOrder(orderId) {
     body: `${holding.projectName} · US$${Number(o.amount).toLocaleString()} 份額已計入持倉（折合 HK$${amountHKD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}）。`,
     link: `#subscription-doc/${o.id}`,
   }, o.userId);
+  logAudit({
+    operator: operator || currentUser?.name || '运营后台',
+    category: 'subscription',
+    action: 'confirm',
+    target: holding.projectName,
+    targetId: o.id,
+    note: `项目认购确权：${orderCurrency} ${Number(o.amount).toLocaleString()} → 折合 HK$ ${amountHKD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+  });
   Storage.save();
   return { ok: true, holding };
 }
 
 /** 未获配退款：资金从未扣走，这里只改订单状态并解冻额度。 */
-export function refundProjectOrder(orderId) {
+export function refundProjectOrder(orderId, operator = '') {
   const o = projectOrders.find((x) => x.id === orderId);
   if (!o || o.status !== 'pending_confirm') return { ok: false, error: '订单状态不允许退款' };
   o.status = 'refunded';
@@ -1204,12 +1222,20 @@ export function refundProjectOrder(orderId) {
     body: `${pj ? projectTitle(pj, 'zh-HK') : o.projectId} · US$${Number(o.amount).toLocaleString()} 已全額退回可用餘額。`,
     link: `#subscription-doc/${o.id}`,
   }, o.userId);
+  logAudit({
+    operator: operator || currentUser?.name || '运营后台',
+    category: 'subscription',
+    action: 'refund',
+    target: pj?.title || o.projectId,
+    targetId: o.id,
+    note: `项目认购未获配退款：${o.currency || 'USD'} ${Number(o.amount).toLocaleString()}`,
+  });
   Storage.save();
   return { ok: true };
 }
 
-/** 用户撤销：只允许在待确权阶段。 */
-export function cancelProjectOrder(orderId, userId = myUid()) {
+/** 用户/后台撤销：只允许在待确权阶段。 */
+export function cancelProjectOrder(orderId, userId = myUid(), operator = '') {
   const o = projectOrders.find((x) => x.id === orderId);
   if (!o || o.userId !== userId) return { ok: false, error: '订单不存在' };
   if (o.status !== 'pending_confirm') return { ok: false, error: '该订单当前不可撤销' };
@@ -1222,6 +1248,14 @@ export function cancelProjectOrder(orderId, userId = myUid()) {
     body: `${pj ? projectTitle(pj, 'zh-HK') : o.projectId} · 額度已解凍。`,
     link: `#subscription-doc/${o.id}`,
   }, o.userId);
+  logAudit({
+    operator: operator || currentUser?.name || userId,
+    category: 'subscription',
+    action: 'cancel',
+    target: pj?.title || o.projectId,
+    targetId: o.id,
+    note: `项目认购撤销：${o.currency || 'USD'} ${Number(o.amount).toLocaleString()} 额度已解冻`,
+  });
   Storage.save();
   return { ok: true };
 }
@@ -1350,6 +1384,86 @@ export function getEntitySummary(userId = myUid()) {
 
 export function getTaxProfile(userId = myUid()) {
   return taxProfiles.find((t) => t.userId === userId) || null;
+}
+
+/* 多主体与税务维护（2026-12-15）：用户端两个页面写着「由客户经理开通与维护 / 更新走客户经理」，
+   但后台此前无任何读写入口。归属与生效都由这里落库并写审计；个人账户仍由实时持仓派生、不改。 */
+export function upsertEntityAccount(payload = {}, { operator = '运营后台' } = {}) {
+  const userId = String(payload.userId || '').trim();
+  if (!userId) return { ok: false, error: '缺少客户' };
+  const type = String(payload.type || '').trim();
+  if (!['bvi', 'trust'].includes(type)) return { ok: false, error: '主体类型只能是 BVI 公司或家族信托' };
+  const name = String(payload.name || '').trim();
+  if (!name) return { ok: false, error: '主体名称不能为空' };
+  const nums = {};
+  for (const k of ['cashHKD', 'fundHKD', 'projectHKD']) {
+    const n = Number(payload[k]);
+    if (!Number.isFinite(n) || n < 0) return { ok: false, error: '资产金额须为不小于 0 的数字' };
+    nums[k] = Math.round(n * 100) / 100;
+  }
+  const idx = payload.id ? entityAccounts.findIndex((e) => e.id === payload.id && e.userId === userId) : -1;
+  const rec = {
+    ...(idx >= 0 ? entityAccounts[idx] : {}),
+    id: idx >= 0 ? entityAccounts[idx].id : `ent-${Date.now().toString(36)}`,
+    userId,
+    type,
+    name,
+    short: String(payload.short || '').trim() || (type === 'bvi' ? 'BVI 公司' : '家族信托'),
+    ...nums,
+    note: String(payload.note || '').trim(),
+  };
+  if (idx >= 0) entityAccounts[idx] = rec;
+  else entityAccounts.push(rec);
+  logAudit({
+    operator, category: 'user', action: idx >= 0 ? 'update' : 'create',
+    target: name, targetId: rec.id,
+    note: `多主体账户：${rec.short} · 现金 ${rec.cashHKD} / 基金 ${rec.fundHKD} / 项目 ${rec.projectHKD}（HKD）`,
+  });
+  Storage.save();
+  return { ok: true, entity: rec };
+}
+
+export function updateTaxProfile(userId, patch = {}, { operator = '运营后台' } = {}) {
+  const uid = String(userId || '').trim();
+  if (!uid) return { ok: false, error: '缺少客户' };
+  const residency = String(patch.residency || '').trim();
+  if (!residency) return { ok: false, error: '税务居民地不能为空' };
+  const w8 = patch.w8 || {};
+  const crs = patch.crs || {};
+  if (!['submitted', 'pending', 'not_applicable'].includes(w8.status || 'pending')) {
+    return { ok: false, error: 'W-8BEN 状态不合法' };
+  }
+  if (!['reported', 'pending'].includes(crs.status || 'pending')) {
+    return { ok: false, error: 'CRS 状态不合法' };
+  }
+  const idx = taxProfiles.findIndex((t) => t.userId === uid);
+  const existing = idx >= 0 ? taxProfiles[idx] : {};
+  const rec = {
+    ...existing,
+    userId: uid,
+    residency,
+    tinMasked: String(patch.tinMasked || '').trim(),
+    w8: {
+      form: String(w8.form || 'W-8BEN').trim() || 'W-8BEN',
+      status: w8.status || 'pending',
+      effectiveFrom: String(w8.effectiveFrom || '').trim(),
+      expiresAt: String(w8.expiresAt || '').trim(),
+    },
+    crs: {
+      status: crs.status || 'pending',
+      year: String(crs.year || '').trim(),
+      jurisdiction: String(crs.jurisdiction || '').trim(),
+    },
+  };
+  if (idx >= 0) taxProfiles[idx] = rec;
+  else taxProfiles.push(rec);
+  logAudit({
+    operator, category: 'user', action: idx >= 0 ? 'update' : 'create',
+    target: uid, targetId: uid,
+    note: `税务状态：居民地 ${rec.residency} · W-8BEN ${rec.w8.status}${rec.w8.expiresAt ? `（至 ${rec.w8.expiresAt}）` : ''} · CRS ${rec.crs.status}${rec.crs.year ? ` ${rec.crs.year}` : ''}`,
+  });
+  Storage.save();
+  return { ok: true, profile: rec };
 }
 
 export function getCashflowCalendar(userId = myUid(), months = 12) {
@@ -1577,6 +1691,108 @@ export function getFundDocAsset(fundId, docType, assetId = '') {
   }
   return documentAssets.find((a) => a.ownerKind === 'fund'
     && a.ownerId === fundId && a.materialType === docType) || null;
+}
+
+/* 受控文件维护（2026-12-15）：运营补录项目材料 / 基金文件。
+   文件本体（PDF）在生产由对象存储承载；原型维护可读正文、事实表与绑定关系。
+   校验与写动作集中在这里，后台页面只收集表单；修改/新增写审计并落快照。 */
+const DOC_MATERIAL_TYPES = {
+  project: ['bp', 'minutes', 'finance'],
+  fund: ['kfs', 'ppm', 'other'],
+};
+
+function normalizeDocumentAssetPayload(patch, existing = null) {
+  const merged = { ...(existing || {}), ...(patch || {}) };
+  const ownerKind = String(merged.ownerKind || '').trim();
+  if (!['project', 'fund'].includes(ownerKind)) return { ok: false, error: '归属类型只能是项目或基金' };
+  const ownerId = String(merged.ownerId || '').trim();
+  const ownerExists = ownerKind === 'project'
+    ? projects.some((p) => p.id === ownerId)
+    : funds.some((f) => f.id === ownerId);
+  if (!ownerId || !ownerExists) return { ok: false, error: ownerKind === 'project' ? '项目不存在' : '基金不存在' };
+  const materialType = String(merged.materialType || '').trim();
+  if (!DOC_MATERIAL_TYPES[ownerKind].includes(materialType)) {
+    return { ok: false, error: ownerKind === 'project' ? '项目材料类型不合法' : '基金文件类型不合法' };
+  }
+  const duplicate = documentAssets.find((a) => a.id !== existing?.id
+    && a.ownerKind === ownerKind && a.ownerId === ownerId && a.materialType === materialType);
+  if (duplicate) return { ok: false, error: '该位置已有受控文件，请直接编辑原文件' };
+  const title = String(merged.title || '').trim();
+  if (!title) return { ok: false, error: '文件标题不能为空' };
+  const docNo = String(merged.docNo || '').trim();
+  if (!docNo) return { ok: false, error: '文件编号不能为空' };
+  const pages = Number(merged.pages);
+  if (!Number.isInteger(pages) || pages <= 0 || pages > 5000) return { ok: false, error: '页数须为 1~5000 的整数' };
+  const sizeMb = Number(merged.sizeMb);
+  if (!Number.isFinite(sizeMb) || sizeMb <= 0 || sizeMb > 1000) return { ok: false, error: '文件大小须为大于 0 的 MB 数' };
+  const facts = Array.isArray(merged.facts)
+    ? merged.facts
+      .map((f) => ({ label: String(f?.label || '').trim(), value: String(f?.value || '').trim() }))
+      .filter((f) => f.label || f.value)
+    : [];
+  if (facts.some((f) => !f.label || !f.value)) return { ok: false, error: '事实表每行须同时填写标签与值' };
+  const sections = Array.isArray(merged.sections)
+    ? merged.sections
+      .map((s) => ({ h: String(s?.h || '').trim(), p: String(s?.p || '').trim() }))
+      .filter((s) => s.h || s.p)
+    : [];
+  if (sections.some((s) => !s.h || !s.p)) return { ok: false, error: '正文章节每节须同时填写标题与段落' };
+  return {
+    ok: true,
+    value: {
+      ownerKind,
+      ownerId,
+      materialType,
+      title,
+      subtitle: String(merged.subtitle || '').trim(),
+      docNo,
+      pages,
+      sizeMb: Math.round(sizeMb * 100) / 100,
+      updatedAt: String(merged.updatedAt || '').trim() || formatNow().slice(0, 10),
+      accessLevel: 'pi',
+      url: '',
+      facts,
+      sections,
+    },
+  };
+}
+
+export function createDocumentAsset(patch = {}, { operator = '运营后台' } = {}) {
+  const res = normalizeDocumentAssetPayload(patch);
+  if (!res.ok) return res;
+  const id = `doc-${Date.now().toString(36)}`;
+  const rec = { id, ...res.value };
+  documentAssets.push(rec);
+  logAudit({
+    operator,
+    category: 'document',
+    action: 'create',
+    target: rec.title,
+    targetId: rec.id,
+    note: `新增受控文件 · ${rec.ownerKind}/${rec.ownerId} · ${rec.materialType}`,
+  });
+  Storage.save();
+  return { ok: true, asset: rec };
+}
+
+export function updateDocumentAsset(id, patch = {}, { operator = '运营后台' } = {}) {
+  const idx = documentAssets.findIndex((a) => a.id === id);
+  if (idx < 0) return { ok: false, error: '受控文件不存在' };
+  const existing = documentAssets[idx];
+  const res = normalizeDocumentAssetPayload(patch, existing);
+  if (!res.ok) return res;
+  const rec = { ...existing, ...res.value, id };
+  documentAssets[idx] = rec;
+  logAudit({
+    operator,
+    category: 'document',
+    action: 'update',
+    target: rec.title,
+    targetId: rec.id,
+    note: `编辑受控文件 · ${rec.ownerKind}/${rec.ownerId} · ${rec.materialType}`,
+  });
+  Storage.save();
+  return { ok: true, asset: rec };
 }
 
 /** 文件访问留痕：受控文件一律写 document，PI 层另写 pi-view（同一会话去重）。 */
@@ -2403,6 +2619,8 @@ const FUND_EDITABLE_KEYS = [
   'returnLabel', 'returnValue', 'returnNote', 'minInvestment',
   'lockMonths', 'minHoldMonths', 'termMonths',
   'inceptionDate', 'fundSizeYi', 'redemptionDays', 'redemptionMode',
+  'stepInvestment', 'minRedemption', 'underlyingAssets', 'strategy',
+  'shareClassOf', 'riskPoints',
 ];
 // currency 刻意不在这里（2026-11-03）：净值序列、起投额、已成交订单与持仓全部按创建时的币种记账，
 // 改币种等于把历史净值换了个单位，已发出的结单会与系统对不上。需要另一种币就走「新建一只份额实体」，
@@ -2419,6 +2637,9 @@ const FUND_FIELD_LABELS = {
   minInvestment: '起投额', lockMonths: '锁定期', minHoldMonths: '最低持有期', termMonths: '存续期',
   inceptionDate: '成立时间', fundSizeYi: '基金规模',
   redemptionDays: '赎回到账天数', redemptionMode: '到账处理方式',
+  stepInvestment: '追加门槛', minRedemption: '最低赎回',
+  underlyingAssets: '底层资产', strategy: '投资策略',
+  shareClassOf: '母基金', riskPoints: '风险要点',
   economics: '费率', dealing: '交易条款', parties: '第三方机构', fundDocuments: '发售文件',
 };
 const NESTED_FIELD_LABELS = {
@@ -2432,6 +2653,7 @@ function formatFundValue(key, v) {
   if (key === 'redemptionMode') return v === 'auto' ? '自动处理' : '人工处理';
   if (key === 'fundSizeYi') return `${v} 亿港元`;
   if (key === 'redemptionDays') return `T+${v}`;
+  if (key === 'riskPoints') return `${Array.isArray(v) ? v.length : 0} 条`;
   if (FUND_MONTH_KEYS.includes(key)) return `${v} 个月`;
   if (v === null || v === undefined || v === '') return '空';
   return String(v);
@@ -2471,6 +2693,8 @@ export const FUND_DEFAULTS = {
   // 不编造具名机构——机构类信息（行政管理人/核数师）仍走 parties，由后台录入
   underlyingAssets: '',
   strategy: '',
+  shareClassOf: null,
+  riskPoints: [],
   status: 'draft',
   currency: ['HKD'],
   redemptionDays: 15,
@@ -2503,6 +2727,8 @@ const FUND_CREATE_KEYS = [
   'returnLabel', 'returnValue', 'returnNote', 'minInvestment', 'currency',
   'lockMonths', 'minHoldMonths', 'termMonths',
   'inceptionDate', 'fundSizeYi', 'redemptionDays', 'redemptionMode',
+  'stepInvestment', 'minRedemption', 'underlyingAssets', 'strategy',
+  'shareClassOf', 'riskPoints',
 ];
 
 // 发布前必须非空的业务事实（净值单独校验）
@@ -2537,6 +2763,30 @@ function normalizeFundField(key, value) {
       const n = Number(value);
       if (!Number.isFinite(n) || n <= 0) return { ok: false, error: '起投额须为大于 0 的数字' };
       return { ok: true, value: Math.round(n) };
+    }
+    case 'stepInvestment':
+    case 'minRedemption': {
+      if (value === null || value === undefined || value === '') return { ok: true, value: 0 };
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0) return { ok: false, error: `${FUND_FIELD_LABELS[key]}须为不小于 0 的数字` };
+      return { ok: true, value: Math.round(n) };
+    }
+    case 'underlyingAssets':
+    case 'strategy':
+    case 'shareClassOf':
+      return { ok: true, value: String(value ?? '').trim() };
+    case 'riskPoints': {
+      if (!Array.isArray(value)) return { ok: false, error: '风险要点须为列表' };
+      const out = [];
+      for (const item of value) {
+        if (!item || typeof item !== 'object') continue;
+        const zh = String(item.zh ?? '').trim();
+        const en = String(item.en ?? '').trim();
+        if (!zh && !en) continue;
+        if (!zh) return { ok: false, error: '风险要点的中文不能为空' };
+        out.push({ zh, en });
+      }
+      return { ok: true, value: out };
     }
     case 'currency': {
       // 存成数组与 mock 的 funds[].currency 同构（UI 用 join 展示），只允许单币种。
@@ -2591,7 +2841,7 @@ function normalizeFundField(key, value) {
 export function createFundProduct(payload = {}, { operator = '运营后台' } = {}) {
   if (!payload || typeof payload !== 'object') return { ok: false, error: '没有需要保存的内容' };
 
-  const next = { ...FUND_DEFAULTS, navMeta: { ...FUND_DEFAULTS.navMeta } };
+  const next = { ...FUND_DEFAULTS, riskPoints: [], navMeta: { ...FUND_DEFAULTS.navMeta } };
   for (const k of FUND_CREATE_KEYS) {
     if (payload[k] === undefined) continue;
     const r = normalizeFundField(k, payload[k]);
@@ -2600,6 +2850,11 @@ export function createFundProduct(payload = {}, { operator = '运营后台' } = 
   }
   for (const [k, label] of FUND_REQUIRED_FOR_PUBLISH) {
     if (!String(next[k] ?? '').trim()) return { ok: false, error: `${label}不能为空` };
+  }
+  if (next.shareClassOf) {
+    const parent = funds.find((f) => f.id === next.shareClassOf);
+    if (!parent) return { ok: false, error: '母基金不存在' };
+    if (parent.shareClassOf) return { ok: false, error: '母基金须为主份额产品，不支持多级份额类别' };
   }
 
   // 净值频率：创建时选定、之后不可改（改了会让既有序列的日期轴整体失真）
@@ -2744,6 +2999,17 @@ export function updateFundProduct(fundId, patch = {}, { operator = '运营后台
     const r = normalizeFundField(k, next[k]);
     if (!r.ok) return r;
     next[k] = r.value;
+  }
+  if (next.shareClassOf !== undefined) {
+    const parentId = String(next.shareClassOf || '');
+    if (parentId) {
+      if (parentId === fundId) return { ok: false, error: '母基金不能指向自己' };
+      if (funds.some((f) => f.shareClassOf === fundId)) return { ok: false, error: '该产品已有份额类别，不能再挂到母基金下' };
+      const parent = funds.find((f) => f.id === parentId);
+      if (!parent) return { ok: false, error: '母基金不存在' };
+      if (parent.shareClassOf) return { ok: false, error: '母基金须为主份额产品，不支持多级份额类别' };
+    }
+    next.shareClassOf = parentId || null;
   }
 
   // —— 锁定期变更的影响面 ——
@@ -6061,9 +6327,17 @@ export function upsertProjectHolding(payload = {}, operator = '') {
   if (!(costBasis >= 0) || !(currentValue >= 0)) return { ok: false, error: '成本与市值不能为负' };
   if (dividendReceived < 0) return { ok: false, error: '累计分红不能为负' };
   const idx = holdings.findIndex((h) => h.userId === userId && h.projectId === projectId);
-  const prevDividend = idx >= 0 ? Number(holdings[idx].dividendReceived) || 0 : 0;
+  const prev = idx >= 0 ? holdings[idx] : null;
+  const prevDividend = prev ? Number(prev.dividendReceived) || 0 : 0;
+  const valuationSource = String(payload.valuationSource || prev?.valuationSource || '最近一轮融资估值').trim();
+  if (!Object.prototype.hasOwnProperty.call(VALUATION_SOURCE_SHORT, valuationSource)) {
+    return { ok: false, error: '估值来源不合法' };
+  }
+  // 合并保留旧字段（2026-12-15）：后台表单只编辑可见数字，不能把
+  // valuationSource（估值来源）与确权时落下的原币快照（originalCurrency/Amount/fxRate/fxDate）抹掉。
   const rec = {
-    id: idx >= 0 ? holdings[idx].id : `h${Date.now()}`,
+    ...(prev || {}),
+    id: prev ? prev.id : `h${Date.now()}`,
     userId,
     projectId,
     projectName: project.title,
@@ -6071,6 +6345,7 @@ export function upsertProjectHolding(payload = {}, operator = '') {
     costBasis,
     currentValue,
     lastUpdated: payload.lastUpdated || formatNow().slice(0, 10),
+    valuationSource,
     return: costBasis > 0 ? Math.round(((currentValue - costBasis) / costBasis) * 1000) / 10 : 0,
     dividendReceived,
   };
@@ -9050,6 +9325,9 @@ export const ADMIN_MENUS = [
   // 资料申请（2026-12-06）：项目详情的「申请查看」此前只写 materialRequests，
   // 没有接收端——用户永远停在「已申请」。队列与线索同构，处理结果走站内通知。
   { key: 'material-requests', label: '资料申请', hash: '#admin/material-requests', group: '资讯业务' },
+  // 受控文件（2026-12-15）：项目材料 / 基金文件的正文、事实表与投放位置维护；
+  // 用户端 #doc 只读这里维护的文件，资料申请「已提供」与基金文件下拉都引用它。
+  { key: 'documents', label: '受控文件', hash: '#admin/documents', group: '资讯业务' },
   // 发布审批（2026-11-27 本地闭环）：外发内容审批单流水（项目+路演共用一个审批域）。
   // 提交/撤销在 projects/events 页；审批动作（法务/RO）与发布/回滚在本页抽屉。
   // 2026-11-24 并入「资讯业务」组：审批对象本就是本组的路演与项目，不再独立成组。
@@ -9101,8 +9379,8 @@ export const roleMenuKeys = {
   // 超级管理员 = 最高权限：全部菜单（2026-08-15 用户确认"所有页面所有功能都有"——my-clients 原 advisor 专属，补上）；锁定不可编辑
   // 2026-10-16 口径修订：问卷记录恢复（意向收集链），其余资金/交易/投后 10 key 保持摘除
   // 2026-11-17 IA 收敛：mandate-* 四 key + special-subs → mandate / fund-trades
-  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders', 'material-requests'],
-  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders', 'material-requests'],
+  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders', 'material-requests'],
+  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders', 'material-requests'],
   // 法务 / RO（2026-11-27 本地闭环）：各限审本节点（legal=节点1 审阅、ro=节点2 签发即发布），
   // 审批动作在发布审批页抽屉；提交/撤销/编辑仍归 ops/super
   legal: ['publish'],
@@ -9133,7 +9411,7 @@ export const roleMenuKeys = {
 // 2026-12-06：key 升 v11（新增咨询线索 leads / 数字资产 crypto / 资料申请 material-requests，同源原因）。
 // 与 v1→v2、v2→v3、v3→v4 同源：getRoleMenuKeys 只做 VALID 过滤、不补默认值，
 // 老浏览器里存过的覆盖表不含新 key，不升版新菜单会整片消失。
-const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v13'; // v13：新增研报管理 insights（2026-12-14）
+const ROLE_MENUS_KEY = 'zhifu-admin-role-menus-v14'; // v14：新增受控文件 documents（2026-12-15）；v13 为研报管理 insights
 // 2026-12-10：key 升 v12（新增投资移民 cies，同源原因：旧覆盖表没有该 key，不升版新菜单整片消失）。
 // 2026-12-14：key 升 v13（新增研报管理 insights，同源原因）。
 function getRoleMenuOverrides() {
@@ -9386,6 +9664,11 @@ export function getMenuBadges(role, admin) {
     leads: pendingLeads,
     crypto: pendingCrypto,
     'material-requests': pendingMaterials,
+    // 2026-12-15：新队列补待办角标——待确权订单/适当性复核、数法转换待复核、CIES 待签发。
+    'project-orders': projectOrders.filter(o => o.status === 'pending_confirm').length
+      + suitabilityReviews.filter(r => r.status === 'pending').length,
+    convert: conversionOrders.filter(o => o.status === CONVERSION_STATUS.PENDING).length,
+    cies: ciesDocRequests.filter(r => r.status === CIES_DOC_STATUS.PENDING).length,
     // large-tx/anomaly/str/edd 待办计数已删（2026-11-24）：合规监控菜单 2026-10-16 随资金流摘除，
     // 对应 key 不在 ADMIN_MENUS，badge 每次渲染白算（角标只按可见菜单 key 消费）。
   };
@@ -15396,6 +15679,11 @@ export const Storage = {
           caps: { ...ciesConfig.caps },
         },
         ciesDocRequests: ciesDocRequests,
+        // 受控文件（2026-12-15）：后台补录/编辑的项目材料与基金文件；旧快照缺 key 保留种子并按 id 合并。
+        documentAssets: documentAssets,
+        // 多主体与税务（2026-12-15）：后台维护；旧快照缺 key 保留种子。
+        entityAccounts: entityAccounts,
+        taxProfiles: taxProfiles,
         // 研究报告交付（2026-12-14）：只持久化投递记录与后台上传的 PDF 映射。
         // 配置（附件上限 / 发件人）是代码契约，不随用户快照走——旧快照里的 8MB 上限
         // 会在加载后覆盖新值，导致 12.8MB 的研报发不出去。
@@ -15540,6 +15828,32 @@ export const Storage = {
         if (data.ciesConfig.caps && typeof data.ciesConfig.caps === 'object') {
           ciesConfig.caps = { ...ciesConfig.caps, ...data.ciesConfig.caps };
         }
+      }
+      // 受控文件 / 多主体 / 税务（2026-12-15）：旧快照缺 key 保留种子；同 id 字段级覆盖，
+      // 快照里的新增条目追加（无删除入口），避免整表替换把代码新增的种子抹掉。
+      if (Array.isArray(data.documentAssets)) {
+        data.documentAssets.forEach((row) => {
+          if (!row || !row.id) return;
+          const idx = documentAssets.findIndex((a) => a.id === row.id);
+          if (idx >= 0) documentAssets[idx] = { ...documentAssets[idx], ...row };
+          else documentAssets.push(row);
+        });
+      }
+      if (Array.isArray(data.entityAccounts)) {
+        data.entityAccounts.forEach((row) => {
+          if (!row || !row.id) return;
+          const idx = entityAccounts.findIndex((e) => e.id === row.id);
+          if (idx >= 0) entityAccounts[idx] = { ...entityAccounts[idx], ...row };
+          else entityAccounts.push(row);
+        });
+      }
+      if (Array.isArray(data.taxProfiles)) {
+        data.taxProfiles.forEach((row) => {
+          if (!row || !row.userId) return;
+          const idx = taxProfiles.findIndex((t) => t.userId === row.userId);
+          if (idx >= 0) taxProfiles[idx] = { ...taxProfiles[idx], ...row, w8: { ...(taxProfiles[idx].w8 || {}), ...(row.w8 || {}) }, crs: { ...(taxProfiles[idx].crs || {}), ...(row.crs || {}) } };
+          else taxProfiles.push(row);
+        });
       }
       // 研究报告交付（2026-12-10）：投递记录按 id 合并；2026-12-14 起不再从快照恢复
       // researchDeliveryConfig（代码契约），避免旧快照的 8MB 上限覆盖新值。
@@ -16088,6 +16402,8 @@ export const auditCategoryLabels = {
   project: '项目', event: '路演', registration: '报名', lead: '客户线索', kyc: '认证',
   pi: 'PI 认证', 'pi-view': 'PI 内容访问', fund: '资金', fundProduct: '基金产品', crypto: '数字资产', mandate: '委托账户', subscription: '申购', exit: '退出', user: '用户', admin: '后台账号', service: '客服服务', config: '系统配置',
   document: '受控文件', research: '研报',
+  cies: '投资移民', holding: '项目持仓', publish: '发布审批',
+  compliance: '合规检查', security: '账户安全', risk: '风险测评',
 };
 
 // 预置 mock 日志（覆盖各类型供演示筛选；接后端由真实操作记录替换）

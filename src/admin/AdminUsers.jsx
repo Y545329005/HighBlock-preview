@@ -7,6 +7,7 @@ import {
   bankCards, KYC_STATUS, PI_STATUS, maskName, formatExactAmount, riskAssessments,
   projects, upsertProjectHolding, getAgreementById,
   cryptoPortfolioOf, cryptoAddresses, agreementRecords,
+  entityAccounts, taxProfiles, upsertEntityAccount, updateTaxProfile,
 } from '../mock/data';
 import { useDrawerFocus } from './useDrawerFocus';
 import AdminBankCards from './AdminBankCards';
@@ -70,6 +71,10 @@ export default function AdminUsers({ navigate, detailId, admin }) {
   const [tab, setTab] = useState('profile'); // profile 资料 | assets 资产 | records 记录 | actions 操作
   const [holdForm, setHoldForm] = useState(null);
   const [holdMsg, setHoldMsg] = useState('');
+  const [entityForm, setEntityForm] = useState(null);
+  const [entityMsg, setEntityMsg] = useState('');
+  const [taxForm, setTaxForm] = useState(null);
+  const [taxMsg, setTaxMsg] = useState('');
 
   const refresh = () => setUsers([...getInvestorUsers()]);
 
@@ -134,6 +139,11 @@ export default function AdminUsers({ navigate, detailId, admin }) {
     setMgrSaved(false);
     setConfirmDisable(false);
     setTab('profile');
+    setHoldForm(null);
+    setEntityForm(null);
+    setTaxForm(null);
+    setEntityMsg('');
+    setTaxMsg('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
@@ -203,6 +213,9 @@ export default function AdminUsers({ navigate, detailId, admin }) {
   const latestAgreementOf = (type) => selAgreements
     .filter((a) => a.type === type)
     .sort((a, b) => String(b.signedAt || '').localeCompare(String(a.signedAt || '')))[0] || null;
+  const selEntities = sel ? entityAccounts.filter((e) => e.userId === sel.userId) : [];
+  const selTax = sel ? taxProfiles.find((t) => t.userId === sel.userId) : null;
+  const VALUATION_SOURCES = ['最近一轮融资估值', '第三方估值', '管理人估值'];
 
   const openHoldingForm = (h) => {
     setHoldMsg('');
@@ -212,6 +225,7 @@ export default function AdminUsers({ navigate, detailId, admin }) {
       costBasis: String(h.costBasis),
       currentValue: String(h.currentValue),
       lastUpdated: h.lastUpdated || new Date().toISOString().slice(0, 10),
+      valuationSource: h.valuationSource || '最近一轮融资估值',
       dividendReceived: String(h.dividendReceived || 0),
     } : {
       projectId: selHeld[0]?.projectId || '',
@@ -219,8 +233,56 @@ export default function AdminUsers({ navigate, detailId, admin }) {
       costBasis: '',
       currentValue: '',
       lastUpdated: new Date().toISOString().slice(0, 10),
+      valuationSource: '最近一轮融资估值',
       dividendReceived: '0',
     });
+  };
+
+  const openEntityForm = (e) => {
+    setEntityMsg('');
+    setEntityForm(e ? {
+      id: e.id, type: e.type, name: e.name || '', short: e.short || '', note: e.note || '',
+      cashHKD: String(e.cashHKD ?? 0), fundHKD: String(e.fundHKD ?? 0), projectHKD: String(e.projectHKD ?? 0),
+    } : {
+      id: '', type: 'bvi', name: '', short: 'BVI 公司', note: '',
+      cashHKD: '0', fundHKD: '0', projectHKD: '0',
+    });
+  };
+  const saveEntity = () => {
+    if (!sel || !entityForm) return;
+    const res = upsertEntityAccount({ ...entityForm, userId: sel.userId }, { operator: admin?.name || '运营' });
+    if (!res.ok) { setEntityMsg(res.error); return; }
+    setEntityMsg('已保存，客户端「多主体账户」页会显示更新后的数字');
+    setEntityForm(null);
+    refresh();
+  };
+  const openTaxForm = () => {
+    setTaxMsg('');
+    const t = selTax;
+    setTaxForm({
+      residency: t?.residency || '香港',
+      tinMasked: t?.tinMasked || '',
+      w8Form: t?.w8?.form || 'W-8BEN',
+      w8Status: t?.w8?.status || 'pending',
+      w8From: t?.w8?.effectiveFrom || '',
+      w8Expires: t?.w8?.expiresAt || '',
+      crsStatus: t?.crs?.status || 'pending',
+      crsYear: t?.crs?.year || '',
+      crsJurisdiction: t?.crs?.jurisdiction || '香港',
+    });
+  };
+  const saveTax = () => {
+    if (!sel || !taxForm) return;
+    const res = updateTaxProfile(sel.userId, {
+      residency: taxForm.residency,
+      tinMasked: taxForm.tinMasked,
+      w8: { form: taxForm.w8Form, status: taxForm.w8Status, effectiveFrom: taxForm.w8From, expiresAt: taxForm.w8Expires },
+      crs: { status: taxForm.crsStatus, year: taxForm.crsYear, jurisdiction: taxForm.crsJurisdiction },
+    }, { operator: admin?.name || '运营' });
+    if (!res.ok) { setTaxMsg(res.error); return; }
+    setTaxMsg('已保存，客户端「税务状态」页会显示更新后的资料');
+    setTaxForm(null);
+    refresh();
   };
 
   const setHoldField = (key, value) => setHoldForm((f) => ({ ...f, [key]: value }));
@@ -516,9 +578,17 @@ export default function AdminUsers({ navigate, detailId, admin }) {
                       <input className="form-input" type="date" value={holdForm.lastUpdated} onChange={(e) => setHoldField('lastUpdated', e.target.value)} />
                     </div>
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">累计分红（HKD）</label>
-                    <input className="form-input" type="number" value={holdForm.dividendReceived} onChange={(e) => setHoldField('dividendReceived', e.target.value)} />
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label className="form-label">估值来源</label>
+                      <select className="form-input" value={holdForm.valuationSource} onChange={(e) => setHoldField('valuationSource', e.target.value)}>
+                        {VALUATION_SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">累计分红（HKD）</label>
+                      <input className="form-input" type="number" value={holdForm.dividendReceived} onChange={(e) => setHoldField('dividendReceived', e.target.value)} />
+                    </div>
                   </div>
                   <div className="form-row" style={{ justifyContent: 'flex-end' }}>
                     <button className="btn btn-md btn-secondary" onClick={() => setHoldForm(null)}>取消</button>
@@ -528,6 +598,145 @@ export default function AdminUsers({ navigate, detailId, admin }) {
               ) : (
                 <p className="admin-form-hint">持仓为存量录入（含历史线下认购）；选择项目并填写份额、成本与市值，保存后在客户端财富页回显。</p>
               )}
+            </div>
+
+            {/* 多主体与税务（2026-12-15）：用户端两个只读页写着「由客户经理维护」，
+                后台补上维护入口；修改写审计，客户端读到同一份数据。 */}
+            <div className="card kyc-review-block">
+              <div className="card-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span>多主体与税务</span>
+                <button className="btn btn-sm btn-outline" onClick={() => openEntityForm(null)}>新增机构主体</button>
+              </div>
+              {entityMsg ? <p className="admin-form-hint">{entityMsg}</p> : null}
+              {selEntities.length > 0 ? selEntities.map((e) => (
+                <div className="admin-user-hold-row" key={e.id}>
+                  <div className="admin-user-hold-head">
+                    <strong>{e.name}</strong>
+                    <span className="admin-user-hold-value">HK$ {formatExactAmount((e.cashHKD || 0) + (e.fundHKD || 0) + (e.projectHKD || 0))}</span>
+                  </div>
+                  <div className="admin-user-hold-meta">
+                    {e.short || e.type} · 现金 {formatExactAmount(e.cashHKD || 0)} · 基金 {formatExactAmount(e.fundHKD || 0)} · 项目 {formatExactAmount(e.projectHKD || 0)} · {e.note || '—'}
+                    <button className="btn btn-sm btn-outline" style={{ marginLeft: 'var(--space-2)' }} onClick={() => openEntityForm(e)}>编辑</button>
+                  </div>
+                </div>
+              )) : <div className="text-muted text-sm">暂无机构主体（个人账户由实时持仓派生，无需录入）</div>}
+              {entityForm ? (
+                <div className="admin-hold-form" style={{ marginTop: 10 }}>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label className="form-label">主体类型</label>
+                      <select className="form-input" value={entityForm.type} onChange={(e) => setEntityForm((f) => ({ ...f, type: e.target.value }))}>
+                        <option value="bvi">BVI 公司</option>
+                        <option value="trust">家族信托</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">简称</label>
+                      <input className="form-input" value={entityForm.short} onChange={(e) => setEntityForm((f) => ({ ...f, short: e.target.value }))} />
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">主体名称</label>
+                    <input className="form-input" value={entityForm.name} onChange={(e) => setEntityForm((f) => ({ ...f, name: e.target.value }))} />
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label className="form-label">现金（HKD）</label>
+                      <input className="form-input" type="number" value={entityForm.cashHKD} onChange={(e) => setEntityForm((f) => ({ ...f, cashHKD: e.target.value }))} />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">基金（HKD）</label>
+                      <input className="form-input" type="number" value={entityForm.fundHKD} onChange={(e) => setEntityForm((f) => ({ ...f, fundHKD: e.target.value }))} />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">项目（HKD）</label>
+                      <input className="form-input" type="number" value={entityForm.projectHKD} onChange={(e) => setEntityForm((f) => ({ ...f, projectHKD: e.target.value }))} />
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">备注</label>
+                    <input className="form-input" value={entityForm.note} onChange={(e) => setEntityForm((f) => ({ ...f, note: e.target.value }))} />
+                  </div>
+                  <div className="form-row" style={{ justifyContent: 'flex-end' }}>
+                    <button className="btn btn-md btn-secondary" onClick={() => setEntityForm(null)}>取消</button>
+                    <button className="btn btn-md btn-primary" onClick={saveEntity}>保存主体</button>
+                  </div>
+                </div>
+              ) : null}
+
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border-light)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <strong className="text-sm">税务状态</strong>
+                  <button className="btn btn-sm btn-outline" onClick={openTaxForm}>{selTax ? '编辑税务状态' : '新增税务状态'}</button>
+                </div>
+                {taxMsg ? <p className="admin-form-hint">{taxMsg}</p> : null}
+                {taxForm ? (
+                  <div className="admin-hold-form">
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label className="form-label">税务居民地</label>
+                        <input className="form-input" value={taxForm.residency} onChange={(e) => setTaxForm((f) => ({ ...f, residency: e.target.value }))} />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">TIN（脱敏）</label>
+                        <input className="form-input" value={taxForm.tinMasked} onChange={(e) => setTaxForm((f) => ({ ...f, tinMasked: e.target.value }))} />
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label className="form-label">W-8BEN 表格</label>
+                        <input className="form-input" value={taxForm.w8Form} onChange={(e) => setTaxForm((f) => ({ ...f, w8Form: e.target.value }))} />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">W-8BEN 状态</label>
+                        <select className="form-input" value={taxForm.w8Status} onChange={(e) => setTaxForm((f) => ({ ...f, w8Status: e.target.value }))}>
+                          <option value="submitted">已提交</option>
+                          <option value="pending">待提交</option>
+                          <option value="not_applicable">不适用</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label className="form-label">W-8BEN 生效日</label>
+                        <input className="form-input" type="date" value={taxForm.w8From} onChange={(e) => setTaxForm((f) => ({ ...f, w8From: e.target.value }))} />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">W-8BEN 到期日</label>
+                        <input className="form-input" type="date" value={taxForm.w8Expires} onChange={(e) => setTaxForm((f) => ({ ...f, w8Expires: e.target.value }))} />
+                      </div>
+                    </div>
+                    <div className="form-row">
+                      <div className="form-group">
+                        <label className="form-label">CRS 状态</label>
+                        <select className="form-input" value={taxForm.crsStatus} onChange={(e) => setTaxForm((f) => ({ ...f, crsStatus: e.target.value }))}>
+                          <option value="reported">已申报</option>
+                          <option value="pending">待申报</option>
+                        </select>
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">CRS 申报年度</label>
+                        <input className="form-input" value={taxForm.crsYear} onChange={(e) => setTaxForm((f) => ({ ...f, crsYear: e.target.value }))} placeholder="例如：2025" />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">CRS 申报地</label>
+                        <input className="form-input" value={taxForm.crsJurisdiction} onChange={(e) => setTaxForm((f) => ({ ...f, crsJurisdiction: e.target.value }))} />
+                      </div>
+                    </div>
+                    <div className="form-row" style={{ justifyContent: 'flex-end' }}>
+                      <button className="btn btn-md btn-secondary" onClick={() => setTaxForm(null)}>取消</button>
+                      <button className="btn btn-md btn-primary" onClick={saveTax}>保存税务状态</button>
+                    </div>
+                  </div>
+                ) : selTax ? (
+                  <>
+                    <div className="kyc-review-row"><span>税务居民地</span><strong>{selTax.residency || '—'}</strong></div>
+                    <div className="kyc-review-row"><span>TIN</span><strong>{selTax.tinMasked || '—'}</strong></div>
+                    <div className="kyc-review-row"><span>W-8BEN</span><strong>{selTax.w8?.form || '—'} · {({ submitted: '已提交', pending: '待提交', not_applicable: '不适用' })[selTax.w8?.status] || selTax.w8?.status || '—'}{selTax.w8?.expiresAt ? `（至 ${selTax.w8.expiresAt}）` : ''}</strong></div>
+                    <div className="kyc-review-row"><span>CRS</span><strong>{(selTax.crs?.status === 'reported' ? '已申报' : '待申报')} · {selTax.crs?.year || '—'} · {selTax.crs?.jurisdiction || '—'}</strong></div>
+                  </>
+                ) : <div className="text-muted text-sm">暂无税务状态记录</div>}
+              </div>
             </div>
             </>
             )}

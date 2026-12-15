@@ -57,6 +57,7 @@ const AdminCrypto = lazy(() => import('./admin/AdminCrypto'));
 const AdminMaterialRequests = lazy(() => import('./admin/AdminMaterialRequests'));
 // 研报管理（2026-12-14）：只做 PDF 上传/替换，供用户「发送到邮箱」作为附件。
 const AdminInsights = lazy(() => import('./admin/AdminInsights'));
+const AdminDocuments = lazy(() => import('./admin/AdminDocuments'));
 const AdminPublish = lazy(() => import('./admin/AdminPublish'));
 const PublishPreview = lazy(() => import('./pages/PublishPreview'));
 
@@ -520,6 +521,7 @@ export default function App() {
             {effectiveSub === 'home' && <AdminHome admin={adminUser} />}
             {effectiveSub === 'projects' && <AdminProjects navigate={navigate} admin={adminUser} />}
             {effectiveSub === 'insights' && <AdminInsights admin={adminUser} />}
+            {effectiveSub === 'documents' && <AdminDocuments admin={adminUser} />}
             {effectiveSub === 'events' && <AdminEvents navigate={navigate} admin={adminUser} />}
             {effectiveSub === 'registrations' && <AdminRegistrations admin={adminUser} />}
             {effectiveSub === 'my-clients' && <AdminMyClients navigate={navigate} detailId={hash.param2} admin={adminUser} />}

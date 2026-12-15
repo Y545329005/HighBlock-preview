@@ -21,6 +21,11 @@ const actionLabels = {
   submit: '提交', register: '报名', unregister: '取消报名', apply: '申请',
   // 2026-08-13 P1 新增动作
   requires_action: '退回补件', broadcast: '发送通知', reset_password: '重置密码',
+  // 2026-12-15：近期新增动作（项目认购 / 数法转换 / CIES / 研报 / 受控文件 / 发布）
+  confirm: '确认', refund: '退款', cancel: '撤销', convert: '转换', 'convert-reject': '驳回转换',
+  issue: '签发', send: '寄出', void: '作废', upload: '上传', view: '查看',
+  submitReview: '提交审批', publish: '发布', unpublish: '下架', rollback: '回滚',
+  announce: '发起分配', complete: '完成', export: '导出', assess: '风险测评',
 };
 
 // 危险动作语义色（2026-11-03）：破坏性 = danger，拒绝/回退 = warning；
@@ -30,8 +35,8 @@ const warnActions = new Set(['reject', 'forfeit', 'uncheckin']);
 
 // 类型下拉分组（2026-11-03）：14 类平铺超出工作记忆上限，按风险域分三组
 const categoryGroups = [
-  { label: '业务运营', keys: ['project', 'event', 'registration', 'lead', 'user', 'service', 'fundProduct', 'subscription', 'exit', 'research'] },
-  { label: '合规认证', keys: ['kyc', 'pi', 'pi-view', 'fund', 'document'] },
+  { label: '业务运营', keys: ['project', 'event', 'registration', 'lead', 'cies', 'user', 'service', 'fundProduct', 'subscription', 'exit', 'holding', 'research', 'publish', 'document'] },
+  { label: '合规认证', keys: ['kyc', 'pi', 'pi-view', 'fund', 'crypto', 'compliance', 'security', 'risk'] },
   { label: '系统与后台', keys: ['admin', 'config'] },
 ];
 

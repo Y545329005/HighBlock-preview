@@ -33,7 +33,8 @@ const REVIEW_STATUS = {
 const sym = (c) => (c === 'USD' ? '$' : c === 'CNY' ? '¥' : 'HK$');
 const byTime = (a, b) => String(b.signedAt || b.submittedAt).localeCompare(String(a.signedAt || a.submittedAt));
 
-export default function AdminProjectOrders({ navigate, detailId }) {
+export default function AdminProjectOrders({ navigate, detailId, admin }) {
+  const operator = admin?.name || '运营后台';
   const [tick, setTick] = useState(0);
   const [tab, setTab] = useState('orders');
   const [filter, setFilter] = useState('all');
@@ -84,9 +85,10 @@ export default function AdminProjectOrders({ navigate, detailId }) {
   const pendingReviews = suitabilityReviews.filter((r) => r.status === 'pending').length;
 
   const act = (kind, id) => {
-    const res = kind === 'confirm' ? confirmProjectOrder(id)
-      : kind === 'refund' ? refundProjectOrder(id)
-        : cancelProjectOrder(id);
+    const order = projectOrders.find((o) => o.id === id);
+    const res = kind === 'confirm' ? confirmProjectOrder(id, operator)
+      : kind === 'refund' ? refundProjectOrder(id, operator)
+        : cancelProjectOrder(id, order?.userId || '', operator);
     if (!res.ok) { setMsg(res.error); return; }
     setMsg(kind === 'confirm' ? '已确权，份额已计入客户持仓' : kind === 'refund' ? '未获配，冻结金额已解冻' : '订单已撤销');
     refresh();
@@ -97,7 +99,7 @@ export default function AdminProjectOrders({ navigate, detailId }) {
       setMsg('驳回需填写原因，客户会在认购页看到');
       return;
     }
-    const res = resolveSuitabilityReview(id, pass, 'RO', reviewNote.trim());
+    const res = resolveSuitabilityReview(id, pass, admin?.name || 'RO', reviewNote.trim(), operator);
     if (!res.ok) { setMsg(res.error); return; }
     setReviewNote('');
     setMsg(pass ? '复核已通过，客户可继续认购' : '复核已驳回');
