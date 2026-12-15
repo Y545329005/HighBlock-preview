@@ -142,7 +142,7 @@ export default function AssetOverview({ navigate, initialTab }) {
     { key: 'fx', Icon: Banknote, label: t('换汇'), tone: 'blue', hash: '#exchange' },
     { key: 'tx', Icon: History, label: t('资金明细'), tone: 'blue', hash: '#transactions' },
     { key: 'cards', Icon: CreditCard, label: t('银行户口'), tone: 'teal', hash: '#bank-cards' },
-    { key: 'stmt', Icon: FileText, label: t('结单'), tone: 'indigo', hash: '#fund-statements' },
+    { key: 'stmt', Icon: FileText, label: t('单据中心'), tone: 'indigo', hash: '#fund-statements' },
     { key: 'cal', Icon: CalendarDays, label: t('日历'), tone: 'sky', hash: '#calendar/cash/asset' },
     {
       key: 'pledge',

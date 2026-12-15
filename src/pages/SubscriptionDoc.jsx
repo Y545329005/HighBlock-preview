@@ -44,7 +44,7 @@ export default function SubscriptionDoc({ id, goBack }) {
         <div className="subpage-sticky">
           <div className="page-header">
             <button className="back-btn" onClick={back} aria-label={t('返回')}><ArrowLeft size={20} /></button>
-            <h1>{t('认购单据')}</h1>
+            <h1>{t('项目认购单据')}</h1>
           </div>
         </div>
         <div className="card"><p className="text-muted">{t('单据不存在')}</p></div>

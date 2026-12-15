@@ -17,7 +17,7 @@ import '../ui/bridge.css';
    单据对象（月 / 笔）、进入对象的入口（chevron）、对象之间的切换（页签）。
    上一版残留的 Web 语法全部撤除：月份横滑 chips（筛选器参数）、
    卡内整宽「导出该月结单」（表单 CTA）、行尾导出胶囊（表格行操作）。
-   页签 = 「月结单 | 交易确认单」，与「我的交易」同形（.segmented-control）；
+   页签 = 「月结单 | 基金交易确认单 | 项目认购单据」，与「我的交易」同形（.segmented-control）；
    月度行不显示金额——历史月份的期末取当前余额（无日终快照），显示即假数据；
    导出动作只留在文档页；导出记录 = header 右上图标（标注 2026-11-13：
    月结单持续增加，列表底部入口会被推得越来越远，放页面级出口才稳定）。
@@ -26,14 +26,14 @@ import '../ui/bridge.css';
 const TABS = [
   { key: 'daily', label: '日结单' },
   { key: 'period', label: '月结单' },
-  { key: 'trade', label: '交易确认单' },
-  { key: 'orders', label: '认购单据' },
+  { key: 'trade', label: '基金交易确认单' },
+  { key: 'orders', label: '项目认购单据' },
 ];
 
 export default function FundStatements({ initialTab, navigate, goBack }) {
   const { t, lang } = useLang();
   const [tab, setTab] = useState(() => {
-    // 基金首页的「对账单」直接落交易确认单签；其他入口保持原默认（日结单优先）。
+    // 基金首页的「对账单」直接落基金交易确认单签；其他入口保持原默认（日结单优先）。
     if (initialTab && TABS.some(item => item.key === initialTab)) return initialTab;
     return getDailyStatements().length ? 'daily' : 'period';
   });
@@ -105,7 +105,7 @@ export default function FundStatements({ initialTab, navigate, goBack }) {
     return Array.from(map.entries());
   }, [list]);
 
-  // 认购单据（2026-12-15）：项目认购订单按签约时间倒序，按年分组；
+  // 项目认购单据（2026-12-15）：项目认购订单按签约时间倒序，按年分组；
   // 每笔订单一张单据（申请回执 / 份额确认单 / 退款回单 / 认购撤销回单），
   // 点行进入 #subscription-doc/:id 查看与下载。
   const orderList = useMemo(() => getProjectOrders()
@@ -307,7 +307,7 @@ export default function FundStatements({ initialTab, navigate, goBack }) {
         orderList.length === 0 ? (
           <div className="p-statements-empty">
             <FileText size={22} />
-            <p className="p-statements-empty-title">{t('暂无认购单据')}</p>
+            <p className="p-statements-empty-title">{t('暂无项目认购单据')}</p>
             <p className="p-statements-empty-hint">{t('项目认购提交后，单据会出现在这里')}</p>
           </div>
         ) : (

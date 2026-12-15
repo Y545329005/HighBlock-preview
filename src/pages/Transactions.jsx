@@ -247,7 +247,6 @@ export default function Transactions({ navigate, replaceNavigate, goBack, param 
             <span className="picker-trigger-value">{t(RANGES.find(r => r.key === range)?.labelKey || '全部时间')}</span>
             <ChevronDown size={14} className="picker-caret" />
           </button>
-          <span className="transaction-count text-muted text-sm">{t('共 {} 条').replace('{}', rows.length)}</span>
         </div>
       </div>
 

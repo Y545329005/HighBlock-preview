@@ -74,7 +74,7 @@ export default function FundStatementDetail({ id, navigate, goBack }) {
         <div className="statement-print-head">
           <div className="statement-print-brand">
             <strong>{platformBrand.nameZh}</strong>
-            <span>{t('交易确认单')}</span>
+            <span>{t('基金交易确认单')}</span>
           </div>
           <div className="statement-print-meta">
             <span>{t('编号')} {s.statementNo}</span>

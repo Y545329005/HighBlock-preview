@@ -24,8 +24,8 @@ export function confirmationEmailDoc(s, t) {
   rows.push({ label: t('确认单编号'), value: s.statementNo });
 
   return {
-    subject: `${t('交易确认单')} · ${s.statementNo}`,
-    title: t('您的交易确认单'),
+    subject: `${t('基金交易确认单')} · ${s.statementNo}`,
+    title: t('您的基金交易确认单'),
     intro: t('您在 {date} 的{type}已确认，确认单见附件。').replace('{date}', s.date).replace('{type}', t(s.tradeType || '认购')),
     rows,
     ctaLabel: t('查看并下载确认单'),

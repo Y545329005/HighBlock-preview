@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLang } from '../i18n';
-import { ChevronDown, ChevronRight, ClipboardList, Eye, EyeOff, NotebookText, PieChart, Target } from 'lucide-react';
+import { ChevronRight, ClipboardList, Eye, EyeOff, NotebookText, PieChart, Target } from 'lucide-react';
 import {
   getLiveProjectById,
   getProjectPortfolio,
@@ -57,7 +57,6 @@ import '../ui/modules.css';
 // 并回本页基金行；基金 / 项目两签统一为同一张 .hb-invest-card（段头含市值小计）与同款持仓行。
 
 const sign = (v) => (v < 0 ? '−' : '+');
-const shortDate = (v) => String(v || '').slice(0, 10);
 // 行内估值日/净值日只到月日：完整日期在详情页；MM-DD 才放得进右侧三行。
 const md = (v) => (v ? String(v).slice(5, 10) : '');
 const MASK = '••••';
@@ -118,7 +117,6 @@ function HoldingRow({ mono, name, pill, meta, value, pnl, pnlDown, date, onOpen 
 
 export default function Invest({ navigate, replaceNavigate, isLoggedIn = true, routeParam }) {
   const { t, lang } = useLang();
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   // null = 跟随数据落点：两类都有时默认基金；只有一类时直接落那一类。
   // routeParam（#invest/funds | #invest/projects）：即时申赎成功后的定向落点，优先于上次记忆。
@@ -146,9 +144,8 @@ export default function Invest({ navigate, replaceNavigate, isLoggedIn = true, r
   // 2026-12-06：过期 PI 仍能看基金持仓与赎回；产品页与申购才需要 PI。
   const piOk = getPiStatusForUser(currentUser.id) === PI_STATUS.APPROVED;
   const orders = getProjectOrders();
-  // 待处理只收「待定价确权」：未获配退款与已撤销是终态，进历史。
+  // 待处理只收「待定价确权」：未获配退款与已撤销是终态，统一在交易进度项目签「已结束」查看。
   const pending = orders.filter((o) => o.status === 'pending_confirm');
-  const closed = orders.filter((o) => o.status === 'refunded' || o.status === 'cancelled');
   // 统一交易进度格的状态点：基金待确认（申购/赎回）+ 项目待确权，任一存在即亮（不显示笔数）。
   const fundPendingCount = myFundOrders().filter((o) => o.status === FUND_ORDER_STATUS.PENDING).length;
   const hasInFlightOrders = pending.length > 0 || fundPendingCount > 0;
@@ -159,7 +156,6 @@ export default function Invest({ navigate, replaceNavigate, isLoggedIn = true, r
   ].filter(Boolean).join(' · ');
   const exits = getMyExitProgress();
   const activeExits = exits.filter((e) => e.status !== 'completed');
-  const doneExits = exits.filter((e) => e.status === 'completed');
 
   const holdValue = pf.value + fundPf.marketValueHKD;
   const holdCost = pf.cost + fundPf.costHKD;
@@ -186,7 +182,6 @@ export default function Invest({ navigate, replaceNavigate, isLoggedIn = true, r
     ? (rememberedReachable ? listTab : 'funds')
     : (hasFund ? 'funds' : hasProjectItems ? 'projects' : null);
 
-  const historyCount = doneExits.length + closed.length;
 
   return (
     <div className="hb-app">
@@ -431,48 +426,6 @@ export default function Invest({ navigate, replaceNavigate, isLoggedIn = true, r
                 </>
               ) : null}
 
-              {historyCount > 0 ? (
-                <>
-                  <button
-                    type="button"
-                    className={`hb-history-toggle${historyOpen ? ' is-open' : ''}`}
-                    onClick={() => setHistoryOpen((v) => !v)}
-                    aria-expanded={historyOpen}
-                  >
-                    <span>
-                      {t('历史')}
-                      {doneExits.length > 0 ? ` · ${doneExits.length} ${t('笔已退出')}` : ''}
-                      {closed.length > 0 ? ` · ${closed.length} ${t('笔已结束')}` : ''}
-                    </span>
-                    <ChevronDown size={15} aria-hidden="true" />
-                  </button>
-                  {historyOpen ? (
-                    <div className="hb-history-body">
-                      {doneExits.map((e) => (
-                        <div className="hb-history-row" key={e.id}>
-                          <span>{e.projectName}</span>
-                          <span>{t('已退出')} · {t('净额')} HK$ {formatMoney(e.netAmount)}</span>
-                        </div>
-                      ))}
-                      {closed.map((o) => {
-                        const project = getLiveProjectById(o.projectId);
-                        const name = project ? projectTitle(project, lang) : o.projectId;
-                        return (
-                          <button
-                            type="button"
-                            className="hb-history-row"
-                            key={o.id}
-                            onClick={() => navigate(`#subscription-doc/${o.id}`)}
-                          >
-                            <span>{name}</span>
-                            <span>{o.status === 'refunded' ? t('未获配 · 已退款') : t('已撤销')} · {shortDate(o.signedAt)} ›</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
             </>
           )}
 

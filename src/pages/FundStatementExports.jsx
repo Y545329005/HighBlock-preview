@@ -62,7 +62,7 @@ export default function FundStatementExports({ navigate, goBack }) {
         <div className="p-statements-empty">
           <FileText size={22} />
           <p className="p-statements-empty-title">{t('暂无导出记录')}</p>
-          <p className="p-statements-empty-hint">{t('在月结单或交易确认单中导出后，记录会出现在这里')}</p>
+          <p className="p-statements-empty-hint">{t('在月结单或基金交易确认单中导出后，记录会出现在这里')}</p>
         </div>
       ) : (
         <>
@@ -78,7 +78,7 @@ export default function FundStatementExports({ navigate, goBack }) {
                   <div className="p-export-head">
                     <span className="p-export-title">
                       {/* 与结单页页签同名：同一份单据在两处叫两个名字会让人找不到 */}
-                      {t(rec.kind === 'period' ? '月结单' : '交易确认单')}
+                      {t(rec.kind === 'period' ? '月结单' : '基金交易确认单')}
                     </span>
                     <span className={`p-export-status ${meta.cls}`}>{t(meta.label)}</span>
                   </div>

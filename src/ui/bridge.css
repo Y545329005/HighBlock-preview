@@ -562,17 +562,22 @@
   :is(.hb-app, .hb-gate) .segmented-control::-webkit-scrollbar { display: none; }
 }
 /* 单据中心（2026-12-15 四签）：四枚页签在 390 下按旧 gap 32 会撑破视口，
-   改等分排布（窄屏/英文内容超宽时在页签条内横滚，不带动整页横滚）。 */
+   改等分排布；签名加业务域前缀后仍单行不换行，最小 44px 高可点，超宽时在页签条内横滚。 */
 .fund-statements-page .segmented-control {
   justify-content: space-between;
-  gap: 0;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 .fund-statements-page .segmented-control::-webkit-scrollbar { display: none; }
 .fund-statements-page .segmented-control button {
-  padding-left: 8px;
-  padding-right: 8px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 6px;
   white-space: nowrap;
 }
 

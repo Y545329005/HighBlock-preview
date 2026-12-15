@@ -5611,28 +5611,22 @@ input, select, textarea {
   margin-bottom: var(--space-3);
 }
 .transaction-tabs button {
-  padding: var(--space-2) var(--space-3);
+  padding: 0 var(--space-3);
   white-space: nowrap;
   font-size: var(--text-base);
 }
 
-/* 工具行：时间范围 select + 总条数 */
+/* 工具行：状态 + 时间两个筛选等宽铺满（44px 触控高度；不再显示总条数） */
 .transaction-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   margin-bottom: var(--space-3);
 }
 .transaction-range {
-  width: auto;
-  min-width: 140px;
-  height: 40px;
-  flex-shrink: 0;
-}
-.transaction-count {
-  margin-left: auto;
-  white-space: nowrap;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
 }
 
 /* 交易记录页吸顶：标题 + 类型 tab + 时间工具栏整体吸顶（2026-08-19 对齐 market-sticky 全吸顶模式） */
@@ -9654,15 +9648,21 @@ input, select, textarea {
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: 1px;
 }
 .segmented-control.transaction-tabs::-webkit-scrollbar { display: none; }
-/* 2026-12-14 第五签（数币兑换）：签文字收一档、内距压小，繁中 320 五签全部可见；
-   英文 390 也放得下（Currency Exchange 最长），320 与原来一样横滚（不是新机制）。 */
+/* 2026-12-15 触屏恢复：五签不再压成 33px 小热区——最小 44px 高、左右 10px 内距；
+   繁中 390 五签仍完整可见，320 / 英文超宽时在页签条内横滑（不缩点击区）。 */
 .segmented-control.transaction-tabs button {
-  white-space: nowrap;
-  padding: 6px 4px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 

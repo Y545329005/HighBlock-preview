@@ -1374,56 +1374,11 @@
   white-space: nowrap;
 }
 
-/* 历史：低频终态折叠，跟段头同语言（不再用虚线盒子） */
-.hb-history-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--hb-s3);
-  width: 100%;
-  appearance: none;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--hb-text-lg);
-  font-weight: 700;
-  color: var(--hb-text);
-  padding: 0 0 8px;
-  margin-top: var(--hb-s6);
-  text-align: left;
-}
-.hb-history-toggle svg { color: var(--hb-muted); transition: transform .18s ease; }
-.hb-history-toggle.is-open svg { transform: rotate(180deg); }
-.hb-history-body { padding: 0 2px; }
-.hb-history-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--hb-s3);
-  width: 100%;
-  appearance: none;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  padding: 9px 2px;
-  font-size: var(--hb-text-sm);
-}
-.hb-history-row span:last-child {
-  color: var(--hb-muted);
-  font-size: var(--hb-text-xs);
-  font-variant-numeric: tabular-nums;
-}
-
 /* ≤360：金额/收益/日期落到第二行；monogram 与名称留在第一行，不藏数据。 */
 @media (max-width: 360px) {
   .hb-invest-top { gap: 10px; }
   .hb-invest-row { grid-template-columns: 36px minmax(0, 1fr); row-gap: 2px; }
   .hb-invest-nums { grid-column: 1 / -1; grid-row: 2; text-align: right; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hb-history-toggle svg { transition: none; }
 }
 
 /* ------------------------- 闲置资金 / 自动申购（2026-12-06） -------------------------
