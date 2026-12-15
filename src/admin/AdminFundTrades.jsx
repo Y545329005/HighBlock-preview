@@ -10,7 +10,7 @@ import {
   rejectFundOrder,
   latestNav,
   FUND_ORDER_STATUS,
-  FUND_FEE_RATE,
+  fundFeeRates,
   maskName,
   formatExactAmount,
   formatShares,
@@ -157,8 +157,9 @@ export default function AdminFundTrades({ admin, tab, detailId, navigate }) {
   const fund = selected ? funds.find(f => f.id === selected.fundId) : null;
   const effectiveNav = Number(navInput) > 0 ? Number(navInput) : (fund ? latestNav(fund) : 0);
   // 费率兜底按单据类型取（2026-11-19）：缺 feeRate 的赎回单此前误兜 subscribe——
-  // 费率反转后该兜底会算出完全不同的预览费。跟单费率缺失时按当前费率常量兜底。
-  const feeRate = selected?.feeRate ?? (isRedeem ? FUND_FEE_RATE.redeem : FUND_FEE_RATE.subscribe);
+  // 费率反转后该兜底会算出完全不同的预览费。跟单费率缺失时按该基金当前生效费率兜底。
+  const effectiveFees = fundFeeRates(fund);
+  const feeRate = selected?.feeRate ?? (isRedeem ? effectiveFees.redeem : effectiveFees.subscribe);
   const previewFee = selected
     ? (isRedeem ? Math.round(selected.shares * effectiveNav * feeRate) : Math.round(selected.amount * feeRate))
     : 0;

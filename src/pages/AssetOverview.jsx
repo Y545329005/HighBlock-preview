@@ -18,29 +18,25 @@ import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/modules.css';
 
-// 资金（2026-12-06 F4 版）：一级导航第三格 = 所有的钱。
+// 资金（2026-12-14 定版）：一级导航第四格 = 所有的钱。
 //
 // 三段分工：探索 = 能投的；财富 = 已投的；资金 = 剩下的钱。
 // 本页只回答「还有多少钱、能不能动」——不列持仓明细，也不放「另有持仓」的跨页数。
 //
-// F4 的定版：
-//   ① 法币 / 数币用金额块内的小分段切换（不是页面级筛选）：只换弧线、图例、原币行与动作按钮，
+// 金额区 = 无卡纯排版（A + V1，2026-12-14 效果稿拍板）：
+//   ① 一屏一个主数字：总额 33px，然后是「可用」一行；冻结 / 认购在途 / 委托账户
+//      只在 >0 时作异常行出现（整行进资金明细）。常態日只剩 2 个数字。
+//   ② 删掉半圆弧与三段两位小数百分比：百分比是跨币种折算推出的派生量，不支撑任何动作；
+//      冻结 / 在途是钱的时态，不是配置比例。深蓝卡是财富页「投资结果」的锚，
+//      资金页用 3px 青瓷短标 + 字号 + 留白分层（重卡 / 轻排版分工）。
+//   ③ 法币 / 数币用金额块内的小分段切换（不是页面级筛选）：只换金额区与动作按钮，
 //      宫格不随 tab 变。按钮跟随语境——法币入金走银行转账、数币充币走托管地址，
 //      两条通道的页面与前置条件完全不同（2026-12-08 推翻 12-06「按钮不随 tab 变」）。
-//   ② 两个 tab 同构：弧心总额（标签在弧内、数字上方）→ 三段图例 → 原币行。
-//      数币按币种分段，颜色按金额降序轮换青瓷 / 天蓝 / 靛蓝。
-//   ③ 数字资产宫格入口移除（探索页已可进），宫格剩 6 项 3×2；换汇接回为可用功能，
-//      质押仍锁定，锁态改为图标右上角小锁角标，不再占一行副文案。
 //   ④ 金额走 formatMoney：整数不显示 .00，真有分位才保留两位；单据/订单仍用
-//      formatExactAmount。币种行用 HK$ / US$ 符号，不再写「币种」。
+//      formatExactAmount。数币行给数量（fmtCryptoExact）+ 折合金额，不给百分比。
 //
-// 口径（不变）：可用 = 余额 − 冻结 − 认购在途；三档相加 = 法币现金总额。
+// 口径（不变）：可用 = 余额 − 冻结 − 认购在途；总额 = 可用 + 冻结 + 认购在途（+ 委托账户，若开通）。
 // 数币总额 = 托管账户各币种折合 HKD 之和；委托账户（若开通）归在法币 tab。
-const ARC_D = 'M 30 140 A 120 120 0 0 1 270 140';
-const ARC_GAP = 0.6; // 分段之间留出的百分比缝隙（半圆弧约 1°）
-const CASH_SIGN = { HKD: 'HK$', USD: 'US$', CNH: 'CN¥' };
-// 数币弧的三段色：按折合金额降序轮换，不与币种品牌色绑定（橙在本项目是警示语义）
-const CRYPTO_SEG = ['c1', 'c2', 'c3'];
 
 export default function AssetOverview({ navigate, initialTab }) {
   const { t } = useLang();
@@ -91,38 +87,21 @@ export default function AssetOverview({ navigate, initialTab }) {
     .reduce((s, c) => s + convertToHKD(projectInFlight[c] || 0, c), 0);
   const cashAvailableHKD = Math.max(0, p.availableHKD - inFlightHKD);
 
-  // 币种构成：按币种扣掉该币种的认购在途，否则这一行合计会比「可用」多出在途那一块。
-  // 钱包人民币键沿用 CNH，认购单用 CNY——换算前先归一，别让在途落在不存在的键上。
-  const cashSplit = p.cash
-    .map(c => ({
-      ...c,
-      available: Math.max(0, c.available - (projectInFlight[c.currency === 'CNH' ? 'CNY' : c.currency] || 0)),
-    }))
-    .filter(c => c.available > 0);
-
-  // 法币分段：可用 / 冻结 / 在途（+ 委托，若开通）。
-  const fiatSegments = [
-    { key: 'avail', label: t('可用'), value: cashAvailableHKD },
+  // 法币异常行：冻结 / 认购在途 / 委托账户，只在 >0 时出现（为 0 的项不占字）。
+  const fiatParts = [
     { key: 'frozen', label: t('冻结'), value: p.frozenHKD },
     { key: 'inflight', label: t('认购在途'), value: inFlightHKD },
     ...(mandateActive ? [{ key: 'mandate', label: t('委托账户'), value: mandate.portfolio.totalHKD }] : []),
-  ];
+  ].filter((s) => s.value > 0);
 
-  // 数币分段：按折合金额降序，图例直接用币种代码，原币行给数量。
+  // 数币行：按折合金额降序，只给币种 + 数量 + 折合金额。
   const cryptoRows = crypto ? [...crypto.rows].sort((a, b) => b.hkd - a.hkd) : [];
-  const cryptoSegments = cryptoRows.map((r, i) => ({
-    key: CRYPTO_SEG[i % CRYPTO_SEG.length],
-    label: r.code,
-    value: r.hkd,
-    row: r,
-  }));
 
   // 2026-12-10：加「全部」分段，汇总法币 + 数币（都折 HKD）。
-  // 2026-12-10 修正：没有数币余额时不排「全部」——它与「法币」读的是同一份数据，
-  // 点下去弧线、图例、总额全都不变，会被读成「点了没反应」（用户标注）。
+  // 没有数币余额时不排「全部」——它与「法币」读的是同一份数据，点下去全都不变，
+  // 会被读成「点了没反应」（用户标注）。
   const cryptoTotalHKD = crypto ? crypto.totalHKD : 0;
   const hasCryptoBalance = cryptoTotalHKD > 0;
-  const allSegments = [...fiatSegments, ...cryptoSegments].filter(s => s.value > 0);
   const defaultTab = cashTotalHKD > 0 && hasCryptoBalance
     ? 'all'
     : (cashTotalHKD === 0 && crypto ? 'crypto' : 'fiat');
@@ -136,21 +115,9 @@ export default function AssetOverview({ navigate, initialTab }) {
     { key: 'fiat', label: t('法币') },
     { key: 'crypto', label: t('数币') },
   ];
-  const segments = isAll ? allSegments : isCrypto ? cryptoSegments : fiatSegments;
   const total = isAll ? cashTotalHKD + cryptoTotalHKD : isCrypto ? cryptoTotalHKD : cashTotalHKD;
-
-  // 累计起点用于 strokeDashoffset；百分比保留两位，同 tab 内各段相加到 100%。
-  let acc = 0;
-  const arcs = segments.map((s) => {
-    const pct = total > 0 ? (s.value / total) * 100 : 0;
-    const item = { ...s, pct, start: acc };
-    acc += pct;
-    return item;
-  });
-
-  // 图例每行 3 列；委托开通后法币会变 4 段，第二行另起一网格。
-  const legendRows = [];
-  for (let i = 0; i < arcs.length; i += 3) legendRows.push(arcs.slice(i, i + 3));
+  // 「全部」标签与 PRD §5.5（两签不合并成「总资产」）对齐：写「合计」不写「总资产」。
+  const heroLabel = t(isAll ? '合计（折合 HKD）' : isCrypto ? '数币总额（折合 HKD）' : '资金总额（折合 HKD）');
 
   const mask = '••••';
   const pledgeLocked = isFeatureLocked('pledge');
@@ -254,53 +221,60 @@ export default function AssetOverview({ navigate, initialTab }) {
               </span>
             </div>
           ) : (
-            <>
-              <div className="asset-arcwrap">
-                <svg
-                  className={`asset-arc${hidden ? ' is-masked' : ''}`}
-                  viewBox="0 0 300 150"
-                  aria-hidden="true"
-                >
-                  <path className="asset-arc-track" d={ARC_D} />
-                  {arcs.filter(a => a.pct > 0.4).map((a) => {
-                    const len = Math.max(a.pct - ARC_GAP, 0.4);
-                    return (
-                      <path
-                        key={a.key}
-                        className={`asset-arc-seg asset-seg--${a.key}`}
-                        d={ARC_D}
-                        pathLength={100}
-                        strokeDasharray={`${len} ${100 - len}`}
-                        strokeDashoffset={-a.start}
-                      />
-                    );
-                  })}
-                </svg>
-                <div className="asset-arc-c">
-                  <span className="asset-arc-lbl">
-                    {t(isAll ? '总资产（折合 HKD）' : isCrypto ? '数币总额（折合 HKD）' : '资金总额（折合 HKD）')}
-                  </span>
-                  <span className="asset-arc-v">{hidden ? mask : formatMoney(total)}</span>
-                </div>
-              </div>
+            <div className="asset-money">
+              <span className="asset-money-bar" aria-hidden="true" />
+              <span className="asset-money-k">{heroLabel}</span>
+              <strong className="asset-money-v">{hidden ? mask : formatMoney(total)}</strong>
 
-              {legendRows.map((row, i) => (
-                <div className="asset-legend" key={i}>
-                  {row.map(a => (
-                    <div key={a.key} className="asset-lg">
-                      <span className="asset-lg-k">
-                        <i className={`asset-dot asset-seg--${a.key}`} aria-hidden="true" />
-                        {a.label}
+              {isCrypto ? (
+                <div className="asset-coins">
+                  {/* 三栏表头（2026-12-15 效果稿 V1）：幣種 / 數量 / 折合 HKD 各对一栏，
+                      與行共用同一网格，数量起點與右列右緣都對齊；右欄折合數讓行加總回上面的總額。 */}
+                  <div className="asset-coin-head">
+                    <span>{t('币种')}</span>
+                    <span>{t('数量')}</span>
+                    <span className="is-r">{t('折合 HKD')}</span>
+                  </div>
+                  {cryptoRows.map((r) => (
+                    <div key={r.code} className="asset-coin-row">
+                      <span className="asset-coin-code">{r.code}</span>
+                      <span className="asset-coin-qty">
+                        {hidden ? mask : fmtCryptoExact(r.code, r.total)}
                       </span>
-                      <b className="asset-lg-p">{hidden ? '—' : `${a.pct.toFixed(2)}%`}</b>
-                      <span className="asset-lg-a">{hidden ? mask : formatMoney(a.value)}</span>
+                      <span className="asset-coin-hkd">
+                        {hidden ? mask : formatMoney(r.hkd)}
+                      </span>
                     </div>
                   ))}
                 </div>
-              ))}
+              ) : isAll ? (
+                <div className="asset-money-sub">
+                  <span>{t('法币')} <b>{hidden ? mask : formatMoney(cashTotalHKD)}</b></span>
+                  <span>{t('数币')} <b>{hidden ? mask : formatMoney(cryptoTotalHKD)}</b></span>
+                </div>
+              ) : (
+                <div className="asset-money-sub">
+                  <span>{t('可用')} <b>{hidden ? mask : formatMoney(cashAvailableHKD)}</b></span>
+                </div>
+              )}
 
-              {/* 2026-12-10 精简：图例已给金额，原币行与重复的币种行不再上首页 */}
-            </>
+              {!isCrypto && fiatParts.length > 0 ? (
+                <button
+                  type="button"
+                  className="asset-money-ex"
+                  onClick={() => navigate('#transactions')}
+                >
+                  <span className="asset-money-ex-items">
+                    {fiatParts.map((s) => (
+                      <span key={s.key}>
+                        {s.label} <b>{hidden ? mask : formatMoney(s.value)}</b>
+                      </span>
+                    ))}
+                  </span>
+                  <ChevronRight size={14} className="asset-money-ex-go" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           )}
         </section>
 

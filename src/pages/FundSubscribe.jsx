@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
-import { funds, submitFundOrder, getAvailableCash, latestNav, getHoldings, FUND_FEE_RATE, formatExactAmount, formatShares, fundMonthsLabel, getSuitability, minorUnitOf } from '../mock/data';
+import { funds, submitFundOrder, getAvailableCash, latestNav, getHoldings, fundFeeRates, formatExactAmount, formatShares, fundMonthsLabel, getSuitability, minorUnitOf } from '../mock/data';
 import { groupDigits, applyNumberInput } from '../lib';
 import { useLang } from '../i18n';
 
@@ -41,7 +41,8 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
   const stepInvestment = (fund?.stepInvestment || 0) > 0 ? fund.stepInvestment : minInvestment;
   const minReq = held ? Math.min(stepInvestment, minInvestment) : minInvestment;
   const amountNum = Number(amount) || 0;
-  const feeAmount = Math.round(amountNum * FUND_FEE_RATE.subscribe);
+  const subscribeRate = fundFeeRates(fund).subscribe;
+  const feeAmount = Math.round(amountNum * subscribeRate);
   const netAmount = amountNum - feeAmount;
   // 与 confirmFundOrder 同口径（整数 floor）预估；确认日净值不同，预估与确认份额自然有差
   const estShares = netAmount > 0 && nav > 0 ? Math.floor(netAmount / nav) : 0;
@@ -89,7 +90,7 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
         </div>
         <div className="card reports-note">
           <p className="text-muted text-sm">{t('该产品暂未开放，或已下架。如需了解详情请联系客户经理。')}</p>
-          <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds/products')}>{t('查看其他产品')}</button>
+          <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds')}>{t('查看其他产品')}</button>
         </div>
       </div>
     );
@@ -201,7 +202,7 @@ export default function FundSubscribe({ id, navigate, goBack, setToast }) {
         <dl className="p-fund-trade-rows">
           {feeAmount > 0 && (
             <div className="p-fund-trade-row">
-              <dt>{t('认购费')} ({(FUND_FEE_RATE.subscribe * 100).toFixed(2)}%)</dt>
+              <dt>{t('认购费')} ({(subscribeRate * 100).toFixed(2)}%)</dt>
               <dd>{amountNum > 0 ? `−${currency} ${formatExactAmount(feeAmount)}` : '—'}</dd>
             </div>
           )}

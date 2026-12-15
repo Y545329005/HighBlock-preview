@@ -651,17 +651,18 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                   默认落在概览的人根本看不到——同一份数据在首屏就要有一行。 */}
               {offeringProgress ? (
                 <div className="hb-progresscard">
-                  <span className="hb-ring hb-ring--detail" style={{ '--pct': offeringProgress.pct }}>
-                    <span className="hb-ring-in">{offeringProgress.pct}%</span>
-                  </span>
-                  <div className="hb-progresscard-meta">
+                  <div className="hb-prognum">
                     <strong>
                       {t('已认购')} {offeringProgress.currency} {formatExactAmount(offeringProgress.raised)}
                       {' / '}
                       {offeringProgress.currency} {formatExactAmount(offeringProgress.target)}
                     </strong>
-                    <span>{t('按已冻结与已确认订单计算，撤销会即时回退')}</span>
+                    <span className="hb-progpct">{offeringProgress.pct}%</span>
                   </div>
+                  <div className="hb-progtrack" aria-hidden="true">
+                    <div className="hb-progfill" style={{ width: `${offeringProgress.pct}%` }} />
+                  </div>
+                  <span className="hb-prognote">{t('按已冻结与已确认订单计算，撤销会即时回退')}</span>
                 </div>
               ) : null}
               {lang === 'en' && d.intro && !d.intro.en ? (
@@ -913,17 +914,18 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                       </p>
                       {offeringProgress ? (
                         <div className="hb-progressline">
-                          <span className="hb-ring hb-ring--detail" style={{ '--pct': offeringProgress.pct }}>
-                            <span className="hb-ring-in">{offeringProgress.pct}%</span>
-                          </span>
-                          <div className="hb-progressline-meta">
+                          <div className="hb-prognum">
                             <strong>
                               {t('已认购')} {offeringProgress.currency} {formatExactAmount(offeringProgress.raised)}
                               {' / '}
                               {offeringProgress.currency} {formatExactAmount(offeringProgress.target)}
                             </strong>
-                            <span>{t('撤销会即时回退')}</span>
+                            <span className="hb-progpct">{offeringProgress.pct}%</span>
                           </div>
+                          <div className="hb-progtrack" aria-hidden="true">
+                            <div className="hb-progfill" style={{ width: `${offeringProgress.pct}%` }} />
+                          </div>
+                          <span className="hb-prognote">{t('撤销会即时回退')}</span>
                         </div>
                       ) : null}
                     </div>

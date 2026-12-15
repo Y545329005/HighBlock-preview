@@ -381,7 +381,7 @@ function renderAppPageInner(path, param, ctx) {
     // 换汇（2026-12-06 接回）：2026-11-02 三层收口（路由 / Wallet 入口 / 数据层兜底）同日恢复，
     // 入口在资金页宫格；冻结改为 exchangeRequests 派生，资金页「冻结」会自动含在途换汇。
     case 'asset':
-      return <AssetOverview navigate={navigate} goBack={goBack} />;
+      return <AssetOverview key={param || 'default'} navigate={navigate} goBack={goBack} initialTab={param} />;
     case 'asset-trend':
       return <AssetTrend navigate={navigate} goBack={goBack} />;
     // 自托管钱包（2026-12-10）：Web3 环境的落点。param = 视图，param2 = 币种/编号。
@@ -406,14 +406,14 @@ function renderAppPageInner(path, param, ctx) {
     case 'bank-card-add':
       return <BankCardAdd navigate={navigate} goBack={goBack} setToast={setToast} currency={param} />;
     case 'transactions':
-      return <Transactions navigate={navigate} goBack={goBack} param={param} />;
+      return <Transactions navigate={navigate} replaceNavigate={replaceNavigate} goBack={goBack} param={param} />;
     case 'fund-operation':
       return <FundOperation mode={param || 'deposit'} navigate={navigate} goBack={goBack} />;
     // 换汇（2026-12-06 接回；2026-11-02 曾三层收口，现同日恢复路由 / 功能开关 / 数据层）
     case 'exchange':
       return <Exchange navigate={navigate} goBack={goBack} />;
     // 数字资产（2026-11-04）：全部挂在 #crypto/* 命名空间，入口在资产页；
-    // 将来收敛成外链时，删掉本组 case + Crypto* 六个文件 + 入口卡即可，不动核心页面。
+    // 2026-12-10：托管根页退场——Web3 胶囊改指自托管钱包；#crypto 深链落到资金页数币签。
     case 'crypto':
       return <Redirect to="#asset/crypto" navigate={navigate} replaceNavigate={replaceNavigate} />;
     case 'crypto-deposit':

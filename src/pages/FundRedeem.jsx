@@ -7,7 +7,7 @@ import {
   funds,
   latestNav,
   submitRedemptionOrder,
-  FUND_FEE_RATE,
+  fundFeeRates,
   formatExactAmount,
   formatShares,
   fundMonthsLabel,
@@ -37,7 +37,8 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
   const notInteger = shareNum > 0 && !Number.isInteger(shareNum);
   const over = shareNum > info.redeemable;
   const gross = shareNum * nav;
-  const fee = gross * FUND_FEE_RATE.redeem;
+  const redeemRate = fundFeeRates(fund).redeem;
+  const fee = gross * redeemRate;
   const net = gross - fee;
   const remaining = Math.max(0, (holding?.shares || 0) - shareNum);
   // 最低赎回金额（2026-11-13 Term Sheet 模板条款）：按本单预估赎回毛额判定（与数据层同口径），
@@ -68,7 +69,7 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
         <div className="card p-fund-trade-card">
           <div className="empty-state">
             <p className="text-muted">{t('暂无可赎回的持仓')}</p>
-            <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds/products')}>{t('去看看基金')}</button>
+            <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds')}>{t('去看看基金')}</button>
           </div>
         </div>
       </div>
@@ -90,7 +91,7 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
           <div className="p-fund-trade-ident-name">{t(fund.name)}</div>
           <div className="p-fund-trade-ident-meta">
             <span>{t('锁定')} {fundMonthsLabel(fund.lockMonths, t, t('无锁定'))}</span>
-          <span>{t('期限')} {fundMonthsLabel(fund.termMonths, t)}</span>
+          <span>{t('期限')} {fundMonthsLabel(fund.termMonths, t, t('无固定期限'))}</span>
           <span>{t('到账')} {fundRedemptionLabel(fund.redemptionDays, fund.redemptionMode, t)}</span>
           </div>
         </div>
@@ -143,8 +144,8 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
       <div className="p-fund-trade-ident">
         <div className="p-fund-trade-ident-name">{t(fund.name)}</div>
         <div className="p-fund-trade-ident-meta">
-          <span>{t('锁定')} {fundMonthsLabel(fund.lockMonths, t)}</span>
-          <span>{t('期限')} {fundMonthsLabel(fund.termMonths, t)}</span>
+          <span>{t('锁定')} {fundMonthsLabel(fund.lockMonths, t, t('无锁定'))}</span>
+          <span>{t('期限')} {fundMonthsLabel(fund.termMonths, t, t('无固定期限'))}</span>
           <span>{t('到账')} {fundRedemptionLabel(fund.redemptionDays, fund.redemptionMode, t)}</span>
         </div>
       </div>
@@ -226,7 +227,7 @@ export default function FundRedeem({ id, from, navigate, goBack, setToast }) {
             <dd>{nav}</dd>
           </div>
           <div className="p-fund-trade-row">
-            <dt>{t('赎回费')} ({(FUND_FEE_RATE.redeem * 100).toFixed(2)}%)</dt>
+            <dt>{t('赎回费')} ({(redeemRate * 100).toFixed(2)}%)</dt>
             <dd>{validInput ? (fee > 0 ? `−${holding.currency} ${formatExactAmount(fee)}` : `${holding.currency} 0`) : '—'}</dd>
           </div>
         </dl>

@@ -347,14 +347,6 @@
 
 /* --------------------------------- 列表行 -------------------------------- */
 
-.hb-list {
-  border-top: 1px solid var(--hb-line);
-}
-
-/* 两段列表之间不再各自带线，否则会叠成双线 */
-.hb-list--bare {
-  border-top: 0;
-}
 /* 行内的可选副标题（设置页：管理 GA / 通行密钥 这类补充说明，只在真补信息时用） */
 .hb-listrow-title {
   display: block;
@@ -387,15 +379,8 @@
   color: var(--hb-gold);
 }
 
-/* 图标列表（我的页 2026-12-02）：行靠「图标方块 + 行高」分组，行间不留发丝线——
-   六行各一条线会把页面切成表格，而这里的每一个行本来就是同级入口 */
-.hb-list--plain,
-.hb-list--plain.hb-list--bare {
-  border-top: 0;
-}
-.hb-list--plain .hb-listrow {
-  border-bottom: 0;
-}
+/* 图标列表（我的页 2026-12-02 / 全站 2026-12-13）：行靠「图标方块 + 行高 + 留白」分组，
+   行间不留发丝线——六行各一条线会把页面切成表格，而这里的每一行本来就是同级入口。 */
 .hb-listrow-icon {
   flex: none;
   display: grid;
@@ -415,7 +400,6 @@
   min-height: 56px;
   padding: var(--hb-s3) 0;
   border: 0;
-  border-bottom: 1px solid var(--hb-line);
   background: none;
   font: inherit;
   text-align: left;
@@ -814,7 +798,6 @@
 
 .hb-myquestion {
   padding: var(--hb-s3) 0;
-  border-top: 1px solid var(--hb-line);
 }
 
 .hb-myquestion-q {
@@ -887,14 +870,6 @@
 .help-section h2 {
   margin: 0 0 var(--hb-s2);
   font-size: var(--hb-text-lg);
-}
-
-.help-list {
-  border-top: 1px solid var(--hb-line);
-}
-
-.help-item {
-  border-bottom: 1px solid var(--hb-line);
 }
 
 .help-q {
@@ -1640,7 +1615,6 @@
   align-items: flex-end;
   gap: 0;
   padding-left: 12px;
-  border-left: 1px solid var(--hb-line);
   text-align: right;
   pointer-events: none;
 }
@@ -2459,16 +2433,7 @@
   color: var(--hb-text);
   -webkit-tap-highlight-color: transparent;
 }
-.hb-stat + .hb-stat::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 1px;
-  height: 26px;
-  transform: translateY(-50%);
-  background: var(--hb-line);
-}
+
 /* 2026-12-05 标注：数字退场，图标承接语义；图标与文字同色，不再用字号抢重心 */
 .hb-stat svg {
   color: var(--hb-text);
@@ -2499,9 +2464,6 @@
   text-align: left;
   color: var(--hb-text);
   -webkit-tap-highlight-color: transparent;
-}
-.hb-record + .hb-record {
-  border-top: 1px solid var(--hb-line);
 }
 .hb-record:active {
   background: var(--hb-panel);
@@ -2607,7 +2569,6 @@
 }
 
 .hb-app .account-manager-contact {
-  border-bottom: 1px solid var(--hb-line);
   font-size: var(--hb-text-md);
 }
 
@@ -2989,20 +2950,11 @@
 }
 
 /* 项目详情：团队 / 文档 / CTA 状态 */
-.hb-team {
-  border-top: 1px solid var(--hb-line);
-}
-
 .hb-team-row {
   display: flex;
   gap: var(--hb-s3);
   align-items: flex-start;
   padding: var(--hb-s3) 0;
-  border-bottom: 1px solid var(--hb-line);
-}
-
-.hb-docs {
-  border-top: 1px solid var(--hb-line);
 }
 
 .hb-docrow {
@@ -3011,7 +2963,6 @@
   gap: var(--hb-s3);
   min-height: 56px;
   padding: var(--hb-s3) 0;
-  border-bottom: 1px solid var(--hb-line);
   color: var(--hb-text);
   font-size: var(--hb-text-lg);
   text-decoration: none;
@@ -3047,7 +2998,6 @@
   gap: var(--hb-s3);
   margin-top: var(--hb-s3);
   padding-top: var(--hb-s3);
-  border-top: 1px solid var(--hb-line);
   font-size: var(--hb-text-md);
   color: var(--hb-muted);
 }
@@ -3063,7 +3013,6 @@
   width: 100%;
   padding: var(--hb-s3) 0;
   border: 0;
-  border-bottom: 1px solid var(--hb-line);
   background: none;
   font: inherit;
   text-align: left;
@@ -3355,14 +3304,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--hb-line);
 }
 
 .hb-timeline-row {
   display: flex;
   gap: var(--hb-s3);
   padding: var(--hb-s3) 0;
-  border-bottom: 1px solid var(--hb-line);
 }
 
 .hb-timeline-icon {
@@ -3725,7 +3672,6 @@
 .hb-docrow {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--hb-line);
   background: none;
   font: inherit;
   font-size: var(--hb-text-lg);
@@ -3779,91 +3725,92 @@
   position: relative;
 }
 
-/* 认购进度环（2026-12-10）：只对在售 offering 且当前有效 PI 显示。
-   44px 是列表可读下限；数字用 tabular-nums，避免 62% 与 68% 宽度跳动。 */
-.hb-ring {
+/* ── 认购进度（2026-12-14 圆环改直线）────────────────────────
+   列表卡：封面底部整宽槽——深色衬底 + 白色半透明轨，填充用深底专用绿
+   （--hb-on-dark-pos），压在赛道图 / 暗照片上都读得出。槽跟随封面底圆角。
+   衬底 / 白轨两个 rgba 是 v4 效果稿拍板参数（叠图合成色，不走语义 token）。 */
+.hb-coverprog {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: conic-gradient(#3E8E6E calc(var(--pct) * 1%), rgba(255, 255, 255, 0.28) 0);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* 0% 时只剩内圈深底，看起来像「一个深色圆点」；加一圈半透明白边，环的形状才读得出来。 */
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18), 0 0 0 2px rgba(255, 255, 255, 0.55);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--hb-s1);
+  border-radius: 0 0 var(--hb-r1) var(--hb-r1);
+  background: rgba(3, 10, 24, 0.42);
   pointer-events: none;
 }
 
-.hb-ring-in {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #0b2545;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
+.hb-coverprog-track {
+  display: block;
+  height: var(--hb-s1);
+  background: rgba(255, 255, 255, 0.32);
+  overflow: hidden;
+}
+
+.hb-coverprog-fill {
+  display: block;
+  height: 100%;
+  background: var(--hb-on-dark-pos);
+}
+
+/* 卡下 meta 行的百分比文字（与封面槽同源数据，文字承担可读语义）。 */
+.hb-wallcard-pct {
+  color: var(--hb-success-text);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.hb-wall .hb-wallcard--wide .hb-ring {
-  width: 52px;
-  height: 52px;
-  right: 14px;
-  bottom: 14px;
-}
-
-.hb-wall .hb-wallcard--wide .hb-ring-in {
-  width: 40px;
-  height: 40px;
-  font-size: 12px;
-}
-
-/* 详情页的进度环（同一份数据，空间更大）：静态排在状态块里，不压封面。 */
-.hb-ring--detail {
-  position: static;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 auto;
-  box-shadow: none;
-}
-
-.hb-ring--detail .hb-ring-in {
-  width: 37px;
-  height: 37px;
-  font-size: 11px;
-}
-
-.hb-progressline {
+/* 详情页「数字行 + 4px 直线」：概览进度卡与「认购」签（.hb-progressline）同构。
+   白底档口径——轨道 --hb-panel、填充 --hb-success、百分比文字 --hb-success-text。 */
+.hb-prognum {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: var(--hb-s3);
-  padding-top: var(--hb-s3);
-  border-top: 1px solid var(--hb-line);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--hb-s2);
 }
 
-.hb-progressline-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.hb-prognum strong {
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  color: var(--hb-text);
+  font-variant-numeric: tabular-nums;
   min-width: 0;
 }
 
-.hb-progressline-meta strong {
+.hb-progpct {
   font-size: var(--hb-text-sm);
-  color: var(--hb-text);
+  font-weight: 700;
+  color: var(--hb-success-text);
   font-variant-numeric: tabular-nums;
+  margin-left: auto;
 }
 
-.hb-progressline-meta span {
+.hb-progtrack {
+  height: var(--hb-s1);
+  margin-top: var(--hb-s2);
+  border-radius: var(--hb-r-pill);
+  background: var(--hb-panel);
+  overflow: hidden;
+}
+
+.hb-progfill {
+  display: block;
+  height: 100%;
+  background: var(--hb-success);
+}
+
+.hb-prognote {
+  display: block;
+  margin-top: var(--hb-s2);
   font-size: var(--hb-text-xs);
   color: var(--hb-muted);
+  line-height: 1.45;
+}
+
+.hb-progressline {
+  margin-top: var(--hb-s3);
+  padding-top: var(--hb-s3);
+  border-top: 1px solid var(--hb-line);
 }
 
 /* 封面高度固定（附件 141 / 246，≤360 收到 135 / 210）：
@@ -5797,7 +5744,6 @@
    小角标（88px 放不下），该标记只在项目详情封面顶行保留。
    首字母垫在图片下面：图 404 时自然露出，不留灰框。 */
 .hb-actlist {
-  border-top: 1px solid var(--hb-line);
   margin-top: var(--hb-s4);
 }
 .hb-actcard {
@@ -5807,7 +5753,6 @@
   width: 100%;
   padding: 13px 0;
   border: 0;
-  border-bottom: 1px solid var(--hb-line);
   background: none;
   font: inherit;
   text-align: left;
@@ -6010,19 +5955,11 @@
   margin: var(--hb-s7) 0 var(--hb-s2);
 }
 
-.hb-cw-assets {
-  border-top: 1px solid var(--hb-line);
-}
-
 .hb-cw-asset {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto;
   gap: 0 var(--hb-s3);
   padding: var(--hb-s3) 0;
-}
-
-.hb-cw-asset + .hb-cw-asset {
-  border-top: 1px solid var(--hb-line);
 }
 
 .hb-cw-asset .crypto-asset-icon {
@@ -6109,7 +6046,6 @@
   width: 100%;
   min-height: 46px;
   border: 0;
-  border-top: 1px solid var(--hb-line);
   background: none;
   color: var(--hb-gold-text);
   font: inherit;
@@ -6185,8 +6121,6 @@
 }
 .hb-pfolio-foot {
   margin: var(--hb-s4) 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--hb-line);
   font-size: var(--hb-text-xs);
   line-height: 1.75;
 }
@@ -6208,9 +6142,7 @@
 .hb-pholdlist { margin-top: 2px; }
 .hb-phold {
   padding: 15px 0;
-  border-bottom: 1px solid var(--hb-line);
 }
-.hb-pholdlist .hb-phold:first-child { border-top: 1px solid var(--hb-line); }
 .hb-phold-top {
   display: flex;
   align-items: baseline;
@@ -6264,9 +6196,6 @@
 
 /* 咨询记录行：复用台账行式（无缩略图），行尾是文字动作而不是裸箭头 */
 .hb-sublist { margin-top: 2px; }
-.hb-sublist .hb-actcard:first-child {
-  border-top: 1px solid var(--hb-line);
-}
 .hb-actcard-go {
   flex: none;
   font-size: var(--hb-text-xs);

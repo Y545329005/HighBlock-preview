@@ -301,7 +301,7 @@ function RequestDrawer({ kind, req, onClose, onApprove, onReject, onRequestEvide
   const reject = useRejectFlow();
   const meta = KIND_META[kind];
   const title = `${meta.title} #${req.id} · ${req.userName}`;
-  // 付款卡定位与首充判定：与数据层 approveDepositRequest 同口径（cardId 主键，cardNo 兜底）
+  // 付款户口定位与首充判定：与数据层 approveDepositRequest 同口径（cardId 主键，cardNo 兜底）
   const depositCard = kind === 'deposit'
     ? (bankCards.find(c => c.id === req.cardId)
         || bankCards.find(c => c.userId === req.userId && c.cardNo && c.cardNo === req.cardNo)

@@ -171,7 +171,7 @@ export default function Funds({ navigate, goBack, isLoggedIn = true }) {
               title={t('暂无基金持仓')}
               hint={t('完成一笔申购并经财务确认后，份额会显示在这里')}
             >
-              <HbButton variant="outline" onClick={() => navigate('#funds/products')}>
+              <HbButton variant="outline" onClick={() => navigate('#funds')}>
                 {t('去看产品')}
               </HbButton>
             </HbEmpty>

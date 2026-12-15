@@ -112,7 +112,7 @@ export default function FundOrders({ navigate, goBack, setToast }) {
         <div className="card">
           <div className="empty-state">
             <p className="text-muted">{t('暂无交易记录')}</p>
-            <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds/products')}>{t('去看看基金')}</button>
+            <button className="btn btn-outline btn-sm" onClick={() => navigate('#funds')}>{t('去看看基金')}</button>
           </div>
         </div>
       )}

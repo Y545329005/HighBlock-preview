@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { funds, fundFeeConfig, formatExactAmount } from '../mock/data';
+import { funds, fundFeeRates, formatExactAmount } from '../mock/data';
 import { useLang } from '../i18n';
 import '../ui/tokens.css';
 import '../ui/kit.css';
@@ -27,8 +27,9 @@ export default function FeeCalculator({ goBack }) {
   const fund = list.find((f) => f.id === fundId) || list[0];
   const mgmtPct = Number(fund?.economics?.managementFeePct) || 0;
   const perfPct = Number(fund?.economics?.performanceFeePct) || 0;
-  const subPct = Number(fundFeeConfig.subscribe) * 100;
-  const redeemPct = Number(fundFeeConfig.redeem) * 100;
+  const fees = fundFeeRates(fund);
+  const subPct = Number(fees.subscribe) * 100;
+  const redeemPct = Number(fees.redeem) * 100;
 
   // 输入框只收数字，显示时补千分位；空串时按 0 计，不把 NaN 带进算式。
   const amt = Number(String(amount).replace(/[^\d.]/g, '')) || 0;

@@ -61,10 +61,9 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
     .filter(p => subscriptions.some(s => s.projectId === p.id))
     .map(p => {
       const subs = subscriptions.filter(s => s.projectId === p.id);
-      const total = subs.reduce((s, x) => s + (x.amount || 0), 0);
       const pendingFollow = subs.filter(s => s.status === 'submitted').length;
       const following = subs.filter(s => s.status === 'allocated').length;
-      return { project: p, subs, total, pendingFollow, following, pendingTotal: pendingFollow + following };
+      return { project: p, subs, pendingFollow, following, pendingTotal: pendingFollow + following };
     });
   const visibleRows = filter === 'pending'
     ? projectRows.filter(r => r.pendingTotal > 0)
@@ -99,7 +98,7 @@ export default function AdminSubscriptions({ navigate, detailId, admin }) {
   const confirmText = confirm ? (() => {
     switch (confirm.action) {
       case 'allocate':
-        return { title: '转客户经理跟进', desc: `将 ${maskName(confirmSub?.investorName)} 的问卷转交客户经理跟进，意向金额仅作沟通参考，不做额度分配。确认执行？` };
+        return { title: '转客户经理跟进', desc: `将 ${maskName(confirmSub?.investorName)} 的问卷转交客户经理跟进，金额仅作客户经理沟通参考，不做额度分配。确认执行？` };
       case 'unallocate':
         return { title: '标记暂无需推进', desc: `将标记 ${maskName(confirmSub?.investorName)} 本次提交暂无进一步安排（如后续有进一步意向可重新填写问卷）。确认执行？` };
       case 'complete':

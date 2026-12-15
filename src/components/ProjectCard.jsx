@@ -120,12 +120,12 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
           foot={<span>{code}</span>}
         />
         {progress ? (
-          <span
-            className="hb-ring"
-            style={{ '--pct': progress.pct }}
-            aria-label={`${t('已认购')} ${progress.pct}%`}
-          >
-            <span className="hb-ring-in">{progress.pct}%</span>
+          // 2026-12-14 圆环改直线：封面底部整宽槽（深衬底 + 白轨 + 深底专用绿），
+          // 百分比文字挪到卡下 meta 行，槽本身 aria-hidden 避免读屏读两遍。
+          <span className="hb-coverprog" aria-hidden="true">
+            <span className="hb-coverprog-track">
+              <span className="hb-coverprog-fill" style={{ width: `${progress.pct}%` }} />
+            </span>
           </span>
         ) : null}
         {logo ? (
@@ -152,11 +152,18 @@ export default function ProjectCard({ project, wide = false, navigate, setToast,
             <span className="hb-wallcard-sector">{t(project.sector)}</span>
             {/* 卡下只讲「我跟这条的关系」；项目状态已经在封面上，不再重复。
                 2026-12-07：金色只染关系这一截（is-mine 在 state 上），
-                不要把整行 meta 染金——否则赛道也会跟着变色。 */}
+                不要把整行 meta 染金——否则赛道也会跟着变色。
+                2026-12-14：追加认购进度（圆环改直线后，百分比文字落在这里）。 */}
             {relation ? (
               <>
                 {' · '}
                 <span className="hb-wallcard-state is-mine">{relation}</span>
+              </>
+            ) : null}
+            {progress ? (
+              <>
+                {' · '}
+                <span className="hb-wallcard-pct">{t('已认购')} {progress.pct}%</span>
               </>
             ) : null}
           </span>

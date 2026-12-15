@@ -583,3 +583,14 @@
 }
 .hb-asset-pi-hint svg { flex: none; }
 .hb-asset-pi-hint .hb-asset-pi-go { margin-left: auto; }
+/* 2026-12-10：资金页精简——PI 提示从整行句子收成一枚小标记，不占一行。 */
+.hb-asset-pi-hint--mini {
+  width: auto;
+  align-self: flex-start;
+  gap: 4px;
+  margin-top: var(--hb-s2);
+  padding: 3px 9px;
+  font-size: var(--hb-text-2xs);
+  font-weight: 700;
+}
+.hb-asset-pi-hint--mini .hb-asset-pi-go { margin-left: 2px; }

@@ -12,6 +12,7 @@ import {
   importFundNavSeries,
   latestNav,
   FUND_FEE_RATE,
+  fundFeeRates,
   FUND_OPTIONS,
   formatExactAmount,
   documentAssets,
@@ -22,7 +23,7 @@ import { useDrawerFocus } from './useDrawerFocus';
 // 基金产品管理（2026-10-28 基金一期后台；2026-10-29 重构）
 //
 // 三条设计约束，来自「改一个字段会动到谁的钱」：
-// 1) 条款是事实、文案是投影。锁定期/存续期/最低持有期只收数字（月），
+// 1) 条款是事实、文案是投影。锁定期/存续期只收数字（月），
 //    「24个月」由 APP 端用 i18n 模板生成——后台若还能手填文案，两套值必然有一天对不上。
 // 2) 净值只追加。已确认单据里存的 nav 是成交快照，改历史净值会让持仓收益与发给投资人的结单
 //    从此对不上账；要修正只能补一条并留痕。
@@ -88,13 +89,13 @@ const EMPTY_FORM = {
   name: '', source: 'self', type: '另类投资', riskLevel: '中风险',
   description: '', manager: '', managerNote: '',
   returnLabel: '目标回报', returnValue: '', returnNote: '非保证',
-  minInvestment: '1000000', lockMonths: '12', minHoldMonths: '6', termMonths: '24',
+  minInvestment: '1000000', lockMonths: '12', termMonths: '24',
   stepInvestment: '100000', minRedemption: '10000',
   underlyingAssets: '', strategy: '', shareClassOf: '',
   riskPointsZh: '', riskPointsEn: '',
   currency: 'HKD',
   inceptionDate: '', fundSizeYi: '', redemptionDays: '15', redemptionMode: 'manual',
-  managementFeePct: '', performanceFeePct: '',
+  managementFeePct: '', performanceFeePct: '', redeemFeePct: '',
   openFrequency: '', confirmDays: '', redemptionNoticeDays: '',
   custodian: '', administrator: '', auditor: '',
   docs: [{ name: '产品资料概要', type: 'kfs', assetId: '' }],
@@ -130,7 +131,6 @@ function toForm(fund) {
     // 币种取产品自身，缺失时退回净值币种（两者数据层保证同源，这里只做兜底）
     currency: fund.currency?.[0] || fund.navMeta?.currency || 'HKD',
     lockMonths: fund.lockMonths == null ? '' : String(fund.lockMonths),
-    minHoldMonths: fund.minHoldMonths == null ? '' : String(fund.minHoldMonths),
     termMonths: fund.termMonths == null ? '' : String(fund.termMonths),
     inceptionDate: fund.inceptionDate || '',
     fundSizeYi: fund.fundSizeYi == null ? '' : String(fund.fundSizeYi),
@@ -138,6 +138,7 @@ function toForm(fund) {
     redemptionMode: fund.redemptionMode || 'manual',
     managementFeePct: ec.managementFeePct == null ? '' : String(ec.managementFeePct),
     performanceFeePct: ec.performanceFeePct == null ? '' : String(ec.performanceFeePct),
+    redeemFeePct: ec.redeemFeePct == null ? '' : String(ec.redeemFeePct),
     openFrequency: dl.openFrequency || '',
     confirmDays: dl.confirmDays == null ? '' : String(dl.confirmDays),
     redemptionNoticeDays: dl.redemptionNoticeDays == null ? '' : String(dl.redemptionNoticeDays),
@@ -192,7 +193,6 @@ function toPatch(form) {
     // 编辑态不会静默改掉币种，数据层也不会接受。
     currency: form.currency,
     lockMonths: num(form.lockMonths),
-    minHoldMonths: num(form.minHoldMonths),
     termMonths: num(form.termMonths),
     inceptionDate: form.inceptionDate,
     fundSizeYi: form.fundSizeYi === '' ? null : Number(form.fundSizeYi),
@@ -201,6 +201,7 @@ function toPatch(form) {
     economics: {
       managementFeePct: form.managementFeePct === '' ? null : Number(form.managementFeePct),
       performanceFeePct: form.performanceFeePct === '' ? null : Number(form.performanceFeePct),
+      redeemFeePct: form.redeemFeePct === '' ? null : Number(form.redeemFeePct),
     },
     dealing: {
       openFrequency: form.openFrequency || null,
@@ -346,7 +347,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
         description: form.description, manager: form.manager, managerNote: form.managerNote,
         returnLabel: form.returnLabel, returnValue: form.returnValue, returnNote: form.returnNote,
         minInvestment: form.minInvestment, currency: form.currency,
-        lockMonths: form.lockMonths, minHoldMonths: form.minHoldMonths, termMonths: form.termMonths,
+        lockMonths: form.lockMonths, termMonths: form.termMonths,
         stepInvestment: form.stepInvestment,
         minRedemption: form.minRedemption,
         underlyingAssets: form.underlyingAssets,
@@ -574,10 +575,6 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
           <div className="admin-form-hint">只填数字。「{form.lockMonths || 0} 个月」由 APP 按语言生成；此处也是可赎回判定的唯一依据。</div>
         </div>
         <div className="form-group">
-          <label>最低持有期（月）</label>
-          <input className="form-input" type="number" value={form.minHoldMonths} onChange={e => set('minHoldMonths', e.target.value)} />
-        </div>
-        <div className="form-group">
           <label>存续期（月）</label>
           <input className="form-input" type="number" value={form.termMonths} onChange={e => set('termMonths', e.target.value)} />
         </div>
@@ -631,6 +628,11 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
       <div className="form-group">
         <label>表现费（%）</label>
         <input className="form-input" type="number" step="any" value={form.performanceFeePct} onChange={e => set('performanceFeePct', e.target.value)} />
+      </div>
+      <div className="form-group">
+        <label>赎回费率（%）</label>
+        <input className="form-input" type="number" step="any" value={form.redeemFeePct} onChange={e => set('redeemFeePct', e.target.value)} placeholder="留空用平台默认" />
+        <div className="admin-form-hint">产品级覆盖：0 = 免赎回费；留空回落到「系统配置」的平台默认。历史已确认订单按当时的 order.feeRate，不受影响。</div>
       </div>
       <div className="form-group">
         <label>开放日频率</label>
@@ -774,7 +776,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
           {funds.length} 只产品 · 在售 {openCount} 只
           {draftCount > 0 ? ` · 草稿 ${draftCount}` : ''}
           {closedCount > 0 ? ` · 已下架 ${closedCount}` : ''} ·
-          认购费 {(FUND_FEE_RATE.subscribe * 100).toFixed(2)}% / 赎回费 {(FUND_FEE_RATE.redeem * 100).toFixed(2)}%（全局费率，系统配置可改）
+          默认费率 认购 {(FUND_FEE_RATE.subscribe * 100).toFixed(2)}% / 赎回 {(FUND_FEE_RATE.redeem * 100).toFixed(2)}%（产品可覆盖）
         </span>
         <button className="btn btn-md btn-primary" onClick={() => navigate('#admin/fund-products/new')}>
           <Plus size={16} /> 新建基金产品
@@ -858,7 +860,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
               <div className="admin-drawer-meta">
                 <span className="fund-product-meta-item">编号 <strong className="fund-product-meta-id">{selected.id}</strong></span>
                 <span className="fund-product-meta-item">币种 <strong>{selected.currency?.join(' · ') || selected.navMeta?.currency || 'HKD'}</strong></span>
-                <span className="fund-product-meta-item">费率 <strong>认购 {(FUND_FEE_RATE.subscribe * 100).toFixed(2)}% · 赎回 {(FUND_FEE_RATE.redeem * 100).toFixed(2)}%</strong>（系统配置）</span>
+                <span className="fund-product-meta-item">费率 <strong>认购 {(fundFeeRates(selected).subscribe * 100).toFixed(2)}% · 赎回 {(fundFeeRates(selected).redeem * 100).toFixed(2)}%</strong>（本产品）</span>
                 <div className="fund-product-meta-actions">
                   {selected.status !== 'open' && (
                     <button className="btn btn-md btn-primary" onClick={handlePublish}>
@@ -876,7 +878,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
                 </div>
               </div>
               <p className="admin-form-hint fund-product-meta-hint">
-                费率由全局配置统一管理，不在此页修改；计价币种在创建时选定、之后只读（要换币种请另建产品）。
+                赎回费率在「条款」页按产品覆盖（留空用系统默认）；计价币种在创建时选定、之后只读（要换币种请另建产品）。
               </p>
               {pendingDelete && (
                 <div className="fund-product-confirm fund-product-confirm--meta">

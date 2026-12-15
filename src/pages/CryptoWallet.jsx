@@ -73,15 +73,8 @@ export default function CryptoWallet({ navigate, goBack, preview = false }) {
   return (
     <div className="hb-app">
       <div className="hb-page">
-        {/* 托管根页与探索共用同一枚环境胶囊（2026-12-06）：Web3 选中、没有返回箭头；
-            点「投资」走导航栈回进入前那一页，深链才落 #projects。 */}
-        <div className="hb-envhead">
-          <EnvSwitch
-            active="web3"
-            onInvest={() => goBack('#events')}
-            onWeb3={() => {}}
-          />
-        </div>
+        {/* 2026-12-10：托管根页已退场（#crypto 深链落资金页数币签），
+            本页只在功能锁态的磨砂预览里出现，不再挂环境胶囊。 */}
         <h1 className="hb-display hb-cw-title">{t('数字资产')}</h1>
 
         <div className="hb-cw-hero">

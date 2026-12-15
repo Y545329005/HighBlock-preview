@@ -2154,7 +2154,6 @@ export const funds = [
     redemptionDays: 15,      // 赎回到账 T+n 的 n
     redemptionMode: 'manual',   // 处理方式：manual 人工处理 / auto 自动处理
     lockMonths: 24,        // 锁定期（月）——唯一事实源；「24个月」由页面用 i18n 模板生成
-    minHoldMonths: 12,      // 最低持有期（月）
     termMonths: 36,        // 存续期（月）
     inceptionDate: '2024-06',
     fundSizeYi: 2.4,        // 规模（亿港元）——展示文案按语言生成
@@ -2198,7 +2197,6 @@ export const funds = [
     redemptionDays: 20,      // 赎回到账 T+n 的 n
     redemptionMode: 'manual',   // 处理方式：manual 人工处理 / auto 自动处理
     lockMonths: 12,        // 锁定期（月）——唯一事实源；「12个月」由页面用 i18n 模板生成
-    minHoldMonths: 6,      // 最低持有期（月）
     termMonths: 24,        // 存续期（月）
     inceptionDate: '2024-09',
     fundSizeYi: 3.8,
@@ -2228,6 +2226,7 @@ export const funds = [
     // 独立实体不需要改 latestNav/估值链路；share class 需要每币种净值，二期再升级。
     id: 'f1-usd',
     name: 'AIDC 基金（美元份额）',
+    shareClassOf: 'f1',   // 展示层：份额类别，策略/底层/管理人从母基金回落；净值仍独立
     source: 'self',
     returnLabel: '目标回报',
     returnValue: '8-10%',
@@ -2241,7 +2240,6 @@ export const funds = [
     redemptionDays: 15,
     redemptionMode: 'manual',
     lockMonths: 24,
-    minHoldMonths: 12,
     termMonths: 36,
     inceptionDate: '2024-06',
     fundSizeYi: 0,   // 份额类别不单独披露规模；基金规模属 HKD 主份额，避免在美元页显示 HK$
@@ -2285,7 +2283,6 @@ export const funds = [
     redemptionDays: 0,
     redemptionMode: 'auto',
     lockMonths: 0,
-    minHoldMonths: 0,
     termMonths: 0,      // 无固定存续期：开放式产品
     inceptionDate: '2024-06',
     fundSizeYi: 8.6,
@@ -2333,7 +2330,6 @@ export const funds = [
     redemptionDays: 7,
     redemptionMode: 'manual',
     lockMonths: 6,
-    minHoldMonths: 6,
     termMonths: 0,      // 开放式：月度申赎，无固定存续期
     inceptionDate: '2024-11',
     fundSizeYi: 1.6,
@@ -2362,7 +2358,7 @@ export const funds = [
 
 // Term Sheet 种子值（2026-11-13 会议 + Jackson 模板对齐）：集中注入而非逐只内联，
 // 每只产品的条款值集中一处可读。只填各产品有真实来源的值；机构类字段
-// （行政管理人/核数师）不在此编造—— parties 缺值时一览区显示「详见基金文件」。
+// （行政管理人/核数师）不在此编造—— 空值整组隐藏，有真实资料再显示。
 // stepInvestment/minRedemption 按基金本币计（f1-usd 即 USD），与净值/持仓记账币种一致。
 const TERM_SHEET_SEEDS = {
   f1: {
@@ -2381,6 +2377,37 @@ const TERM_SHEET_SEEDS = {
 
 };
 funds.forEach((f) => { Object.assign(f, TERM_SHEET_SEEDS[f.id] || {}); });
+
+// 主要风险（2026-12-14）：法务定稿前先 mock，按基金而不是按产品类型生成。
+// 内容模型是 { zh, en }，页面用 contentText() 取；法务提供后只改这里，不动 JSX。
+const FUND_RISK_POINTS = {
+  f1: [
+    { zh: '流動性風險：鎖定期內不可贖回；提前退出須管理人書面同意。', en: 'Liquidity risk: units cannot be redeemed during the lock-up; early exit requires the manager’s written consent.' },
+    { zh: '集中度風險：組合集中於 AI、數據中心及算力相關資產，行業波動會放大淨值波動。', en: 'Concentration risk: the portfolio is concentrated in AI, data centre and compute assets; sector volatility may amplify NAV swings.' },
+    { zh: '估值風險：非上市資產按管理人估值，處置價可能與估值不同。', en: 'Valuation risk: unlisted assets are valued by the manager; disposal prices may differ.' },
+  ],
+  f2: [
+    { zh: '流動性風險：鎖定期內不可贖回；提前退出須管理人書面同意。', en: 'Liquidity risk: units cannot be redeemed during the lock-up; early exit requires the manager’s written consent.' },
+    { zh: '配售風險：IPO 配售份額可能不足或無法獲配，資金安排需留出彈性。', en: 'Allocation risk: IPO allocations may be limited or unavailable; investors should keep flexibility in funding.' },
+    { zh: '市場風險：新股與 Pre-IPO 資產價格波動較大，二級市場表現可能低於認購價。', en: 'Market risk: new-listing and pre-IPO assets can be volatile; secondary-market performance may fall below the subscription price.' },
+  ],
+  'f1-usd': [
+    { zh: '流動性風險：鎖定期內不可贖回；提前退出須管理人書面同意。', en: 'Liquidity risk: units cannot be redeemed during the lock-up; early exit requires the manager’s written consent.' },
+    { zh: '集中度風險：組合集中於 AI、數據中心及算力相關資產，行業波動會放大淨值波動。', en: 'Concentration risk: the portfolio is concentrated in AI, data centre and compute assets; sector volatility may amplify NAV swings.' },
+    { zh: '匯率風險：美元份額以美元計價，港幣投資者承受美元兌港幣匯率波動。', en: 'Currency risk: the USD class is denominated in USD; HKD investors are exposed to USD/HKD fluctuations.' },
+  ],
+  f7: [
+    { zh: '市場風險：收益隨短期利率變化，不保證本金。', en: 'Market risk: yield moves with short-term interest rates; capital is not guaranteed.' },
+    { zh: '信用風險：存款及存款證發行人違約可能影響本金。', en: 'Credit risk: default by deposit or certificate-of-deposit issuers may affect capital.' },
+    { zh: '流動性風險：T+0 贖回，流動性較高，但不相等於銀行存款。', en: 'Liquidity risk: T+0 redemption offers high liquidity but is not equivalent to a bank deposit.' },
+  ],
+  f8: [
+    { zh: '流動性風險：鎖定期內不可贖回；提前退出須管理人書面同意。', en: 'Liquidity risk: units cannot be redeemed during the lock-up; early exit requires the manager’s written consent.' },
+    { zh: '子基金集中度風險：組合配置於多策略子基金，單一策略或管理人的表現會影響整體。', en: 'Sub-fund concentration risk: the portfolio allocates to multi-strategy sub-funds; a single strategy or manager can affect overall performance.' },
+    { zh: '底層流動性風險：子基金可能設有贖回限制，極端市況下變現與估值可能延遲。', en: 'Underlying liquidity risk: sub-funds may impose redemption limits; realisation and valuation may be delayed in stressed markets.' },
+  ],
+};
+funds.forEach((f) => { f.riskPoints = FUND_RISK_POINTS[f.id] || []; });
 
 // 区间收益（2026-10-28）：与 NavChart 完全同口径（切片首尾 last/first-1），
 // m6=近6月(26点) y1=近1年(52点) all=成立以来(全序列)——业绩网格与净值图共用，杜绝两处各算各的
@@ -2445,10 +2472,22 @@ export const fundBankAccounts = [
 // 按「待确认申购单金额」实时派生（single source of truth）。
 /* 费率口径（2026-11-19 反转定版）：认购无费，赎回才扣费。
    费率跟单存储（下单时快照到 order.feeRate），配置只影响新单。
-   2026-11-20 配置化：后台「系统配置」可改（updateFundFeeConfig，sensitive 仅 super），
-   展示与账务一律读 FUND_FEE_RATE——两者是同一对象引用，mutate 属性即全端生效。 */
+   2026-11-20 配置化：后台「系统配置」可改（updateFundFeeConfig，sensitive 仅 super）。
+   2026-12-14 基金级覆盖：基金可在 economics.redeemFeePct 里填赎回费率（百分比，0=免赎回费），
+   留空回落到平台默认。展示与账务统一走 fundFeeRates(fund)，禁止再直接读 FUND_FEE_RATE。 */
 export const fundFeeConfig = { subscribe: 0, redeem: 0.01 };
-export const FUND_FEE_RATE = fundFeeConfig; // 兼容别名：全部历史 import 零改动
+export const FUND_FEE_RATE = fundFeeConfig; // 平台默认值；历史 import 仍可用，但新代码用 fundFeeRates
+
+// 一只基金实际生效的费率（小数：0.01 = 1%）。
+// economics.redeemFeePct 存百分数（0.5 = 0.5%），与后台表单口径一致；空值 = 用平台默认。
+export function fundFeeRates(fund) {
+  const raw = fund?.economics?.redeemFeePct;
+  const hasOverride = raw !== null && raw !== undefined && raw !== '' && Number.isFinite(Number(raw));
+  const redeem = hasOverride
+    ? Math.min(1, Math.max(0, Number(raw) / 100))
+    : fundFeeConfig.redeem;
+  return { subscribe: fundFeeConfig.subscribe, redeem };
+}
 
 // 后台改基金申赎费率（改费率只影响新单，历史单已按 order.feeRate 快照）
 export function updateFundFeeConfig({ subscribe, redeem }, operator = '') {
@@ -2579,7 +2618,7 @@ export function fundPortfolioAsOf(userId = currentUser.id, date = todayStr()) {
   };
 }
 
-/* 月份文案（2026-10-28）：锁定期 / 最低持有期 / 存续期在数据里只有数字，
+/* 月份文案（2026-10-28）：锁定期 / 存续期在数据里只有数字，
    「24个月」由这里按语言生成。此前是 data.js 里手填的字符串，中英文各存一份、
    且与数字并存两套事实——后台只要改数字不改文案，页面就会显示改之前的期限。 */
 /* 赎回到账文案（2026-10-28）：数据里只有天数 + 处理方式，「T+15（人工处理）」由这里生成。
@@ -2597,7 +2636,7 @@ export function formatFundSize(yi, lang) {
   if (!Number.isFinite(n) || n <= 0) return '-';
   const v = Math.round(n * 100) / 100;
   if (lang === 'en') return `HK$${v * 100}M`;
-  return `HK$ ${v}${lang === 'zhHK' ? '億' : '亿'}`;
+  return `HK$ ${v}${lang === 'zh-HK' ? '億' : '亿'}`;
 }
 
 export function fundMonthsLabel(months, t, zeroText = '-') {
@@ -2617,7 +2656,7 @@ export function fundMonthsLabel(months, t, zeroText = '-') {
 const FUND_EDITABLE_KEYS = [
   'name', 'source', 'type', 'riskLevel', 'description', 'manager', 'managerNote',
   'returnLabel', 'returnValue', 'returnNote', 'minInvestment',
-  'lockMonths', 'minHoldMonths', 'termMonths',
+  'lockMonths', 'termMonths',
   'inceptionDate', 'fundSizeYi', 'redemptionDays', 'redemptionMode',
   'stepInvestment', 'minRedemption', 'underlyingAssets', 'strategy',
   'shareClassOf', 'riskPoints',
@@ -2626,7 +2665,7 @@ const FUND_EDITABLE_KEYS = [
 // 改币种等于把历史净值换了个单位，已发出的结单会与系统对不上。需要另一种币就走「新建一只份额实体」，
 // 与净值频率（cadence）同一条规则：创建时定版，之后只读。
 
-const FUND_MONTH_KEYS = ['lockMonths', 'minHoldMonths', 'termMonths'];
+const FUND_MONTH_KEYS = ['lockMonths', 'termMonths'];
 
 // 审计日志用的中文标签（不写内部字段名）
 const FUND_FIELD_LABELS = {
@@ -2634,7 +2673,7 @@ const FUND_FIELD_LABELS = {
   description: '一句话描述', manager: '管理人', managerNote: '管理人披露',
   returnLabel: '收益标签', returnValue: '收益数值', returnNote: '收益口径',
   status: '产品状态', currency: '计价币种',
-  minInvestment: '起投额', lockMonths: '锁定期', minHoldMonths: '最低持有期', termMonths: '存续期',
+  minInvestment: '起投额', lockMonths: '锁定期', termMonths: '存续期',
   inceptionDate: '成立时间', fundSizeYi: '基金规模',
   redemptionDays: '赎回到账天数', redemptionMode: '到账处理方式',
   stepInvestment: '追加门槛', minRedemption: '最低赎回',
@@ -2643,7 +2682,7 @@ const FUND_FIELD_LABELS = {
   economics: '费率', dealing: '交易条款', parties: '第三方机构', fundDocuments: '发售文件',
 };
 const NESTED_FIELD_LABELS = {
-  managementFeePct: '管理费', performanceFeePct: '表现费',
+  managementFeePct: '管理费', performanceFeePct: '表现费', redeemFeePct: '赎回费率',
   openFrequency: '开放日', confirmDays: '确认时效', redemptionNoticeDays: '赎回通知期',
   custodian: '托管人', administrator: '行政管理人', auditor: '审计师',
 };
@@ -2700,13 +2739,12 @@ export const FUND_DEFAULTS = {
   redemptionDays: 15,
   redemptionMode: 'manual',
   lockMonths: 12,
-  minHoldMonths: 6,
   termMonths: 24,
   inceptionDate: null,
   fundSizeYi: null,
   navSeries: [],
   navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: null },
-  economics: { managementFeePct: null, performanceFeePct: null },
+  economics: { managementFeePct: null, performanceFeePct: null, redeemFeePct: null },
   dealing: { openFrequency: null, confirmDays: null, redemptionNoticeDays: null },
   parties: { custodian: null, administrator: null, auditor: null },
   fundDocuments: [],
@@ -2725,7 +2763,7 @@ export const FUND_DEFAULTS = {
 const FUND_CREATE_KEYS = [
   'name', 'source', 'type', 'riskLevel', 'description', 'manager', 'managerNote',
   'returnLabel', 'returnValue', 'returnNote', 'minInvestment', 'currency',
-  'lockMonths', 'minHoldMonths', 'termMonths',
+  'lockMonths', 'termMonths',
   'inceptionDate', 'fundSizeYi', 'redemptionDays', 'redemptionMode',
   'stepInvestment', 'minRedemption', 'underlyingAssets', 'strategy',
   'shareClassOf', 'riskPoints',
@@ -2753,7 +2791,6 @@ function normalizeFundField(key, value) {
     case 'returnValue':
       return { ok: true, value: String(value ?? '').trim() };
     case 'lockMonths':
-    case 'minHoldMonths':
     case 'termMonths': {
       const n = Number(value);
       if (!Number.isInteger(n) || n < 0 || n > 600) return { ok: false, error: '月数须为 0~600 的整数' };
@@ -3028,19 +3065,18 @@ export function updateFundProduct(fundId, patch = {}, { operator = '运营后台
   // —— 嵌套块（费率 / 交易 / 三方机构）——
   const nested = [];
   if (patch.economics && typeof patch.economics === 'object') {
-    const pct = k => {
+    const out = {};
+    for (const k of ['managementFeePct', 'performanceFeePct', 'redeemFeePct']) {
       const v = patch.economics[k];
-      if (v === undefined) return undefined;
-      if (v === null || v === '') return null;
+      if (v === undefined) continue;       // 未提交的字段不写，避免把已有值清成 undefined
+      if (v === null || v === '') { out[k] = null; continue; }
       const n = Number(v);
-      return Number.isFinite(n) && n >= 0 && n <= 100 ? n : NaN;
-    };
-    const managementFeePct = pct('managementFeePct');
-    const performanceFeePct = pct('performanceFeePct');
-    if (Number.isNaN(managementFeePct) || Number.isNaN(performanceFeePct)) {
-      return { ok: false, error: '费率须为 0~100 的百分比' };
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        return { ok: false, error: '费率须为 0~100 的百分比' };
+      }
+      out[k] = n;
     }
-    nested.push(['economics', { managementFeePct, performanceFeePct }]);
+    nested.push(['economics', out]);
   }
   if (patch.dealing && typeof patch.dealing === 'object') {
     const d = patch.dealing;
@@ -4451,7 +4487,7 @@ export function submitFundOrder({ fundId, currency, amount, instant = false, sou
     userId: currentUser.id,
     currency: cur,
     amount: amt,
-    feeRate: FUND_FEE_RATE.subscribe,
+    feeRate: fundFeeRates(fund).subscribe,
     status: FUND_ORDER_STATUS.PENDING,
     createdAt: now,
     updatedAt: now,
@@ -4494,7 +4530,7 @@ export function confirmFundOrder(orderId, { nav = null, operator = '运营专员
   if (acc.balance < order.amount) return { ok: false, error: '投资人可用余额不足，无法确认' };
 
   const confirmNav = Number(nav) > 0 ? Number(nav) : latestNav(fund);
-  const feeAmount = Math.round(order.amount * (order.feeRate ?? FUND_FEE_RATE.subscribe));
+  const feeAmount = Math.round(order.amount * (order.feeRate ?? fundFeeRates(fund).subscribe));
   const netAmount = order.amount - feeAmount;
   // 份额整数化（2026-11-19）：份额是计数不是度量，一律向下取整。
   // 据实扣款：实扣 = 份额 × 确认净值 + 费；申请金额只做门槛校验，差额留在钱包（无找零动作）。
@@ -4673,6 +4709,7 @@ export function submitRedemptionOrder({ holdingId, shares }) {
   const now = formatNow();
   // 货基 T+0（2026-12-06）：赎回提交即按最新净值确认并回款，不生成待确认单
   const isInstantRedeem = fund?.dealing?.instantRedeem === true;
+  const redeemRate = fundFeeRates(fund).redeem;
   const order = {
     id: `fo${Date.now()}`,
     type: 'redeem',
@@ -4683,8 +4720,8 @@ export function submitRedemptionOrder({ holdingId, shares }) {
     currency: holding.currency,
     shares: n,
     nav,                       // 提交时参考净值；确认时按确认日净值重算
-    amount: round2(n * nav * (1 - FUND_FEE_RATE.redeem)),   // 预估回款=净额（毛额×(1−赎回费)）；确认后以 order.netAmount 为准
-    feeRate: FUND_FEE_RATE.redeem,
+    amount: round2(n * nav * (1 - redeemRate)),   // 预估回款=净额（毛额×(1−赎回费)）；确认后以 order.netAmount 为准
+    feeRate: redeemRate,
     status: FUND_ORDER_STATUS.PENDING,
     createdAt: now,
     updatedAt: now,
@@ -4736,7 +4773,7 @@ export function confirmRedemptionOrder(orderId, { nav = null, operator = '运营
   if (!(confirmNav > 0)) return { ok: false, error: '净值异常，无法计算回款' };
 
   const gross = round2(shares * confirmNav);
-  const feeAmount = round2(gross * (order.feeRate ?? FUND_FEE_RATE.redeem));
+  const feeAmount = round2(gross * (order.feeRate ?? fundFeeRates(fund).redeem));
   const netAmount = round2(gross - feeAmount);
   // 先入账再改持仓：记账失败就不该动份额（否则钱和份额两边都不对）
   const moved = applyWalletDelta(order.userId, order.currency, netAmount);
@@ -10438,7 +10475,7 @@ export function getInvestorUsers() {
     });
   });
 
-  // 4. 申购者（投资维度：申购笔数 + 累计意向金额——只补计数，不覆盖身份）
+  // 4. 申购者（投资维度：申购笔数 + 累计咨询金额——只补计数，不覆盖身份）
   const subByUser = new Map();
   subscriptions.forEach(s => {
     if (!s.userId) return;
@@ -11012,12 +11049,12 @@ export function submitDepositRequest({ currency, amount, method, cardId, bank, c
     orderNo,
     userId: currentUser.id,
     userName: currentUser.name,
-    cardId: card.id,             // 2026-11-04：首充加白要回链到卡；卡号仍存快照（后台核对）
+    cardId: card.id,             // 2026-11-04：首充加白要回链到卡；户口号码仍存快照（后台核对）
     currency,
     amount,
     method: '银行转账',
     bank: card.bank || '',
-    cardNo: card.cardNo || '',   // 完整卡号（用户侧从 bankCards 选择传完整号；审核抽屉授权查看）
+    cardNo: card.cardNo || '',   // 完整户口号码（用户侧从 bankCards 选择传完整号；审核抽屉授权查看）
     bankRef: genRef,
     accountType: toMandate ? 'mandate' : 'cash',   // 资金去向（2026-11-13）：cash = A 现金账户；mandate = B 委托账户
     mandateAccountId: mandateAccount ? mandateAccount.id : '',
@@ -12508,11 +12545,11 @@ export function getBlockingAmlFlags(sub) {
 }
 
 // submitted → allocated：业务层包装（仅 mock 演示）
-// 实际配额（2026-08-21）：默认全额获配；超募时可削减（allocatedAmount < 意向金额，不可高于）——
+// 实际配额（2026-08-21）：默认全额获配；超募时可削减（allocatedAmount < 问卷金额，不可高于）——
 // 冻结/宽限期/签署扣款/份额换算全部跟随 frozenAmount（settleFunds 取 frozenAmount），下游零改动
 // submitted → allocated：转客户经理跟进
 // 2026-10-22 RO 整改：去「配额/冻结/超募削额」卖方语义——咨询平台口径下平台不分配额度，
-// 运营动作 = 客户经理接手跟进；意向金额仅作客户经理沟通参考
+// 运营动作 = 客户经理接手跟进；金额仅作客户经理沟通参考
 export function markSubscriptionAllocated(subscriptionId, operator = '') {
   const sub = subscriptions.find(s => s.id === subscriptionId);
   if (!sub || sub.status !== 'submitted') return false;
@@ -13563,11 +13600,11 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
     documentViewLogs: [],
     amlFlags: [],
     history: [
-      { type: 'submitted', timestamp: now, actor: 'user', note: (amount || 0) > 0 ? `提交问卷 · 意向金额 HK$ ${formatExactAmount(amount || 0, 'HKD')}` : '提交问卷 · 无投资意向' },
+      { type: 'submitted', timestamp: now, actor: 'user', note: (amount || 0) > 0 ? `提交问卷 · 咨询金额 HK$ ${formatExactAmount(amount || 0, 'HKD')}` : '提交问卷 · 无投资意向' },
     ],
   };
   subscriptions.unshift(newSub);
-  // T9 大额交易自动触发（PRD 04 §3.8）：意向金额 ≥300万 → 自动创建大额审查记录 + 打 amlFlags
+  // T9 大额交易自动触发（PRD 04 §3.8）：问卷金额 ≥300万 → 自动创建大额审查记录 + 打 amlFlags
   // 三级阈值：300万=一级 / 500万=二级 / 800万=三级（与 REVIEW_LEVEL 对齐）
   if ((amount || 0) >= 3000000) {
     const review = createLargeTransactionReview({ subscriptionId: newSub.id, userId: currentUser.id, amount: amount || 0 });
@@ -13585,7 +13622,7 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
       pushNotification({
         type: 'subscription',
         title: '大额交易审查',
-        body: '您填写的意向档位触发大额交易审查（{level}），审查通过后方可转客户经理跟进。', args: { level: review.reviewLevel === REVIEW_LEVEL.LEVEL_3 ? '三级' : review.reviewLevel === REVIEW_LEVEL.LEVEL_2 ? '二级' : '一级' },
+        body: '您填写的金额触发大额交易审查（{level}），审查通过后方可转客户经理跟进。', args: { level: review.reviewLevel === REVIEW_LEVEL.LEVEL_3 ? '三级' : review.reviewLevel === REVIEW_LEVEL.LEVEL_2 ? '二级' : '一级' },
         createdAt: now,
       });
     }
@@ -13601,7 +13638,7 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
     type: 'subscription',
     title: '问卷已提交',
     body: (amount || 0) > 0
-      ? `您已成功提交 ${project.title} 问卷（意向金额 HK$ ${formatExactAmount(amount || 0, 'HKD')}），客户经理将与您联系。`
+      ? `您已成功提交 ${project.title} 问卷（咨询金额 HK$ ${formatExactAmount(amount || 0, 'HKD')}），客户经理将与您联系。`
       : `您已成功提交 ${project.title} 问卷（本次未表达投资意向），如需进一步了解，客户经理将与您联系。`,
     createdAt: now,
   });
@@ -14887,8 +14924,8 @@ export function submitConversionOrder({
     feeAmount: q.feeAmount,
     feeUnit: q.feeUnit,
     networkFee: q.networkFee,
-    cardId: card ? card.id : '',
-    cardLabel: card ? `${card.bank} · ${String(card.cardNo).slice(-4)}` : '',
+    cardId: '',
+    cardLabel: '',
     addressId: address ? address.id : '',
     addressLabel: address ? address.label : '',
     addressText: address ? address.address : '',
@@ -15009,12 +15046,11 @@ export function updateConversionConfig(patch = {}, { operator = '运营后台' }
   return { ok: true, config: conversionConfig };
 }
 
-// 种子：待复核 / 已完成 / 已驳回各一条，后台打开就有可操作对象。
+// 种子：待复核 / 执行中 / 已完成 / 已驳回各一条，四态在记录页与详情页都看得到。
 (function seedConversionOrders() {
   const now = formatNow();
-  const card = bankCards.find((c) => c.whitelistStatus === BANK_CARD_STATUS.VERIFIED && c.currency === 'HKD');
   const addr = outboundAddressesOf('u1').find((a) => a.status === 'active' && a.whitelist?.USDT === 'active');
-  if (card) {
+  {
     const q1 = getConversionQuote({ direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset: 'USDT', fiat: 'HKD', amount: 500 });
     if (q1.ok) {
       conversionOrders.push({
@@ -15022,7 +15058,7 @@ export function updateConversionConfig(patch = {}, { operator = '运营后台' }
         direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset: 'USDT', fiat: 'HKD',
         amount: 500, receive: q1.receive, receiveUnit: 'HKD', rate: q1.rate, effectiveRate: q1.effectiveRate,
         spreadPct: q1.spreadPct, feePct: q1.feePct, feeAmount: q1.feeAmount, feeUnit: 'HKD', networkFee: q1.networkFee,
-        cardId: card.id, cardLabel: `${card.bank} · ${String(card.cardNo).slice(-4)}`,
+        cardId: '', cardLabel: '',
         addressId: '', addressLabel: '', addressText: '',
         status: CONVERSION_STATUS.PENDING, createdAt: now, updatedAt: now,
         history: [{ type: 'submitted', timestamp: now, actor: 'user', note: '提交数法转换申请' }],
@@ -16078,11 +16114,19 @@ export const Storage = {
             });
             return;
           }
+          // 嵌套对象字段级合并（2026-12-14 · 教训十六）：economics / dealing / parties / navMeta
+          // 是种子实体上的固定结构，后续新增的子字段（如 redeemFeePct、instantRedeem）不能被
+          // 旧快照的整对象覆盖抹掉；同名字段仍以快照为准。
+          const NESTED_MERGE_KEYS = ['economics', 'dealing', 'parties', 'navMeta'];
           Object.keys(sf).forEach(k => {
             if (k === 'id') return;
             // 默认值是数组、快照却不是数组 → 跳过。这条兜底专治「数组被对象展开后存进快照」
             // 这类已写坏的数据：不清库也能自愈，否则该产品页一开就抛 TypeError。
             if (Array.isArray(target[k]) && !Array.isArray(sf[k])) return;
+            if (NESTED_MERGE_KEYS.includes(k) && sf[k] && typeof sf[k] === 'object' && !Array.isArray(sf[k])) {
+              target[k] = { ...(target[k] || {}), ...sf[k] };
+              return;
+            }
             target[k] = sf[k];
           });
         });

@@ -288,7 +288,6 @@
   width: 100%;
   appearance: none;
   border: 0;
-  border-bottom: 1px solid var(--hb-line);
   background: none;
   font: inherit;
   color: inherit;
@@ -638,12 +637,11 @@
 .hb-sec-stat span { display: block; margin-top: 3px; font-size: var(--hb-text-2xs); color: var(--hb-muted); }
 
 /* -------------------------------- 10 持仓时间线 ---------------------------- */
-.hb-tl { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hb-line); }
+.hb-tl { list-style: none; margin: 0; padding: 0; }
 .hb-tl-row {
   display: flex;
   gap: var(--hb-s3);
   padding: var(--hb-s3) 0;
-  border-bottom: 1px solid var(--hb-line);
 }
 .hb-tl-date {
   flex: 0 0 44px;
@@ -679,7 +677,6 @@
   width: 100%;
   appearance: none;
   border: 0;
-  border-bottom: 1px solid var(--hb-line);
   background: none;
   font: inherit;
   color: inherit;
@@ -795,7 +792,11 @@
 .hb-fund-quick-k {
   font-size: var(--hb-text-2xs);
   color: var(--hb-muted);
-  white-space: nowrap;
+  /* 2026-12-13：英文标签（Pending subscription）在 80px 格里会撑破 390 视口，
+     允许折行；数值与动作行仍按需 nowrap。 */
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.35;
 }
 .hb-fund-quick-v {
   font-size: var(--hb-text-lg);
@@ -808,7 +809,7 @@
   font-weight: 700;
   /* 金字在白底只有 2.37:1；金色只做线/底，文字走 gold-text（5.4:1） */
   color: var(--hb-gold-text);
-  white-space: nowrap;
+  white-space: normal;
 }
 .hb-fund-status {
   margin-left: auto;
@@ -1002,7 +1003,6 @@
 .hb-fund-foot {
   margin: var(--hb-s5) 0 0;
   padding-top: 12px;
-  border-top: 1px solid var(--hb-line);
   font-size: var(--hb-text-xs);
   line-height: 1.75;
   color: var(--hb-muted);
@@ -1029,14 +1029,12 @@
   width: 100%;
   appearance: none;
   border: 0;
-  border-top: 1px solid var(--hb-line);
   background: var(--hb-bg);
   padding: var(--hb-s3) var(--hb-s4);
   font: inherit;
   color: var(--hb-text);
   text-align: left;
 }
-.asset-compo-row:first-child { border-top: 0; }
 .asset-compo-row:active { background: var(--hb-panel); }
 .asset-compo-main { flex: 1; min-width: 0; }
 .asset-compo-k { display: block; font-size: var(--hb-text-lg); font-weight: 700; }
@@ -1202,8 +1200,7 @@
   font-size: var(--hb-text-2xs);
   letter-spacing: 0;
 }
-.hb-invest-card > .hb-invest-row:first-child,
-.hb-invest-card-head + .hb-invest-row { border-top: 0; }
+/* 行间不再画线（2026-12-13）：首行无需清边框；末行收一点下距，贴住卡片底。 */
 .hb-invest-card > .hb-invest-row:last-child { padding-bottom: 13px; }
 
 /* 旗舰卡（月度开放产品 = 多策略 FOF）：一行金额装不下「窗口 + 锁定期」，改三格事实。 */
@@ -1379,7 +1376,6 @@
   width: 100%;
   appearance: none;
   border: 0;
-  border-top: 1px solid var(--hb-line);
   padding: 12px 0;
   background: none;
   font: inherit;
@@ -1474,7 +1470,6 @@
   width: 100%;
   appearance: none;
   border: 0;
-  border-bottom: 1px solid var(--hb-line);
   background: none;
   font: inherit;
   color: inherit;
@@ -1535,7 +1530,6 @@
   justify-content: space-between;
   gap: var(--hb-s3);
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--hb-line);
 }
 .mmf-switchtext strong {
   display: block;
@@ -1648,7 +1642,6 @@
 .mmf-foot {
   margin-top: var(--hb-s5);
   padding-top: 12px;
-  border-top: 1px solid var(--hb-line);
   line-height: 1.75;
 }
 .mmf-terms ul {
@@ -1705,9 +1698,10 @@
   accent-color: var(--hb-action);
 }
 
-/* ----------------------------- 资金页（2026-12-05 F2 版 · 半圆弧 + 宫格） -----------------------------
+/* ----------------------------- 资金页（2026-12-14 定版 · 无卡纯排版 + 宫格） -----------------------------
    与探索 / 财富共用同一套语言：hb-display / hb-btn / hb-listrow / hb-sheet。
-   弧线是唯一的图形；账户与服务合并为 3×2 宫格，不再使用分节标题与条形行。 */
+   金额区不放卡片、不画弧：3px 青瓷短标 + 33px 数字 + 留白分层（与财富页深蓝卡形成重/轻分工）。
+   账户与服务合并为 4×2 宫格，不再使用分节标题与条形行。 */
 .asset-top {
   display: flex;
   align-items: flex-end;
@@ -1718,7 +1712,7 @@
 .asset-top .hb-display { min-width: 0; }
 
 .asset-bal { margin-top: var(--hb-s2); }
-/* 金额块内的局部切换（2026-12-06）：小分段靠左，只作用于弧线 / 图例 / 原币行；
+/* 金额块内的局部切换（2026-12-06）：小分段靠左，只作用于金额区与动作按钮；
    做成全宽会变成页面级筛选语汇，让人以为下方宫格也跟着切。 */
 .asset-tools {
   display: flex;
@@ -1786,182 +1780,116 @@
 }
 .asset-eye::after { content: ''; position: absolute; inset: -7px; }
 
-/* 180° 半圆弧：viewBox 300×150、半径 120。分段用 pathLength=100 + dashoffset，
-   百分比即长度，改数值不用重算坐标；ARC_GAP 在 JS 里留 0.6% 缝隙。 */
-.asset-arcwrap {
-  position: relative;
-  margin-top: 2px;
-}
-.asset-arcwrap svg {
+/* 金额区（2026-12-14 定版 · A + V1 无卡纯排版）：
+   一屏一个主数字（总额）→ 一行可用 / 法币数币拆分 → 异常行（冻结 / 认购在途 / 委托账户，
+   只在 >0 时出现）。没有弧线、没有百分比——现金的时态不是配置比例；
+   3px 青瓷短标是页面识别，层级由字号与留白承担；深蓝卡只在财富页（投资结果）。 */
+.asset-money { margin-top: 16px; }
+.asset-money-bar {
   display: block;
-  width: 100%;
-  height: auto;
+  width: 28px;
+  height: 3px;
+  margin-bottom: 12px;
+  border-radius: 2px;
+  background: var(--hb-data-teal);
 }
-.asset-arc-track {
-  fill: none;
-  stroke: var(--hb-panel);
-  stroke-width: 12;
-  stroke-linecap: round;
-}
-.asset-arc-seg {
-  fill: none;
-  stroke: var(--seg);
-  stroke-width: 12;
-  stroke-linecap: round;
-}
-.asset-arc.is-masked .asset-arc-seg { stroke: var(--hb-line); }
-.asset-arc-c {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 14px;
-  text-align: center;
-}
-/* 总额标签进弧内（2026-12-06）：数字上方的小字，弧外不再单独占一行 */
-.asset-arc-lbl {
+.asset-money-k {
   display: block;
-  margin-bottom: 2px;
   font-size: var(--hb-text-xs);
-  font-weight: 600;
+  letter-spacing: 0.05em;
   color: var(--hb-muted);
 }
-.asset-arc-v {
-  font-size: clamp(26px, 8vw, 32px);
-  font-weight: 700;
-  line-height: 1.1;
+.asset-money-v {
+  display: block;
+  margin-top: 5px;
+  font-size: var(--hb-display-md);
+  font-weight: 800;
+  line-height: 1.06;
   letter-spacing: var(--hb-tracking-display);
   font-variant-numeric: tabular-nums;
 }
-
-.asset-seg--avail { --seg: var(--hb-data-teal); }
-.asset-seg--frozen { --seg: var(--hb-data-indigo); }
-.asset-seg--inflight { --seg: var(--hb-data-mist); }
-.asset-seg--crypto { --seg: var(--hb-data-sky); }
-.asset-seg--mandate { --seg: var(--hb-data-indigo); }
-/* 数币三段：按折合金额降序轮换，用数据色而非币种品牌色（橙在本项目是警示） */
-.asset-seg--c1 { --seg: var(--hb-data-teal); }
-.asset-seg--c2 { --seg: var(--hb-data-sky); }
-.asset-seg--c3 { --seg: var(--hb-data-indigo); }
-
-/* 图例：三列，百分比两位小数（能相加到 100%）+ 精确金额 */
-.asset-legend {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  row-gap: 1px;
-  column-gap: 8px;
-  margin-top: 6px;
-}
-.asset-lg { display: contents; }
-.asset-lg-k {
-  grid-row: 1;
+.asset-money-sub {
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin-top: 12px;
+  font-size: var(--hb-text-base);
+  color: var(--hb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.asset-money-sub b { color: var(--hb-text); font-weight: 700; }
+
+/* 异常行：整行进资金明细；最小高度 44 保证整行可点，不靠 ::after 外扩 */
+.asset-money-ex {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  color: var(--hb-muted);
+  font: inherit;
+  font-size: var(--hb-text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.asset-money-ex:active { opacity: 0.62; }
+.asset-money-ex-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  min-width: 0;
+}
+.asset-money-ex b { color: var(--hb-text); font-weight: 700; }
+.asset-money-ex-go { flex: none; margin-left: auto; color: var(--hb-muted); }
+
+/* 数币行：三栏网格（币种 / 数量 / 折合 HKD），表头与数据共用同一网格，
+   数量左起点对齐、右列右缘对齐（2026-12-15 效果稿 V1）。
+   列表行不画线，靠 20px 上距 + 11px 行距分组；52px 为 4 字母币种码的列宽。 */
+.asset-coins { margin-top: 20px; }
+.asset-coin-head,
+.asset-coin-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.asset-coin-head {
+  padding: 0 0 10px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.asset-coin-row { padding: 11px 0; }
+.asset-coin-head .is-r,
+.asset-coin-hkd { text-align: right; }
+.asset-coin-code { font-size: var(--hb-text-lg); font-weight: 700; color: var(--hb-text); }
+.asset-coin-qty {
   min-width: 0;
   font-size: var(--hb-text-xs);
-  line-height: 1.35;
   color: var(--hb-muted);
-  text-align: center;
-}
-.asset-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-top: 5px;
-  border-radius: 2px;
-  background: var(--seg);
-}
-.asset-lg-p {
-  grid-row: 2;
-  font-size: var(--hb-text-base);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-.asset-lg-a {
-  grid-row: 3;
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
+.asset-coin-hkd { font-size: var(--hb-text-lg); font-weight: 700; color: var(--hb-text); }
 
-.asset-cur {
-  margin-top: 10px;
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-.asset-cur--sub { margin-top: 2px; }
 .asset-cta { margin-top: var(--hb-s4); }
 .asset-cta--sub { margin-top: 8px; }
 
-/* 闲置资金入口（2026-12-06）：宫格之前的一整行。左图标 + 状态，右「可扫入」金额。
-   它回答的是「现金还能做什么」，不是工具箱里的第七格。 */
-.asset-sweep {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  appearance: none;
-  margin-top: var(--hb-s4);
-  padding: 11px 13px;
-  border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r4);
-  background: var(--hb-bg);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-}
-.asset-sweep:active { background: var(--hb-panel); }
-.asset-sweep-ico {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--hb-r1);
-  background: var(--hb-data-teal-soft);
-  color: var(--hb-data-teal);
-}
-.asset-sweep-text { min-width: 0; flex: 1; }
-.asset-sweep-text b {
-  display: block;
-  font-size: var(--hb-text-lg);
-  font-weight: 700;
-}
-.asset-sweep-text span {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--hb-text-xs);
-  color: var(--hb-muted);
-}
-.asset-sweep-num {
-  flex: none;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.asset-sweep-k {
-  display: block;
-  font-size: var(--hb-text-2xs);
-  color: var(--hb-muted);
-}
-.asset-sweep-num b {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--hb-text-base);
-  white-space: nowrap;
-}
-.asset-sweep-go { flex: none; color: var(--hb-muted); }
 
-/* 3×2 宫格：账户 + 服务；锁定项灰显 + 图标右上角小锁（2026-12-06：不再占一行副文案） */
+/* 4×2 宫格：账户 + 服务；锁定项灰显 + 图标右上角小锁（2026-12-06：不再占一行副文案）。
+   2026-12-14：数币兑换与闲置资金从「卡片层」收进这里，3 列 6 格改 4 列 8 格——
+   页面因此只剩「主行动 + 一个服务清单」两层，不再有第三种视觉层级。
+   360 宽每格约 73px（320 约 63px），40px 图标 + 四字标签放得下。 */
 .asset-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 6px;
   margin-top: var(--hb-s4);
 }
 .asset-tile {
@@ -2052,15 +1980,7 @@
 /* 持仓行次行：日期不拆行（英文 "Valued 2026-07-29" 曾在 320 断成 2026-07-/29） */
 .hb-phold-note > span:first-child { word-break: keep-all; }
 
-/* 换汇（2026-12-06 新基座换皮）：卖出金额是这一页的主角，输入框放大到金融场景的视觉重量；
-   hb-field 默认 15px 在「卖出金额」这里像普通文本框，读不出这是钱。 */
-.exchange-amount input {
-  min-height: 58px;
-  font-size: var(--hb-display-sm);
-  font-weight: 700;
-  letter-spacing: var(--hb-tracking-display);
-  font-variant-numeric: tabular-nums;
-}
+
 
 /* ============================================================================
    资产总览（2026-12-07）
@@ -2665,29 +2585,12 @@ button.cies-doc-latest:active { opacity: 0.7; }
 }
 
 /* 研究报告交付（2026-12-10 · P4） */
-.hb-report-mail {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-s2);
-  width: 100%;
-  padding: var(--hb-s3) var(--hb-s4);
-  border: 1px solid var(--hb-line);
-  border-radius: var(--hb-r1);
-  background: #fff;
-  color: var(--hb-text);
-  font: inherit;
-  font-size: var(--hb-text-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-.hb-report-mail em {
-  margin-left: auto;
-  font-style: normal;
+.hb-report-fact {
+  margin: var(--hb-s2) 0 0;
   font-size: var(--hb-text-xs);
-  font-weight: 400;
   color: var(--hb-muted);
 }
-.hb-report-note { display: block; margin-top: var(--hb-s2); }
+
 /* 水印：受控文件阅读页铺满视口，只读不可点，截图即带查看人与日期 */
 .hb-watermark {
   position: fixed;
@@ -2756,24 +2659,17 @@ button.cies-doc-latest:active { opacity: 0.7; }
 }
 .hb-mailpreview-file em { margin-left: auto; font-style: normal; color: var(--hb-muted); font-variant-numeric: tabular-nums; }
 
-/* 详情首屏的认购进度（2026-12-10 修正）：与「交易与条款」签里的进度同源，
-   只为让默认落在概览的人也看得到。 */
+/* 详情首屏的认购进度（2026-12-10 修正）：与「认购」签里的进度同源，
+   只为让默认落在概览的人也看得到。
+   2026-12-14：圆环改「数字行 + 4px 直线」；容器转白底（--hb-bg），
+   轨道 --hb-panel 才读得出（白底档口径，线体样式在 kit.css 的 .hb-prog*）。 */
 .hb-progresscard {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-s3);
   padding: var(--hb-s3);
   margin-bottom: var(--hb-s4);
   border: 1px solid var(--hb-line);
   border-radius: var(--hb-r2);
-  background: var(--hb-panel);
+  background: var(--hb-bg);
 }
-.hb-progresscard-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.hb-progresscard-meta strong {
-  font-size: var(--hb-text-sm); font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.hb-progresscard-meta span { font-size: var(--hb-text-xs); color: var(--hb-muted); line-height: 1.45; }
 
 /* 受控文件阅读页（2026-12-14）
    项目材料 / 基金文件只在 App 内查看：不提供下载，打印时整页隐藏（避免导出干净纸面）。
