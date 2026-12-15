@@ -173,7 +173,7 @@ export default function FundDetail({ id, navigate, goBack }) {
             <div className="hb-fdetail-hero-row">
               <div>
                 <div className="hb-fdetail-return-label">{t(fund.returnLabel)}</div>
-                <div className={`hb-fdetail-return-value${prettyReturn(t(fund.returnValue)).length > 6 ? ' is-long' : ''}`}>
+                <div className="hb-fdetail-return-value">
                   {prettyReturn(t(fund.returnValue))}
                   <sup>1</sup>
                 </div>

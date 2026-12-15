@@ -3495,7 +3495,8 @@ button.cies-doc-latest:active { opacity: 0.7; }
 }
 .hb-fdetail-desc {
   margin: var(--hb-s2) 0 var(--hb-s3);
-  font-size: var(--hb-text-md);
+  /* 正文归位（2026-12-15 字号统一甲案）：描述是正文档 15，与主要风险列表同档 */
+  font-size: var(--hb-text-lg);
   line-height: 1.65;
 }
 .hb-fdetail-submeta {
@@ -3521,7 +3522,8 @@ button.cies-doc-latest:active { opacity: 0.7; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.hb-fdetail-return-value.is-long { font-size: var(--hb-display-sm); }
+/* 超 6 字符降档 is-long 已删（2026-12-15 字号统一甲案）：字号只随屏宽变——
+   >360px 一律 display-md 33，360 断点统一降 29；不再随基金内容（货基 3.6-4.0%）漂移 */
 .hb-fdetail-return-value sup {
   margin-left: 2px;
   font-size: 0.38em;
@@ -3542,7 +3544,9 @@ button.cies-doc-latest:active { opacity: 0.7; }
 .hb-fdetail-nav-label,
 .hb-fdetail-nav-date { font-size: var(--hb-text-xs); color: var(--hb-muted); line-height: 1.4; }
 .hb-fdetail-nav-value {
-  font-size: var(--hb-title);
+  /* 次数字归位（2026-12-15 字号统一甲案）：--hb-title(24) 是钱包标题借档、不在字号体系；
+     回 text-3xl 19，主数字 33 保持页面唯一 display 档，主次分明 */
+  font-size: var(--hb-text-3xl);
   line-height: 1.1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -3571,7 +3575,8 @@ button.cies-doc-latest:active { opacity: 0.7; }
 }
 .hb-fdetail-facts .hb-fdetail-term b {
   display: inline;
-  font-size: var(--hb-text-sm);
+  /* 数值归位（2026-12-15 字号统一甲案）：与交易规则键值行同档 14；标签 i 保持 12（规范「事实格标签」档） */
+  font-size: var(--hb-text-md);
   font-weight: 700;
   white-space: normal;
   overflow-wrap: break-word;
@@ -3583,6 +3588,7 @@ button.cies-doc-latest:active { opacity: 0.7; }
   min-width: 0;
 }
 .hb-fdetail-facts .hb-fdetail-start b {
+  font-size: var(--hb-text-md); /* 与 term 数值同档（2026-12-15 甲案），不再落回 fcard-facts 的 12 */
   white-space: nowrap;
   overflow-wrap: normal;
 }
@@ -3634,7 +3640,6 @@ button.cies-doc-latest:active { opacity: 0.7; }
   .hb-fdetail-hero { padding: var(--hb-s3); }
   .hb-fdetail-hero-row { gap: var(--hb-s2); }
   .hb-fdetail-return-value { font-size: var(--hb-display-sm); }
-  .hb-fdetail-nav-value { font-size: var(--hb-text-3xl); }
   .hb-fdetail-nav-label { line-height: 1.35; }
   .hb-fdetail-facts > span + span { padding-left: var(--hb-s2); }
 }
