@@ -35,9 +35,8 @@ import { useDrawerFocus } from './useDrawerFocus';
 //
 // 2026-10-29 重构的第一性原理：本页不是「表单页」，是投资人侧事实的登记册，
 // 三层频率差一个数量级——追加净值（每周）> 改条款（偶尔、高危）> 新建/上架（一次性）。
-// 所以编辑态抽屉拆成四段（资料 / 条款 / 净值 / 文件与机构），把最高频的「净值」从
+// 所以编辑态抽屉拆成四段（资料 / 条款 / 净值 / 文件），把最高频的「净值」从
 // 2000px 表单墙的第四屏提到一次点击；状态流转（发布/下架/删除）常驻抽屉顶部，任何分段下都够得着。
-const SOURCE_LABEL = { self: '自营（HighBlock 管理）', external: '代销（第三方管理）' };
 const OPEN_FREQ_LABEL = {
   'daily': '每个营业日',
   'monthly-end': '每月最后一个营业日',
@@ -56,7 +55,6 @@ const ccySymbol = (c) => (String(c || 'HKD').toUpperCase() === 'USD' ? 'US$' : '
 
 // 值真源在 data.js（FUND_OPTIONS），这里只挂中文标签；标签缺失时退回原值而不是空白
 const toOptions = (values, labels = {}) => values.map(v => ({ value: v, label: labels[v] || v }));
-const SOURCE_OPTIONS = toOptions(FUND_OPTIONS.sources, SOURCE_LABEL);
 const OPEN_FREQ_OPTIONS = toOptions(FUND_OPTIONS.openFrequencies, OPEN_FREQ_LABEL);
 const DOC_TYPE_OPTIONS = toOptions(FUND_OPTIONS.docTypes, DOC_TYPE_LABEL);
 const REDEMPTION_MODE_OPTIONS = toOptions(FUND_OPTIONS.redemptionModes, REDEMPTION_MODE_LABEL);
@@ -73,7 +71,7 @@ const TABS = [
   { key: 'profile', label: '资料' },
   { key: 'terms', label: '条款' },
   { key: 'nav', label: '净值' },
-  { key: 'docs', label: '文件与机构' },
+  { key: 'docs', label: '文件' },
 ];
 
 // 本地日期（不能用 toISOString：HKT 00:00–08:00 之间它会给出「昨天」，
@@ -86,18 +84,16 @@ const today = () => {
 
 // 新建表单的底：与 data.js 的 FUND_DEFAULTS 同源，数值一律是字符串（受控 input）
 const EMPTY_FORM = {
-  name: '', source: 'self', type: '另类投资', riskLevel: '中风险',
-  description: '', manager: '', managerNote: '',
+  name: '', type: '另类投资', riskLevel: '中风险',
+  description: '',
   returnLabel: '目标回报', returnValue: '', returnNote: '非保证',
   minInvestment: '1000000', lockMonths: '12', termMonths: '24',
   stepInvestment: '100000', minRedemption: '10000',
-  underlyingAssets: '', strategy: '', shareClassOf: '',
-  riskPointsZh: '', riskPointsEn: '',
+  shareClassOf: '',
   currency: 'HKD',
   inceptionDate: '', fundSizeYi: '', redemptionDays: '15', redemptionMode: 'manual',
   managementFeePct: '', performanceFeePct: '', redeemFeePct: '',
   openFrequency: '', confirmDays: '', redemptionNoticeDays: '',
-  custodian: '', administrator: '', auditor: '',
   docs: [{ name: '产品资料概要', type: 'kfs', assetId: '' }],
   cadence: 'weekly',
   startNav: '', startNavDate: today(),
@@ -108,26 +104,18 @@ function toForm(fund) {
   if (!fund) return { ...EMPTY_FORM, docs: EMPTY_FORM.docs.map(d => ({ ...d })) };
   const ec = fund.economics || {};
   const dl = fund.dealing || {};
-  const pt = fund.parties || {};
   return {
     name: fund.name || '',
-    source: fund.source || 'self',
     type: fund.type || '',
     riskLevel: fund.riskLevel || '',
     description: fund.description || '',
-    manager: fund.manager || '',
-    managerNote: fund.managerNote || '',
     returnLabel: fund.returnLabel || '',
     returnValue: fund.returnValue || '',
     returnNote: fund.returnNote || '',
     minInvestment: fund.minInvestment == null ? '' : String(fund.minInvestment),
     stepInvestment: fund.stepInvestment == null ? '' : String(fund.stepInvestment),
     minRedemption: fund.minRedemption == null ? '' : String(fund.minRedemption),
-    underlyingAssets: fund.underlyingAssets || '',
-    strategy: fund.strategy || '',
     shareClassOf: fund.shareClassOf || '',
-    riskPointsZh: (Array.isArray(fund.riskPoints) ? fund.riskPoints : []).map(r => r.zh || '').join('\n'),
-    riskPointsEn: (Array.isArray(fund.riskPoints) ? fund.riskPoints : []).map(r => r.en || '').join('\n'),
     // 币种取产品自身，缺失时退回净值币种（两者数据层保证同源，这里只做兜底）
     currency: fund.currency?.[0] || fund.navMeta?.currency || 'HKD',
     lockMonths: fund.lockMonths == null ? '' : String(fund.lockMonths),
@@ -142,9 +130,6 @@ function toForm(fund) {
     openFrequency: dl.openFrequency || '',
     confirmDays: dl.confirmDays == null ? '' : String(dl.confirmDays),
     redemptionNoticeDays: dl.redemptionNoticeDays == null ? '' : String(dl.redemptionNoticeDays),
-    custodian: pt.custodian || '',
-    administrator: pt.administrator || '',
-    auditor: pt.auditor || '',
     docs: (Array.isArray(fund.fundDocuments) ? fund.fundDocuments : []).map(d => ({ name: d.name || '', type: d.type || 'other', assetId: d.assetId || getFundDocAsset(fund.id, d.type)?.id || '' })),
     cadence: fund.navMeta?.cadence === 'monthly' ? 'monthly' : 'weekly',
     // 首条净值只用于新建；编辑态的净值走「追加/批量导入」，避免这里偷偷多出第二条写入入口
@@ -153,42 +138,21 @@ function toForm(fund) {
   };
 }
 
-const riskLines = (v) => String(v || '').split('\n').map(s => s.trim());
-function buildRiskPoints(form) {
-  const zh = riskLines(form.riskPointsZh);
-  const en = riskLines(form.riskPointsEn);
-  const len = Math.max(zh.length, en.length);
-  const out = [];
-  for (let i = 0; i < len; i += 1) {
-    const a = zh[i] || '';
-    const b = en[i] || '';
-    if (a || b) out.push({ zh: a, en: b });
-  }
-  return out;
-}
-
 // 表单 → patch（只送白名单字段；空字符串按语义转 null 而不是 0）
 function toPatch(form) {
   const num = (v) => (v === '' ? undefined : Number(v));
-  const orNull = (v) => (String(v).trim() ? String(v).trim() : null);
   return {
     name: form.name,
-    source: form.source,
     type: form.type,
     riskLevel: form.riskLevel,
     description: form.description,
-    manager: form.manager,
-    managerNote: form.managerNote,
     returnLabel: form.returnLabel,
     returnValue: form.returnValue,
     returnNote: form.returnNote,
     minInvestment: num(form.minInvestment),
     stepInvestment: form.stepInvestment === '' ? null : Number(form.stepInvestment),
     minRedemption: form.minRedemption === '' ? null : Number(form.minRedemption),
-    underlyingAssets: form.underlyingAssets,
-    strategy: form.strategy,
     shareClassOf: form.shareClassOf || '',
-    riskPoints: buildRiskPoints(form),
     // update 端白名单不含 currency（FUND_EDITABLE_KEYS），这里带上只为新建；
     // 编辑态不会静默改掉币种，数据层也不会接受。
     currency: form.currency,
@@ -207,11 +171,6 @@ function toPatch(form) {
       openFrequency: form.openFrequency || null,
       confirmDays: num(form.confirmDays) ?? null,
       redemptionNoticeDays: num(form.redemptionNoticeDays) ?? null,
-    },
-    parties: {
-      custodian: orNull(form.custodian),
-      administrator: orNull(form.administrator),
-      auditor: orNull(form.auditor),
     },
     fundDocuments: form.docs
       .filter(d => String(d.name).trim())
@@ -343,17 +302,14 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
     setOkMsg('');
     if (isNew) {
       const res = createFundProduct({
-        name: form.name, source: form.source, type: form.type, riskLevel: form.riskLevel,
-        description: form.description, manager: form.manager, managerNote: form.managerNote,
+        name: form.name, type: form.type, riskLevel: form.riskLevel,
+        description: form.description,
         returnLabel: form.returnLabel, returnValue: form.returnValue, returnNote: form.returnNote,
         minInvestment: form.minInvestment, currency: form.currency,
         lockMonths: form.lockMonths, termMonths: form.termMonths,
         stepInvestment: form.stepInvestment,
         minRedemption: form.minRedemption,
-        underlyingAssets: form.underlyingAssets,
-        strategy: form.strategy,
         shareClassOf: form.shareClassOf || '',
-        riskPoints: buildRiskPoints(form),
         inceptionDate: form.inceptionDate, fundSizeYi: form.fundSizeYi,
         redemptionDays: form.redemptionDays, redemptionMode: form.redemptionMode,
         cadence: form.cadence,
@@ -361,7 +317,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
       }, { operator });
       if (!res.ok) { setErrorMsg(res.error); return; }
       setTick(t => t + 1);
-      // 建完直接进该产品：费率/文件/三方机构在详情抽屉里补，新建表单只收「能决定它是什么」的字段
+      // 建完直接进该产品：费率/文件在详情抽屉里补，新建表单只收「能决定它是什么」的字段
       if (navigate) navigate(`#admin/fund-products/${res.fund.id}`);
       return;
     }
@@ -454,12 +410,6 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
         <input className="form-input" value={form.name} onChange={e => set('name', e.target.value)} />
       </div>
       <div className="form-group">
-        <label>来源</label>
-        <select className="form-input" value={form.source} onChange={e => set('source', e.target.value)}>
-          {SOURCE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      </div>
-      <div className="form-group">
         <label>产品类型</label>
         <select className="form-input" value={form.type} onChange={e => set('type', e.target.value)}>
           {TYPE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -474,16 +424,8 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
         <div className="admin-form-hint">APP 只对「高风险」着色，其余为普通文字。</div>
       </div>
       <div className="form-group">
-        <label>一句话描述（APP 详情页展示）</label>
-        <textarea className="form-input" rows={2} value={form.description} onChange={e => set('description', e.target.value)} />
-      </div>
-      <div className="form-group">
-        <label>管理人</label>
-        <input className="form-input" value={form.manager} onChange={e => set('manager', e.target.value)} />
-      </div>
-      <div className="form-group">
-        <label>管理人披露（代销产品须写明分销关系）</label>
-        <textarea className="form-input" rows={2} value={form.managerNote} onChange={e => set('managerNote', e.target.value)} />
+        <label>产品介绍与投资策略（APP 详情页展示）</label>
+        <textarea className="form-input" rows={3} value={form.description} onChange={e => set('description', e.target.value)} />
       </div>
     </div>
   );
@@ -542,14 +484,6 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
           </div>
         </div>
         <div className="form-group">
-          <label>底层资产</label>
-          <input className="form-input" value={form.underlyingAssets} onChange={e => set('underlyingAssets', e.target.value)} placeholder="留空 = APP 不展示该格" />
-        </div>
-        <div className="form-group">
-          <label>投资策略</label>
-          <textarea className="form-input" rows={2} value={form.strategy} onChange={e => set('strategy', e.target.value)} placeholder="留空 = APP 不展示该段" />
-        </div>
-        <div className="form-group">
           <label>份额类别关系（母基金）</label>
           <select className="form-input" value={form.shareClassOf} onChange={e => set('shareClassOf', e.target.value)}>
             <option value="">无（主份额产品）</option>
@@ -557,17 +491,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
               <option key={f.id} value={f.id}>{f.name}（{f.id}）</option>
             ))}
           </select>
-          <div className="admin-form-hint">选母基金表示本产品是它的另一份额类别，详情页策略/底层/管理人从母基金回落；净值仍独立。</div>
-        </div>
-        <div className="form-row">
-          <div className="form-group">
-            <label>风险要点 · 中文（每行一条）</label>
-            <textarea className="form-input" rows={3} value={form.riskPointsZh} onChange={e => set('riskPointsZh', e.target.value)} placeholder="每行一条风险说明" />
-          </div>
-          <div className="form-group">
-            <label>风险要点 · English（每行一条，与中文按行对应）</label>
-            <textarea className="form-input" rows={3} value={form.riskPointsEn} onChange={e => set('riskPointsEn', e.target.value)} placeholder="One risk per line" />
-          </div>
+          <div className="admin-form-hint">选母基金表示本产品是它的另一份额类别；详情页只显示母基金与份额币种，净值与起投仍独立。</div>
         </div>
         <div className="form-group">
           <label>锁定期（月）</label>
@@ -748,22 +672,6 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
         </button>
       </div>
 
-      <div className="card">
-        <div className="card-title">第三方机构</div>
-        <p className="admin-form-hint">留空 = APP 显示「详见基金文件」。原型阶段不编造具名机构（审核会逐一点名核查）。</p>
-        <div className="form-group">
-          <label>托管人</label>
-          <input className="form-input" value={form.custodian} onChange={e => set('custodian', e.target.value)} />
-        </div>
-        <div className="form-group">
-          <label>行政管理人</label>
-          <input className="form-input" value={form.administrator} onChange={e => set('administrator', e.target.value)} />
-        </div>
-        <div className="form-group">
-          <label>审计师</label>
-          <input className="form-input" value={form.auditor} onChange={e => set('auditor', e.target.value)} />
-        </div>
-      </div>
     </>
     );
   };
@@ -893,7 +801,7 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
             </>
           )}
 
-          {/* 编辑态：四段分栏（资料 / 条款 / 净值 / 文件与机构）；新建态：单列表单（创建只收决定「它是什么」的字段） */}
+          {/* 编辑态：四段分栏（资料 / 条款 / 净值 / 文件）；新建态：单列表单（创建只收决定「它是什么」的字段） */}
           {!isNew && (
             <div className="admin-tabs admin-drawer-tabs fund-drawer-tabs" role="tablist" aria-label="基金产品分段">
               {TABS.map(t => (

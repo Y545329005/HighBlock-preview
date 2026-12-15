@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLang } from '../i18n';
+import { HbEmpty } from '../ui/components';
 
 // 内联 SVG 净值走势图（2026-10-28 基金改版，零第三方依赖）
 // navSeries：makeNavSeries 生成的示意序列（起点 1.000，周频，末点=当前）
@@ -63,11 +64,8 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
   // 而区间收益三个格会全部显示「+0.0%」——那是假数据，不如直接说明还没有净值。
   if (pts.length < 2) {
     return (
-      <div className="nav-chart">
-        <div className="nav-chart-empty">
-          <span className="nav-chart-empty-title">{t('暂无净值走势')}</span>
-          <span className="nav-chart-empty-hint">{t('该产品还没有足够的净值记录，披露后在此展示。')}</span>
-        </div>
+      <div className="hb-fundchart">
+        <HbEmpty title={t('暂无净值走势')} hint={t('该产品还没有足够的净值记录，披露后在此展示。')} />
       </div>
     );
   }
@@ -115,65 +113,57 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
   const baseY = scale.y(first);
 
   return (
-    <div className="nav-chart">
-      <div className="p-fund-detail-ranges" role="group" aria-label={t('净值走势')}>
+    <div className="hb-fundchart">
+      <div className="hb-fundchart-ranges" role="group" aria-label={t('净值走势')}>
         {RANGES.map(r => (
           <button
             key={r.key}
             type="button"
             aria-pressed={range === r.key}
-            className={`p-fund-detail-range ${range === r.key ? 'is-active' : ''}`}
+            className={`hb-fundchart-range${range === r.key ? ' is-active' : ''}`}
             onClick={() => setRange(r.key)}
           >
-            <span className="p-fund-detail-range-label">{t(r.label)}</span>
-            <span className={`p-fund-detail-range-value ${signClass(ranges?.[r.key === '6M' ? 'm6' : r.key === '1Y' ? 'y1' : 'all'])}`}>
+            <span className="hb-fundchart-range-label">{t(r.label)}</span>
+            <span className={`hb-fundchart-range-value ${signClass(ranges?.[r.key === '6M' ? 'm6' : r.key === '1Y' ? 'y1' : 'all'])}`}>
               {ranges?.[r.key === '6M' ? 'm6' : r.key === '1Y' ? 'y1' : 'all']}
             </span>
           </button>
         ))}
       </div>
 
-      <div className="p-fund-detail-chartrow">
-        <div className="p-fund-detail-yaxis" aria-hidden="true">
+      <div className="hb-fundchart-chartrow">
+        <div className="hb-fundchart-yaxis" aria-hidden="true">
           {tickVals.map((v, i) => (
             <span key={i}>{`${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}</span>
           ))}
         </div>
         <svg
-          className="nav-chart-svg"
+          className="hb-fundchart-svg"
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
           role="img"
           aria-label={`${t('净值走势')} ${t(RANGES.find(r => r.key === range)?.label || '')} ${first?.toFixed(3)} → ${last?.toFixed(3)} ${currency}`}
         >
-          <defs>
-            <linearGradient id="navFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
           {tickYs.map((y, i) => (
             <line
               key={i}
               x1={0} x2={W} y1={y} y2={y}
-              stroke="var(--border-light)" strokeWidth="1"
+              stroke="var(--hb-line)" strokeWidth="1"
               vectorEffect="non-scaling-stroke"
             />
           ))}
-          {/* 区间起点基准线（=0%）：刻度是均分的，通常没有正好落在 0% 的档位，
-              所以单独画一条，否则读者找不到「从哪儿起算」。 */}
           <line
             x1={0} x2={W} y1={baseY} y2={baseY}
-            stroke="var(--text-tertiary)" strokeWidth="1" strokeDasharray="4 4"
+            stroke="var(--hb-muted)" strokeWidth="1" strokeDasharray="4 4"
             vectorEffect="non-scaling-stroke"
           />
-          <polygon points={`${PAD},${H - PAD} ${line.join(' ')} ${W - PAD},${H - PAD}`} fill="url(#navFill)" stroke="none" />
-          <polyline points={line.join(' ')} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          <circle cx={scale.x(pts.length - 1)} cy={scale.y(last)} r="3" fill="var(--primary)" />
+          <polygon points={`${PAD},${H - PAD} ${line.join(' ')} ${W - PAD},${H - PAD}`} fill="var(--hb-panel)" stroke="none" />
+          <polyline points={line.join(' ')} fill="none" stroke="var(--hb-text)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <circle cx={scale.x(pts.length - 1)} cy={scale.y(last)} r="3" fill="var(--hb-text)" />
         </svg>
       </div>
 
-      <div className="p-fund-detail-axis" aria-hidden="true">
+      <div className="hb-fundchart-axis" aria-hidden="true">
         {hasCadence ? (
           <>
             <span>{fmtYm(startMs)}</span>
@@ -188,7 +178,7 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
         )}
       </div>
 
-      <p className="p-fund-detail-note">{t('过往业绩不代表将来表现。走势为示意数据，实际以基金定期报告为准。')}</p>
+      <p className="hb-fundchart-note">{t('过往业绩不代表将来表现。走势为示意数据，实际以基金定期报告为准。')}</p>
     </div>
   );
 }

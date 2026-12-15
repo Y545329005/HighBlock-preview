@@ -2245,15 +2245,12 @@ export const funds = [
     navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
     economics: { managementFeePct: 1.5, performanceFeePct: 20 },
     dealing: { openFrequency: 'quarterly-end', confirmDays: 3, redemptionNoticeDays: 30 },
-    parties: { custodian: null, administrator: null, auditor: null },
     // 只列 KFS + PPM：认购表格与本平台的线上申购流程冲突（纸质表格会让投资人以为要线下签）
     fundDocuments: [
       { name: '产品资料概要', type: 'kfs', url: null, assetId: 'doc-f1-kfs' },
       { name: '要约备忘录（PPM）', type: 'ppm', url: null, assetId: 'doc-f1-ppm' },
     ],
-    manager: 'HighBlock Securities Limited',
-    managerNote: '',
-    description: '聚焦人工智能、数据中心及算力基础设施等AI产业链投资机会。',
+    description: '聚焦人工智能、数据中心及算力基础设施等 AI 产业链投资机会，主动管理并围绕 AI 产业链配置。',
     riskDisclosureRef: 'risk-disclosure',
     documents: [
       { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
@@ -2284,15 +2281,12 @@ export const funds = [
     navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
     economics: { managementFeePct: 2, performanceFeePct: 20 },
     dealing: { openFrequency: 'semi-annual-start', confirmDays: 3, redemptionNoticeDays: 45 },
-    parties: { custodian: null, administrator: null, auditor: null },
     // 只列 KFS + PPM：认购表格与本平台的线上申购流程冲突（纸质表格会让投资人以为要线下签）
     fundDocuments: [
       { name: '产品资料概要', type: 'kfs', url: null },
       { name: '要约备忘录（PPM）', type: 'ppm', url: null },
     ],
-    manager: 'HighBlock Securities Limited',
-    managerNote: '',
-    description: '通过合规渠道参与一级/优先配置等机会，具体安排以基金文件及客户经理沟通为准。',
+    description: '通过合规渠道参与美股 IPO 一级配置与优先配售，分散打新；具体安排以基金文件及客户经理沟通为准。',
     riskDisclosureRef: 'risk-disclosure',
     documents: [
       { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
@@ -2306,7 +2300,7 @@ export const funds = [
     // 独立实体不需要改 latestNav/估值链路；share class 需要每币种净值，二期再升级。
     id: 'f1-usd',
     name: 'AIDC 基金（美元份额）',
-    shareClassOf: 'f1',   // 展示层：份额类别，策略/底层/管理人从母基金回落；净值仍独立
+    shareClassOf: 'f1',   // 份额类别：详情页展示母基金与份额币种；净值、起投与费率仍独立
     source: 'self',
     returnLabel: '目标回报',
     returnValue: '8-10%',
@@ -2327,14 +2321,11 @@ export const funds = [
     navMeta: { cadence: 'weekly', currency: 'USD', lastNavDate: weeksAgoDate(1) },
     economics: { managementFeePct: 1.5, performanceFeePct: 20 },
     dealing: { openFrequency: 'quarterly-end', confirmDays: 3, redemptionNoticeDays: 30 },
-    parties: { custodian: null, administrator: null, auditor: null },
     fundDocuments: [
       { name: '产品资料概要', type: 'kfs', url: null },
       { name: '要约备忘录（PPM）', type: 'ppm', url: null },
     ],
-    manager: 'HighBlock Securities Limited',
-    managerNote: '',
-    description: 'AIDC 基金的美元计价份额，仅接受美元资金申购，不与其他币种互转。',
+    description: 'AIDC 基金的美元计价份额，聚焦人工智能、数据中心及算力基础设施等 AI 产业链投资机会；仅接受美元资金申购，不与其他币种互转。',
     riskDisclosureRef: 'risk-disclosure',
     documents: [
       { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
@@ -2373,16 +2364,11 @@ export const funds = [
       openFrequency: 'daily', confirmDays: 0, redemptionNoticeDays: 0,
       instantConfirm: true, instantRedeem: true,
     },
-    parties: { custodian: null, administrator: null, auditor: null },
     fundDocuments: [
       { name: '产品资料概要', type: 'kfs', url: null },
       { name: '要约备忘录（PPM）', type: 'ppm', url: null },
     ],
-    manager: 'HighBlock Securities Limited',
-    managerNote: '',
-    description: '主要投资于短期存款、存款证及高流动性货币市场工具，为闲置资金提供低风险的停泊选择。',
-    underlyingAssets: '短期存款、存款证及货币市场工具',
-    strategy: '以本金稳定与流动性为先，收益按净值体现，不另计利息。',
+    description: '主要投资于短期存款、存款证及高流动性货币市场工具；以本金稳定与流动性为先，收益按净值体现，不另计利息。',
     riskDisclosureRef: 'risk-disclosure',
     documents: [
       { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
@@ -2417,16 +2403,11 @@ export const funds = [
     navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: weeksAgoDate(1) },
     economics: { managementFeePct: 1.2, performanceFeePct: 15 },
     dealing: { openFrequency: 'monthly-end', confirmDays: 3, redemptionNoticeDays: 10 },
-    parties: { custodian: null, administrator: null, auditor: null },
     fundDocuments: [
       { name: '产品资料概要', type: 'kfs', url: null },
       { name: '要约备忘录（PPM）', type: 'ppm', url: null },
     ],
-    manager: 'HighBlock Securities Limited',
-    managerNote: '',
-    description: '配置于股票多空、事件驱动、宏观与相对价值等多策略子基金，按月度开放申赎。',
-    underlyingAssets: '多策略子基金组合',
-    strategy: '由管理人挑选并动态调整子基金权重，控制单一策略与单一管理人的集中度。',
+    description: '配置于股票多空、事件驱动、宏观与相对价值等多策略子基金；由管理人挑选并动态调整子基金权重，控制单一策略与单一管理人的集中度，按月度开放申赎。',
     riskDisclosureRef: 'risk-disclosure',
     documents: [
       { name: '风险披露声明及免责声明', type: 'risk-disclosure' },
@@ -2437,20 +2418,15 @@ export const funds = [
 ];
 
 // Term Sheet 种子值（2026-11-13 会议 + Jackson 模板对齐）：集中注入而非逐只内联，
-// 每只产品的条款值集中一处可读。只填各产品有真实来源的值；机构类字段
-// （行政管理人/核数师）不在此编造—— 空值整组隐藏，有真实资料再显示。
+// 每只产品的条款值集中一处可读。只填各产品有真实来源的值。
 // stepInvestment/minRedemption 按基金本币计（f1-usd 即 USD），与净值/持仓记账币种一致。
 const TERM_SHEET_SEEDS = {
   f1: {
     // 2026-11-13 详情页文案压缩：条款值由后台手动配置，行内长句收成短语（展示层唯一事实源仍是本文件）
-    underlyingAssets: 'AI、数据中心及算力设施',
-    strategy: '主动管理 · AI 产业链配置',
     stepInvestment: 100000,
     minRedemption: 10000,
   },
   f2: {
-    underlyingAssets: '美股首次公开发行（IPO）项目配售份额',
-    strategy: '通过合规渠道参与 IPO 一级配置，分散打新',
     stepInvestment: 100000,
     minRedemption: 10000,
   },
@@ -2734,12 +2710,12 @@ export function fundMonthsLabel(months, t, zeroText = '-') {
 // 可改字段白名单：id / navSeries / 状态类字段不接受 patch，
 // 否则后台一个手滑就能把「净值序列」或「产品 id」覆盖掉（id 是持仓的外键）。
 const FUND_EDITABLE_KEYS = [
-  'name', 'source', 'type', 'riskLevel', 'description', 'manager', 'managerNote',
+  'name', 'type', 'riskLevel', 'description',
   'returnLabel', 'returnValue', 'returnNote', 'minInvestment',
   'lockMonths', 'termMonths',
   'inceptionDate', 'fundSizeYi', 'redemptionDays', 'redemptionMode',
-  'stepInvestment', 'minRedemption', 'underlyingAssets', 'strategy',
-  'shareClassOf', 'riskPoints',
+  'stepInvestment', 'minRedemption',
+  'shareClassOf',
 ];
 // currency 刻意不在这里（2026-11-03）：净值序列、起投额、已成交订单与持仓全部按创建时的币种记账，
 // 改币种等于把历史净值换了个单位，已发出的结单会与系统对不上。需要另一种币就走「新建一只份额实体」，
@@ -2750,21 +2726,19 @@ const FUND_MONTH_KEYS = ['lockMonths', 'termMonths'];
 // 审计日志用的中文标签（不写内部字段名）
 const FUND_FIELD_LABELS = {
   name: '名称', source: '来源', type: '类型', riskLevel: '风险等级',
-  description: '一句话描述', manager: '管理人', managerNote: '管理人披露',
+  description: '产品介绍与投资策略',
   returnLabel: '收益标签', returnValue: '收益数值', returnNote: '收益口径',
   status: '产品状态', currency: '计价币种',
   minInvestment: '起投额', lockMonths: '锁定期', termMonths: '存续期',
   inceptionDate: '成立时间', fundSizeYi: '基金规模',
   redemptionDays: '赎回到账天数', redemptionMode: '到账处理方式',
   stepInvestment: '追加门槛', minRedemption: '最低赎回',
-  underlyingAssets: '底层资产', strategy: '投资策略',
-  shareClassOf: '母基金', riskPoints: '风险要点',
-  economics: '费率', dealing: '交易条款', parties: '第三方机构', fundDocuments: '发售文件',
+  shareClassOf: '母基金',
+  economics: '费率', dealing: '交易条款', fundDocuments: '发售文件',
 };
 const NESTED_FIELD_LABELS = {
   managementFeePct: '管理费', performanceFeePct: '表现费', redeemFeePct: '赎回费率',
   openFrequency: '开放日', confirmDays: '确认时效', redemptionNoticeDays: '赎回通知期',
-  custodian: '托管人', administrator: '行政管理人', auditor: '审计师',
 };
 
 function formatFundValue(key, v) {
@@ -2792,7 +2766,7 @@ function fundHoldingCount(fundId) {
 // 删过的产品 id（持久化在快照里；演示重置会随 localStorage 一起清空）
 export const deletedFundIds = new Set();
 
-// 新建产品的底：只给结构性默认值。业务事实（名称/描述/管理人/收益数值）没有合理默认，
+// 新建产品的底：只给结构性默认值。业务事实（名称/描述/收益数值）没有合理默认，
 // 由 createFundProduct 单独做必填校验——编一个默认名称比报错危险得多。
 export const FUND_DEFAULTS = {
   source: 'self',
@@ -2808,10 +2782,6 @@ export const FUND_DEFAULTS = {
   // 最低赎回金额（2026-11-13 Term Sheet 模板条款「最低为相当于 10,000」）：
   // 按「本单预估赎回金额」判定，全额赎回豁免（否则小额持仓会被永久困死）
   minRedemption: 10000,
-  // Term Sheet 一览区展示字段（2026-11-13 模板对齐）。空值展示层显示「详见基金文件」，
-  // 不编造具名机构——机构类信息（行政管理人/核数师）仍走 parties，由后台录入
-  underlyingAssets: '',
-  strategy: '',
   shareClassOf: null,
   riskPoints: [],
   status: 'draft',
@@ -2826,10 +2796,7 @@ export const FUND_DEFAULTS = {
   navMeta: { cadence: 'weekly', currency: 'HKD', lastNavDate: null },
   economics: { managementFeePct: null, performanceFeePct: null, redeemFeePct: null },
   dealing: { openFrequency: null, confirmDays: null, redemptionNoticeDays: null },
-  parties: { custodian: null, administrator: null, auditor: null },
   fundDocuments: [],
-  manager: '',
-  managerNote: '',
   description: '',
   riskDisclosureRef: 'risk-disclosure',
   documents: [
@@ -2841,18 +2808,18 @@ export const FUND_DEFAULTS = {
 
 // 新建时接受的白名单。status 不在内——新建一律草稿，发布是独立动作（见 publishFundProduct）。
 const FUND_CREATE_KEYS = [
-  'name', 'source', 'type', 'riskLevel', 'description', 'manager', 'managerNote',
+  'name', 'type', 'riskLevel', 'description',
   'returnLabel', 'returnValue', 'returnNote', 'minInvestment', 'currency',
   'lockMonths', 'termMonths',
   'inceptionDate', 'fundSizeYi', 'redemptionDays', 'redemptionMode',
-  'stepInvestment', 'minRedemption', 'underlyingAssets', 'strategy',
-  'shareClassOf', 'riskPoints',
+  'stepInvestment', 'minRedemption',
+  'shareClassOf',
 ];
 
 // 发布前必须非空的业务事实（净值单独校验）
 const FUND_REQUIRED_FOR_PUBLISH = [
-  ['name', '基金名称'], ['description', '一句话描述'],
-  ['manager', '管理人'], ['returnValue', '收益数值'],
+  ['name', '基金名称'], ['description', '产品介绍与投资策略'],
+  ['returnValue', '收益数值'],
 ];
 
 // 单字段校验：update（增量）与 create（全量）共用同一套规则。
@@ -2866,8 +2833,6 @@ function normalizeFundField(key, value) {
       return { ok: true, value: v };
     }
     case 'description':
-    case 'manager':
-    case 'managerNote':
     case 'returnValue':
       return { ok: true, value: String(value ?? '').trim() };
     case 'lockMonths':
@@ -2888,23 +2853,8 @@ function normalizeFundField(key, value) {
       if (!Number.isFinite(n) || n < 0) return { ok: false, error: `${FUND_FIELD_LABELS[key]}须为不小于 0 的数字` };
       return { ok: true, value: Math.round(n) };
     }
-    case 'underlyingAssets':
-    case 'strategy':
     case 'shareClassOf':
       return { ok: true, value: String(value ?? '').trim() };
-    case 'riskPoints': {
-      if (!Array.isArray(value)) return { ok: false, error: '风险要点须为列表' };
-      const out = [];
-      for (const item of value) {
-        if (!item || typeof item !== 'object') continue;
-        const zh = String(item.zh ?? '').trim();
-        const en = String(item.en ?? '').trim();
-        if (!zh && !en) continue;
-        if (!zh) return { ok: false, error: '风险要点的中文不能为空' };
-        out.push({ zh, en });
-      }
-      return { ok: true, value: out };
-    }
     case 'currency': {
       // 存成数组与 mock 的 funds[].currency 同构（UI 用 join 展示），只允许单币种。
       const v = String(value ?? '').toUpperCase();
@@ -3170,16 +3120,6 @@ export function updateFundProduct(fundId, patch = {}, { operator = '运营后台
       out[k] = n;
     }
     nested.push(['dealing', out]);
-  }
-  if (patch.parties && typeof patch.parties === 'object') {
-    const out = {};
-    for (const k of ['custodian', 'administrator', 'auditor']) {
-      if (patch.parties[k] === undefined) continue;
-      const v = String(patch.parties[k] ?? '').trim();
-      // 空值 = APP 显示「详见基金文件」。不编造具名机构（审核会逐一点名核查）。
-      out[k] = v || null;
-    }
-    nested.push(['parties', out]);
   }
   if (Array.isArray(patch.fundDocuments)) {
     nested.push(['fundDocuments', patch.fundDocuments
@@ -13865,7 +13805,7 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
 //     platformBrand 属快照恢复范围，不升版旧会话继续显示 HKBTC（35 号版本同类教训）。
 // 77→78（2026-12-14）：咨询线索新增 source（rwa / project / direct）与 RWA 的 email / message / ref。
 //     旧快照里的线索没有 source，后台「来源」列会全部落到兜底；迁移按 projectId 回填，幂等。
-const STATE_VERSION = 78;
+const STATE_VERSION = 79;
 
 // ========== 快照迁移（2026-11-05） ==========
 // 机制：load 时按版本逐级跑迁移函数，跑不到 STATE_VERSION 才整体丢弃。
@@ -13874,6 +13814,25 @@ const STATE_VERSION = 78;
 // 边界：只给「结构变化可逆推」的版本补迁移函数；没补的版本仍按旧行为丢弃（安全兜底，
 // 宁可重来也不要用半新半旧的数据）。迁移函数必须是纯数据变换（不读写 localStorage、不 push 通知）。
 const SNAPSHOT_MIGRATIONS = {
+  // 78 → 79（2026-12-15）：基金详情极简化——删除不再展示/不再维护的字段：
+  // manager / managerNote / parties / underlyingAssets / strategy。
+  // 产品介绍与投资策略合并为一个 description；旧种子描述精确映射为新文案（自定义描述保留）。
+  78: (data) => {
+    const drop = ['manager', 'managerNote', 'parties', 'underlyingAssets', 'strategy'];
+    const DESC = {
+      '聚焦人工智能、数据中心及算力基础设施等AI产业链投资机会。': '聚焦人工智能、数据中心及算力基础设施等 AI 产业链投资机会，主动管理并围绕 AI 产业链配置。',
+      '通过合规渠道参与一级/优先配置等机会，具体安排以基金文件及客户经理沟通为准。': '通过合规渠道参与美股 IPO 一级配置与优先配售，分散打新；具体安排以基金文件及客户经理沟通为准。',
+      'AIDC 基金的美元计价份额，仅接受美元资金申购，不与其他币种互转。': 'AIDC 基金的美元计价份额，聚焦人工智能、数据中心及算力基础设施等 AI 产业链投资机会；仅接受美元资金申购，不与其他币种互转。',
+      '主要投资于短期存款、存款证及高流动性货币市场工具，为闲置资金提供低风险的停泊选择。': '主要投资于短期存款、存款证及高流动性货币市场工具；以本金稳定与流动性为先，收益按净值体现，不另计利息。',
+      '配置于股票多空、事件驱动、宏观与相对价值等多策略子基金，按月度开放申赎。': '配置于股票多空、事件驱动、宏观与相对价值等多策略子基金；由管理人挑选并动态调整子基金权重，控制单一策略与单一管理人的集中度，按月度开放申赎。',
+    };
+    (data.funds || []).forEach((f) => {
+      if (!f || typeof f !== 'object') return;
+      drop.forEach((k) => delete f[k]);
+      if (DESC[f.description]) f.description = DESC[f.description];
+    });
+    return data;
+  },
   // 77 → 78（2026-12-14）：咨询线索补 source；旧行按 projectId 推导（项目咨询 / 立即咨询）。
   77: (data) => {
     (data.consultLeads || []).forEach((l) => {
@@ -16211,10 +16170,10 @@ export const Storage = {
             });
             return;
           }
-          // 嵌套对象字段级合并（2026-12-14 · 教训十六）：economics / dealing / parties / navMeta
+          // 嵌套对象字段级合并（2026-12-14 · 教训十六）：economics / dealing / navMeta
           // 是种子实体上的固定结构，后续新增的子字段（如 redeemFeePct、instantRedeem）不能被
           // 旧快照的整对象覆盖抹掉；同名字段仍以快照为准。
-          const NESTED_MERGE_KEYS = ['economics', 'dealing', 'parties', 'navMeta'];
+          const NESTED_MERGE_KEYS = ['economics', 'dealing', 'navMeta'];
           Object.keys(sf).forEach(k => {
             if (k === 'id') return;
             // 默认值是数组、快照却不是数组 → 跳过。这条兜底专治「数组被对象展开后存进快照」

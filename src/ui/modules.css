@@ -3451,3 +3451,207 @@ button.cies-doc-latest:active { opacity: 0.7; }
   line-height: 1.7;
   color: var(--hb-muted);
 }
+
+/* ============================================================================
+   基金详情（2026-12-15 · 极简 P2）
+   新基座：hb-page / hb-detailbar / hb-card / hb-kv / hb-listrow / hb-bullets / hb-flow-cta。
+   这里只放本页独有的 Hero / 图表 / 小标签；全部读 --hb-* token。
+   ========================================================================== */
+.hb-fdetail-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hb-s4);
+  padding-top: var(--hb-s3);
+}
+.hb-fdetail-hero {
+  padding: var(--hb-s4);
+  border-radius: var(--hb-r2);
+}
+.hb-fdetail-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-fdetail-dot {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--hb-muted);
+  display: inline-block;
+}
+.hb-fdetail-risk.is-high {
+  color: var(--hb-warning-text);
+  font-weight: 700;
+}
+.hb-fdetail-desc {
+  margin: var(--hb-s2) 0 var(--hb-s3);
+  font-size: var(--hb-text-md);
+  line-height: 1.65;
+}
+.hb-fdetail-submeta {
+  margin: calc(-1 * var(--hb-s2)) 0 var(--hb-s3);
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-fdetail-hero-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--hb-s3);
+}
+.hb-fdetail-return-label { font-size: var(--hb-text-xs); color: var(--hb-muted); }
+.hb-fdetail-return-value {
+  margin-top: 4px;
+  font-size: var(--hb-display-md);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hb-fdetail-return-value.is-long { font-size: var(--hb-display-sm); }
+.hb-fdetail-return-value sup {
+  margin-left: 2px;
+  font-size: 0.38em;
+  vertical-align: top;
+  font-weight: 600;
+  color: var(--hb-muted);
+  letter-spacing: 0;
+}
+.hb-fdetail-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 1;
+  min-width: 0;
+  text-align: right;
+}
+.hb-fdetail-nav-label,
+.hb-fdetail-nav-date { font-size: var(--hb-text-xs); color: var(--hb-muted); line-height: 1.4; }
+.hb-fdetail-nav-value {
+  font-size: var(--hb-title);
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hb-fdetail-facts { margin: var(--hb-s3) 0 0; }
+.hb-fdetail-facts b { white-space: normal; overflow-wrap: anywhere; }
+.hb-fdetail-fn {
+  margin: var(--hb-s2) 0 0;
+  font-size: var(--hb-text-xs);
+  line-height: 1.55;
+  color: var(--hb-muted);
+}
+.hb-fdetail-fn sup { margin-right: 2px; font-size: 0.8em; }
+.hb-fdetail-hold {
+  margin-top: var(--hb-s3);
+  padding: var(--hb-s3);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+  font-size: var(--hb-text-sm);
+  color: var(--hb-muted);
+}
+.hb-fdetail-hold b { color: var(--hb-text); font-weight: 600; }
+.hb-fdetail-sublabel {
+  margin-bottom: var(--hb-s1);
+  font-size: var(--hb-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--hb-muted);
+}
+.hb-fdetail-sublabel.is-gap { margin-top: var(--hb-s4); }
+.hb-fdetail-files-meta {
+  margin: calc(-1 * var(--hb-s2)) 0 var(--hb-s2);
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-fdetail-docs { margin-top: var(--hb-s1); }
+.hb-fdetail-rows { display: flex; flex-direction: column; }
+.hb-fdetail-legal-toggle { margin-top: var(--hb-s1); }
+.hb-fdetail-chev { color: var(--hb-muted); transition: transform 0.18s ease; }
+.hb-fdetail-chev.is-open { transform: rotate(180deg); }
+.hb-fdetail-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hb-s3);
+  padding: var(--hb-s10) 0;
+  text-align: center;
+}
+
+/* 320~360px：Hero 三格事实与双数字收一档，避免金额在格内拆成两行 */
+@media (max-width: 360px) {
+  .hb-fdetail-hero { padding: var(--hb-s3); }
+  .hb-fdetail-hero-row { gap: var(--hb-s2); }
+  .hb-fdetail-return-value { font-size: var(--hb-display-sm); }
+  .hb-fdetail-nav-value { font-size: var(--hb-text-3xl); }
+  .hb-fdetail-nav-label { line-height: 1.35; }
+  .hb-fdetail-facts > span + span { padding-left: var(--hb-s2); }
+  .hb-fdetail-facts b { white-space: nowrap; overflow-wrap: normal; }
+}
+
+/* 净值走势图（NavChart）新基座：卡片/面板/网格读 --hb-*，不再使用旧 p-fund-detail-* */
+.hb-fundchart-ranges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: var(--hb-s2);
+  border-radius: var(--hb-r1);
+  background: var(--hb-panel);
+}
+.hb-fundchart-range {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--hb-s2) 4px;
+  border: 0;
+  border-radius: var(--hb-r1);
+  background: transparent;
+  color: var(--hb-muted);
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-fundchart-range.is-active {
+  background: var(--hb-bg);
+  color: var(--hb-text);
+  font-weight: 700;
+}
+.hb-fundchart-range-label { font-size: var(--hb-text-xs); }
+.hb-fundchart-range-value {
+  font-size: var(--hb-text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hb-fundchart-range-value.pos { color: var(--hb-success-text); }
+.hb-fundchart-range-value.neg { color: var(--hb-danger); }
+.hb-fundchart-chartrow { display: flex; gap: var(--hb-s2); }
+.hb-fundchart-yaxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 38px;
+  padding: 2px 0 16px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+  text-align: right;
+}
+.hb-fundchart-svg { flex: 1; min-width: 0; height: 120px; display: block; }
+.hb-fundchart-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 0 46px;
+  font-size: var(--hb-text-xs);
+  color: var(--hb-muted);
+}
+.hb-fundchart-note {
+  margin: var(--hb-s2) 0 0;
+  font-size: var(--hb-text-xs);
+  line-height: 1.55;
+  color: var(--hb-muted);
+}
