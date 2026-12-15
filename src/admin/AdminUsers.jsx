@@ -56,6 +56,7 @@ const AGREEMENT_TYPES = [
   { type: 'pi', label: '专业投资者声明' },
   { type: 'digital-asset', label: '数字资产服务' },
   { type: 'mmf-sweep', label: '闲置资金自动扫入授权' },
+  { type: 'vatp-auto-convert', label: '充币自动兑换授权' },
 ];
 
 export default function AdminUsers({ navigate, detailId, admin }) {

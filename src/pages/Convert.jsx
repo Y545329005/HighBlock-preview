@@ -22,6 +22,9 @@ import '../ui/modules.css';
 // 旧版把方向、资产、法币拆成三段筹码压在金额前面，主任务被推到第三屏；方向与币种本是一件事。
 // 现在：卖出卡（币种 + 金额 + 全部）→ 交换键 → 买入卡（币种 + 预计到账）→ 汇率与费用
 // → 收款方式 → 提交。货币兑换是另一条独立路径，两页只共用 hb-* 基础件。
+//
+// param（2026-12-15 · VATP）：#convert/fiat_to_crypto 来自出金页「持有数币」入口——
+// 法币在到账侧（方向与默认一致），真正的差别是记单来源：source='fiat-withdraw'。
 const PAIR_LINE = (rate, from, to) => `1 ${from} = ${rate} ${to}`;
 
 // 汇率行以「卖出币种」为主语：法币兑数币时写成 1 HKD = 0.1289 USDT，
@@ -56,8 +59,9 @@ const plainAmount = (v, digits = 2) => {
   return String(Math.round(n * factor) / factor);
 };
 
-export default function Convert({ navigate, goBack, setToast }) {
+export default function Convert({ navigate, goBack, setToast, param }) {
   const { t } = useLang();
+  const entrySource = param === 'fiat_to_crypto' ? 'fiat-withdraw' : '';
   const [direction, setDirection] = useState('crypto_to_fiat');
   const [asset, setAsset] = useState('USDT');
   const [fiat, setFiat] = useState('HKD');
@@ -177,7 +181,7 @@ export default function Convert({ navigate, goBack, setToast }) {
 
   const confirm = () => {
     if (!acked) return;
-    const res = submitConversionOrder({ direction, asset, fiat, amount, addressId });
+    const res = submitConversionOrder({ direction, asset, fiat, amount, addressId, source: entrySource });
     if (!res.ok) {
       setConfirmOpen(false);
       setError(errorText(res));

@@ -6,13 +6,16 @@ import {
   cryptoAssetOf, cryptoAssets, cryptoChainOf, cryptoChains,
   inboundAddressOf, latestCryptoDeposit, simulateAssignInboundAddress, advanceCryptoDeposit,
   cryptoTimeLeft, currentUser, logCryptoCall,
+  conversionConfig, vatpAutoConvert, hasAgreedVatp, agreeVatpAutoConvert, setVatpAutoConvert,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
+import { HbButton, HbSheet } from '../ui/components';
 import { CryptoAssetIcon, cryptoDepositMeta, fmtCrypto, fmtTimeLeft, useCopy } from '../components/CryptoBits';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/bridge.css';
+import '../ui/modules.css';
 
 // 充币页（2026-11-06 重做）
 // 一屏内必须看全：收款地址、二维码、网络、到账条件。地址是路由键，没有「提交」。
@@ -27,6 +30,27 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
   const [chainId, setChainId] = useState(initialChain);
   const [, setTick] = useState(0);
   const { copiedKey, copy } = useCopy();
+  // 充币自动兑换（2026-12-15 · VATP）：授权后入账即按报价兑换为 HKD（钩子在数据层）。
+  // vatpOn 是本地镜像：数据层的 vatpAutoConvert 是模块变量，改它不会触发重渲，
+  // 开关必须由本地 state 驱动（同 IdleCash 的 mmf 镜像模式）。
+  const [vatpSheetOpen, setVatpSheetOpen] = useState(false);
+  const [vatpAgreed, setVatpAgreed] = useState(false);
+  const [vatpOn, setVatpOn] = useState(vatpAutoConvert.enabled);
+  const vatpAgreedBefore = hasAgreedVatp();
+  const toggleVatp = () => {
+    if (vatpOn) { setVatpAutoConvert(false); setVatpOn(false); return; }
+    if (!vatpAgreedBefore) { setVatpSheetOpen(true); return; }
+    setVatpAutoConvert(true);
+    setVatpOn(true);
+  };
+  const signAndEnableVatp = () => {
+    if (!vatpAgreed) return;
+    if (!vatpAgreedBefore) agreeVatpAutoConvert();
+    setVatpAutoConvert(true);
+    setVatpOn(true);
+    setVatpSheetOpen(false);
+    setVatpAgreed(false);
+  };
 
   const asset = cryptoAssetOf(assetCode);
   const chain = cryptoChainOf(chainId);
@@ -204,9 +228,53 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
         </>
       )}
 
+      {/* 充币自动兑换（2026-12-15 · VATP）：只对支持兑换的资产出现（BTC 不在 assets，整块不渲染） */}
+      {conversionConfig.assets.includes(assetCode) ? (
+        <div className="card vatp-convert">
+          <div className="mmf-switchrow">
+            <div className="mmf-switchtext">
+              <strong>{t('充币自动兑换')}</strong>
+              <span>
+                {vatpOn
+                  ? t('已开启：入账后按平台报价自动兑换为港币，转入平台钱包。')
+                  : t('开启后，充币入账即按平台报价自动兑换为港币（HKD）。')}
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={vatpOn}
+              aria-label={t('充币自动兑换')}
+              className={`mmf-switch${vatpOn ? ' is-on' : ''}`}
+              onClick={toggleVatp}
+            >
+              <i aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <p className="hb-cw-account hb-cw-account--foot">
         {t('由 {entity} 保管').replace('{entity}', providerName(lang))}
       </p>
+
+      <HbSheet open={vatpSheetOpen} title={t('充币自动兑换授权')} onClose={() => setVatpSheetOpen(false)}>
+        <div className="mmf-terms">
+          <ul>
+            <li>{t('授权范围：充币入账后按平台当时报价自动兑换为港币（HKD），兑换即时执行。')}</li>
+            <li>{t('兑换所得转入平台法币钱包；出金到银行户口需另行申请并经平台复核。')}</li>
+            <li>{t('超出单笔兑换限额的充币不自动兑换，保留为数币余额。')}</li>
+            <li>{t('可随时关闭；关闭后的充币不再自动兑换。')}</li>
+          </ul>
+          <label className="mmf-check">
+            <input type="checkbox" checked={vatpAgreed} onChange={(e) => setVatpAgreed(e.target.checked)} />
+            <span>{t('我已阅读并同意上述授权')}</span>
+          </label>
+          <HbButton block disabled={!vatpAgreed} onClick={signAndEnableVatp}>
+            {t('签署并开启')}
+          </HbButton>
+        </div>
+      </HbSheet>
     </div>
   );
 }

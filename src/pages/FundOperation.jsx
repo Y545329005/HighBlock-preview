@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, Upload, ShieldCheck, Check, ChevronDown, ChevronRight,
-  AlertTriangle, ReceiptText, X,
+  AlertTriangle, Bitcoin, ReceiptText, X,
 } from 'lucide-react';
 import {
   wallet, walletAccountOf, bankCards, BANK_CARD_STATUS, platformAccounts, platformDepositAccount,
@@ -10,12 +10,13 @@ import {
   getWithdrawQuote, getMinWithdraw, currentUser, getMandateSummaryForUser,
 } from '../mock/data';
 import { useLang } from '../i18n';
-import { isFeatureHidden } from '../mock/features';
+import { featureEntry, isFeatureHidden } from '../mock/features';
 import AccountRow from '../components/AccountRow';
 
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/bridge.css';
+import '../ui/modules.css';
 
 // 币种以代码为准（2026-10-28）：钱包内部键仍是 cny，换算交给 walletAccountOf，
 // 避免页面层自己维护一套 key ↔ 币种映射（基金用 CNH，钱包键 cny）
@@ -38,6 +39,9 @@ const currencyOptions = [
 // 路由：#fund-operation/deposit 和 #fund-operation/withdraw
 export default function FundOperation({ mode, navigate, goBack }) {
   const { t } = useLang();
+  // 持有数币入口（2026-12-15 · VATP）：法币出金页承接数币用户——live 走数币出金页
+  // （兑换+出金一次提交），locked 进 coming-soon，hidden 回落数法转换（预设法币在到账侧）。
+  const vatpEntry = featureEntry('vatp', '#crypto-cashout');
   const isDeposit = mode === 'deposit';
   const [currency, setCurrency] = useState('HKD');
   const [amount, setAmount] = useState('');
@@ -173,7 +177,8 @@ export default function FundOperation({ mode, navigate, goBack }) {
         mandateAccountId: mandateTarget?.id || '',
       });
     } else {
-      ok = submitWithdrawRequest(opts);
+      // 返回 req 对象（2026-12-15 · VATP：双向回链需要单号）；布尔语境用 !! 归一
+      ok = !!submitWithdrawRequest(opts);
     }
     if (!ok) {
       setError(isDeposit ? t('入金申请提交失败，请检查付款户口') : t('可用余额不足、未达最低提现金额或收款户口未通过验证'));
@@ -293,6 +298,26 @@ export default function FundOperation({ mode, navigate, goBack }) {
           {t('提交提现申请')}
         </button>
       </div>
+      {/* 持有数币（2026-12-15 · VATP）：提现页底部的承接入口 */}
+      {vatpEntry ? (
+        <button type="button" className="card convert-entry" onClick={() => navigate(vatpEntry.hash)}>
+          <span className="convert-entry-ico"><Bitcoin size={18} /></span>
+          <span className="convert-entry-main">
+            <strong>{t('持有数币？')}</strong>
+            <span>{vatpEntry.locked ? t('数币出金即将开放') : t('数币可按平台报价兑换出金，直接转入银行户口')}</span>
+          </span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      ) : isFeatureHidden('vatp') ? (
+        <button type="button" className="card convert-entry" onClick={() => navigate('#convert/fiat_to_crypto')}>
+          <span className="convert-entry-ico"><Bitcoin size={18} /></span>
+          <span className="convert-entry-main">
+            <strong>{t('持有数币？')}</strong>
+            <span>{t('先在数币兑换换成法币，再回到这里提现')}</span>
+          </span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      ) : null}
     </>
   );
 

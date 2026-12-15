@@ -23,6 +23,9 @@ const shortAddr = (a) => (a ? `${a.slice(0, 8)}…${a.slice(-6)}` : '');
 export default function CryptoWithdraw({ navigate, goBack, setToast }) {
   const { t, lang } = useLang();
   const convertEntry = featureEntry('convert', '#convert');
+  // 数币出金（2026-12-15 · VATP）：上线后提币页「到银行户口」直达出金页（兑换+出金一次提交）；
+  // 锁态进 coming-soon；隐藏回落数法转换入口（原 2026-12-10 行为）。
+  const vatpEntry = featureEntry('vatp', '#crypto-cashout');
   const [assetCode, setAssetCode] = useState('USDT');
   const [addressId, setAddressId] = useState('');
   const [amount, setAmount] = useState('');
@@ -206,17 +209,26 @@ export default function CryptoWithdraw({ navigate, goBack, setToast }) {
         )}
       </div>
 
-      {/* 2026-12-10：提到银行账户走数法转换（报价/复核/回执同一套状态机），不在提币页重复实现。 */}
-      {convertEntry ? (
-      <button type="button" className="card convert-entry" onClick={() => navigate(convertEntry.hash)}>
-        <span className="convert-entry-ico"><Landmark size={18} /></span>
-        <span className="convert-entry-main">
-          <strong>{t('提到银行账户')}</strong>
-          <span>{t('数币兑法币，到账后进入平台法币钱包')}</span>
-        </span>
-        <ChevronRight size={16} aria-hidden="true" />
-      </button>
-      ) : null}
+      {/* 到银行户口：vatp 上线后走数币出金（报价/复核/回执同一套状态机），不在提币页重复实现。 */}
+      {(() => {
+        const entry = vatpEntry || convertEntry;
+        if (!entry) return null;
+        const isVatp = !!vatpEntry;
+        return (
+          <button type="button" className="card convert-entry" onClick={() => navigate(entry.hash)}>
+            <span className="convert-entry-ico"><Landmark size={18} /></span>
+            <span className="convert-entry-main">
+              <strong>{t(isVatp ? '数币出金到银行户口' : '提到银行账户')}</strong>
+              <span>
+                {isVatp
+                  ? (entry.locked ? t('即将开放') : t('按平台报价兑换法币，直接转入您的银行户口'))
+                  : t('数币兑法币，到账后进入平台法币钱包')}
+              </span>
+            </span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        );
+      })()}
 
       {pickerOpen && (
         <>

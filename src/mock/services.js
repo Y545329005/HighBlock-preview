@@ -41,3 +41,8 @@ export const digitalAssetTerms = {
 export function providerName(lang) {
   return digitalAssetTerms.provider[lang] || digitalAssetTerms.provider['zh-HK'];
 }
+
+// 数币法币通道（VATP）执行主体（2026-12-15 占位）：
+// 数法转换属经营 VA 交易服务，BWW124（第 1/4/9 类）不覆盖，兑换与出金执行由集团 VATP 持牌实体承担。
+// 正式主体定名后只改这一处常量，全局引用随之更新；功能生效仍以牌照落地为前提（后台可收口）。
+export const VATP_ENTITY = 'BitV 集团持牌实体';

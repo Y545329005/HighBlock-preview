@@ -126,6 +126,16 @@ export const FEATURES = {
     appPaths: ['convert', 'convert-records', 'convert-detail'],
     adminMenus: ['convert'],
   },
+  // 数币法币通道（2026-12-15 定稿，未来形态）：基于集团 VATP 牌照假设的演示形态——
+  // ① 充币到账自动兑换（授权后）；② 提币页「提到银行账户」直出认证银行户口；③ 法币出金页「转数币出金」。
+  // 数法转换属 VA 交易服务，BWW124 不覆盖：牌照未下时后台在此收口（切「即将开放 / 隐藏」）。
+  vatp: {
+    state: FEATURE_STATE.LIVE,
+    title: '数币法币通道',
+    note: '充币自动兑换、提币到银行户口与法币转数币出金。',
+    appPaths: ['crypto-cashout'],
+    redirectTo: 'crypto-withdraw',
+  },
   // 投资移民配套（2026-12-10 立；2026-12-15 收敛）：平台不开设指定账户——
   // 只出本平台资产与交易的证明文件（平台资产证明 / 交易记录 / 资金流水）。
   cies: {

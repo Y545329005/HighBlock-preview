@@ -5081,6 +5081,63 @@ function maybeAutoSweepOnDeposit(userId) {
   return res;
 }
 
+// ========== 数币法币通道（VATP，2026-12-15 定稿） ==========
+// 授权状态（刷新保留）；签署证据在 agreementRecords（type=vatp-auto-convert），两者分开——
+// 与 mmf-sweep 同构：开关可以关掉，签署记录不删，「曾经授权过」本身是审计事实。
+// 演示账户默认已授权开启（定稿）；自动兑换只对演示账户生效（同 mmf-sweep 先例，其他客户的钱不归本端管）。
+export const VATP_AUTO_TERMS = { version: 'v1.0', updatedAt: '2026-12-15' };
+
+export const vatpAutoConvert = {
+  enabled: true,
+  enabledAt: '2026-12-14 09:30:00',
+};
+
+export function hasAgreedVatp(userId = currentUser.id) {
+  return agreementRecords.some(r => r.userId === userId
+    && r.type === 'vatp-auto-convert'
+    && r.termsVersion === VATP_AUTO_TERMS.version);
+}
+
+export function agreeVatpAutoConvert(operator = '用户') {
+  const rec = {
+    id: `ar${Date.now()}`,
+    userId: currentUser.id,
+    type: 'vatp-auto-convert',
+    agreementIds: ['vatp-auto-convert'],
+    versions: [VATP_AUTO_TERMS.version],
+    termsVersion: VATP_AUTO_TERMS.version,
+    signedAt: formatNow(),
+    signatureImage: null,
+  };
+  agreementRecords.unshift(rec);
+  logAudit({
+    operator,
+    category: 'crypto',
+    action: 'sign',
+    target: `${currentUser.name || '用户'}`,
+    targetId: rec.id,
+    note: `数币充值自动兑换授权（${VATP_AUTO_TERMS.version}）`,
+  });
+  Storage.save();
+  return rec;
+}
+
+export function setVatpAutoConvert(enabled, operator = '用户') {
+  if (enabled && !hasAgreedVatp()) return { ok: false, error: '请先签署授权' };
+  vatpAutoConvert.enabled = !!enabled;
+  vatpAutoConvert.enabledAt = enabled ? formatNow() : null;
+  logAudit({
+    operator,
+    category: 'crypto',
+    action: enabled ? 'enable' : 'disable',
+    target: `${currentUser.name || '用户'}`,
+    targetId: '',
+    note: `数币充值自动兑换${enabled ? '开启' : '关闭'}`,
+  });
+  Storage.save();
+  return { ok: true };
+}
+
 export function rejectFundOrder(orderId, reason = '', operator = '运营专员') {
   const order = fundOrders.find(o => o.id === orderId);
   if (!order) return { ok: false, error: '单据不存在' };
@@ -8214,6 +8271,8 @@ export const E_SIGNATURE_NOTICE_TEXT = AG(
 export const agreementRecords = [
   // 预置：approved 账号已完成注册留痕
   { id: 'ar1', userId: 'u1', type: 'register', agreementIds: ['user-agreement', 'privacy-policy', 'risk-disclosure'], versions: ['v1.2', 'v1.2', 'v1.1'], signedAt: '2026-05-09 11:20:00', signatureImage: null },
+  // 预置：数币法币通道「充值自动兑换」授权（VATP，2026-12-15）——演示账户默认已授权开启（定稿）
+  { id: 'ar2', userId: 'u1', type: 'vatp-auto-convert', agreementIds: ['vatp-auto-convert'], versions: [VATP_AUTO_TERMS.version], termsVersion: VATP_AUTO_TERMS.version, signedAt: '2026-12-14 09:30:00', signatureImage: null },
 ];
 
 export function recordAgreement({ type, agreementIds = [], signatureImage = null, userId = null }, operator = '系统') {
@@ -11539,7 +11598,7 @@ export function updateWithdrawalFeeConfig({ localRate, crossRate, minHKD, minUSD
 }
 
 // 提现申请（出金）：用户申请 → 后台审核 → 打款（2026-08-19 白名单前置：收款卡须已过白名单验证）
-export function submitWithdrawRequest({ currency, amount, method, cardId, bank, cardNo }) {
+export function submitWithdrawRequest({ currency, amount, method, cardId, bank, cardNo, source = '' }) {
   if (getFreezeState().frozen) return false; // INV-5 凡动必冻：安全冻结期内阻断出金（数据层兜底）
   const key = walletKeyOf(currency) || currency.toLowerCase();
   const w = wallet[key];
@@ -11575,6 +11634,7 @@ export function submitWithdrawRequest({ currency, amount, method, cardId, bank, 
     handledAt: null,
     handledBy: null,
     rejectReason: null,
+    source,               // 来源标记（vatp-cashout；空 = 常规出金）
   };
   withdrawRequests.unshift(req);
   pushNotification({
@@ -11584,7 +11644,7 @@ export function submitWithdrawRequest({ currency, amount, method, cardId, bank, 
   });
   logAudit({ operator: currentUser.name || '投资人', category: 'fundProduct', action: 'apply', target: '', targetId: req.id, note: `提交提现申请 ${w.symbol}${amount.toLocaleString()}` });
   Storage.save();
-  return true;
+  return req;
 }
 
 export function approveWithdrawRequest(reqId, operator = '') {
@@ -13862,7 +13922,10 @@ export function submitSubscription({ project, amount, currency = 'HKD' }) {
 //     platformBrand 属快照恢复范围，不升版旧会话继续显示 HKBTC（35 号版本同类教训）。
 // 77→78（2026-12-14）：咨询线索新增 source（rwa / project / direct）与 RWA 的 email / message / ref。
 //     旧快照里的线索没有 source，后台「来源」列会全部落到兜底；迁移按 projectId 回填，幂等。
-const STATE_VERSION = 79;
+// 79→80（2026-12-15）：数币法币通道（VATP）——新增充币自动兑换授权（vatp-auto-convert）。
+//     旧快照 agreementRecords 没有 u1 的签署记录，恢复后 hasAgreedVatp() 为 false，
+//     会把代码默认 enabled 的开关强制关掉（与 mmfSweep 同款判据）；迁移补一条幂等签署种子。
+const STATE_VERSION = 80;
 
 // ========== 快照迁移（2026-11-05） ==========
 // 机制：load 时按版本逐级跑迁移函数，跑不到 STATE_VERSION 才整体丢弃。
@@ -13871,6 +13934,19 @@ const STATE_VERSION = 79;
 // 边界：只给「结构变化可逆推」的版本补迁移函数；没补的版本仍按旧行为丢弃（安全兜底，
 // 宁可重来也不要用半新半旧的数据）。迁移函数必须是纯数据变换（不读写 localStorage、不 push 通知）。
 const SNAPSHOT_MIGRATIONS = {
+  // 79 → 80（2026-12-15）：补 u1 的「充币自动兑换」签署种子（ar-vatp-seed），幂等。
+  79: (data) => {
+    const rows = Array.isArray(data.agreementRecords) ? data.agreementRecords : [];
+    const has = rows.some((r) => r && r.userId === 'u1' && r.type === 'vatp-auto-convert');
+    if (!has) rows.unshift({
+      id: 'ar-vatp-seed', userId: 'u1', type: 'vatp-auto-convert',
+      agreementIds: ['vatp-auto-convert'], versions: [VATP_AUTO_TERMS.version],
+      termsVersion: VATP_AUTO_TERMS.version,
+      signedAt: '2026-12-14 09:30:00', signatureImage: null,
+    });
+    data.agreementRecords = rows;
+    return data;
+  },
   // 78 → 79（2026-12-15）：基金详情极简化——删除不再展示/不再维护的字段：
   // manager / managerNote / parties / underlyingAssets / strategy。
   // 产品介绍与投资策略合并为一个 description；旧种子描述精确映射为新文案（自定义描述保留）。
@@ -15000,7 +15076,7 @@ export function conversionOrdersOf(userId = myUid()) {
 
 export function submitConversionOrder({
   direction, asset, fiat, amount, addressId = '',
-  userId = myUid(), operator = '',
+  userId = myUid(), operator = '', source = '', notify = true,
 }) {
   const q = getConversionQuote({ direction, asset, fiat, amount });
   if (!q.ok) return q;
@@ -15045,6 +15121,7 @@ export function submitConversionOrder({
     status: CONVERSION_STATUS.PENDING,
     createdAt: now,
     updatedAt: now,
+    source,               // 来源标记（vatp-cashout / vatp-auto-convert；空 = 常规转换）
     history: [{ type: 'submitted', timestamp: now, actor: operator || 'user', note: '提交数法转换申请' }],
   };
 
@@ -15061,12 +15138,14 @@ export function submitConversionOrder({
     targetId: rec.id,
     note: `${direction} ${q.amount} ${isCryptoIn ? asset : fiat}`,
   });
-  pushNotification({
-    type: 'wallet',
-    title: '转换申请已提交',
-    body: '{asset} 与 {fiat} 的转换申请已提交，审核通过后执行。',
-    args: { asset, fiat },
-  }, userId);
+  if (notify) {
+    pushNotification({
+      type: 'wallet',
+      title: '转换申请已提交',
+      body: '{asset} 与 {fiat} 的转换申请已提交，审核通过后执行。',
+      args: { asset, fiat },
+    }, userId);
+  }
   Storage.save();
   return { ok: true, order: rec };
 }
@@ -15101,6 +15180,39 @@ export function approveConversionOrder(id, { operator = '运营后台' } = {}) {
   }, rec.userId);
   Storage.save();
   return { ok: true, order: rec };
+}
+
+// 数币法币通道·出金到银行户口（2026-12-15 · VATP 诉求①）：一次提交落两张单——
+// ① 兑换单（数币→法币）即时执行，汇率提交时锁定（operator='数币法币通道'）；
+// ② 出金单走 submitWithdrawRequest 既有资金审核流程（source='vatp-cashout'）。
+// 双向回链：conv.linkedWithdrawId ⇄ wd.linkedConversionId。
+// 兑换腿已完成、出金腿失败时法币已入平台钱包，可从出金页重新发起，不回滚兑换。
+export function submitVatpCashout({ asset, amount, cardId, userId = myUid() }) {
+  const card = bankCards.find((c) => c.id === cardId);
+  if (!card || card.whitelistStatus !== BANK_CARD_STATUS.VERIFIED) return { ok: false, error: '请选择已认证的银行户口' };
+  const fiat = card.currency;
+  if (!conversionConfig.fiats.includes(fiat)) return { ok: false, error: '该户口币种暂不支持' };
+  if (!conversionConfig.assets.includes(asset)) return { ok: false, error: '该资产暂不支持兑换' };
+
+  const conv = submitConversionOrder({
+    direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset, fiat, amount,
+    userId, operator: '数币法币通道', source: 'vatp-cashout', notify: false,
+  });
+  if (!conv.ok) return conv;
+  const done = approveConversionOrder(conv.order.id, { operator: '数币法币通道' });
+  if (!done.ok) return { ok: false, error: done.error || '兑换执行失败' };
+
+  // 出金按兑换净入账落额（minor unit 向下截断）；round 会超出已入账 receive，可用校验会失败
+  const wd = submitWithdrawRequest({
+    currency: fiat, amount: Math.floor(conv.order.receive * 100) / 100,
+    method: '银行转账', cardId, source: 'vatp-cashout',
+  });
+  if (!wd) return { ok: false, error: '兑换已完成，出金提交失败；法币已入平台钱包，请从出金页重新发起', order: conv.order };
+
+  conv.order.linkedWithdrawId = wd.id;
+  wd.linkedConversionId = conv.order.id;
+  Storage.save();
+  return { ok: true, conversion: conv.order, withdraw: wd };
 }
 
 export function rejectConversionOrder(id, { operator = '运营后台', reason = '' } = {}) {
@@ -15671,6 +15783,7 @@ export function advanceCryptoDeposit(id) {
       bucket.locked = Number(bucket.locked || 0) + Number(row.amount || 0);
     }
     pushNotification({ type: 'wallet', title: '充币已入账', body: '{asset} {amt} 已入账，24 小时后可提。', args: { asset: row.asset, amt: String(row.amount) } });
+    maybeAutoConvertOnCryptoDeposit(row);   // 充币自动兑换（VATP 诉求②，已授权时）
   } else {
     return { ok: false };
   }
@@ -15704,6 +15817,7 @@ export function resolveCryptoDeposit(id, action, { reason = '', operator = '运�
       body: '{asset} {amt} 经核实后已入账，24 小时后可提。',
       args: { asset: row.asset, amt: String(row.amount) },
     });
+    maybeAutoConvertOnCryptoDeposit(row);   // 充币自动兑换（VATP 诉求②，已授权时）
   } else if (action === 'return') {
     row.status = 'reversed';
     row.reason = String(reason || '').trim() || '运营退回（未入账）';
@@ -15723,6 +15837,52 @@ export function resolveCryptoDeposit(id, action, { reason = '', operator = '运�
   Storage.save();
   return { ok: true, status: row.status };
 }
+
+// 充币自动兑换（2026-12-15 · VATP 诉求②）：已授权自动兑换的演示账户，充币入账后
+// 自动换成 HKD——先释放本笔的 24h 锁定再提交（否则可用校验失败）；失败时原样恢复
+// 锁定（整笔留回数币）。只对当前演示账户生效（同 mmf-sweep 先例）；超限额整笔跳过，
+// 不做部分兑换。
+export function maybeAutoConvertOnCryptoDeposit(row) {
+  if (!row || row.status !== 'credited') return { ok: false };
+  if (!vatpAutoConvert.enabled || !hasAgreedVatp(row.userId)) return { ok: false };
+  if (row.userId !== currentUser.id) return { ok: false };
+  const asset = row.asset;
+  const amount = Number(row.amount || 0);
+  if (!asset || !amount) return { ok: false };
+  if (!conversionConfig.assets.includes(asset)) return { ok: false };
+  if (amount < (conversionConfig.minCrypto[asset] || 0) || amount > (conversionConfig.maxCrypto[asset] || Infinity)) {
+    pushNotification({
+      type: 'wallet', title: '充币未自动兑换',
+      body: '{asset} {amt} 超出自动兑换限额，已保留为数币余额。',
+      args: { asset, amt: String(amount) },
+    }, row.userId);
+    return { ok: false };
+  }
+  const bucket = cryptoBalances[row.userId] && cryptoBalances[row.userId][asset];
+  if (!bucket) return { ok: false };
+
+  const prevLocked = Number(bucket.locked || 0);
+  const prevAvailableAt = row.availableAt;
+  bucket.locked = Math.max(0, prevLocked - amount);
+  row.availableAt = null;
+
+  const conv = submitConversionOrder({
+    direction: CONVERT_DIRECTION.CRYPTO_TO_FIAT, asset, fiat: 'HKD', amount,
+    userId: row.userId, operator: '数币法币通道', source: 'vatp-auto-convert', notify: false,
+  });
+  if (!conv.ok) {
+    bucket.locked = prevLocked;      // 失败原样恢复：整笔留回数币（含 24h 锁定）
+    row.availableAt = prevAvailableAt;
+    return conv;
+  }
+  const done = approveConversionOrder(conv.order.id, { operator: '数币法币通道' });
+  if (!done.ok) {
+    bucket.frozen = Math.max(0, Number(bucket.frozen || 0) - amount);  // 解冻兜底：钱不悬在冻结位
+    return done;
+  }
+  return { ok: true, conversion: conv.order };
+}
+
 export function sweepCryptoUnlocks(userId = currentUser.id) {
   const now = Date.now();
   cryptoDeposits
@@ -15849,6 +16009,8 @@ export const Storage = {
         agreementRecords: agreementRecords,   // 协议签署留痕（2026-09-15 · 注册/KYC/PI/银行户口/条款重同意）
         // 闲置资金自动申购（2026-12-06）：开关与保留金额刷新保留；签署证据在 agreementRecords
         mmfSweep: mmfSweep,
+        // 充币自动兑换（2026-12-15 · VATP）：开关刷新保留；签署证据在 agreementRecords
+        vatpAutoConvert: vatpAutoConvert,
         agreements: agreements,               // 协议文案（2026-11-03 · 后台法务维护协议内容，保存刷新保留）
         termsState: termsState,               // 条款版本与用户已同意版本（2026-09-15 · 条款更新重新同意）
         broadcastLogs: broadcastLogs,         // 广播台账（2026-08-14 通知触达广播台账化）
@@ -16341,6 +16503,15 @@ export const Storage = {
         }
         mmfSweep.enabledAt = data.mmfSweep.enabledAt || null;
         mmfSweep.enabled = data.mmfSweep.enabled === true && hasAgreedMmfSweep();
+      }
+      // 充币自动兑换授权（2026-12-15 · VATP）：同 mmfSweep 判据——快照里有开关但没有
+      // 有效签署时强制关掉；旧快照缺键时按签署状态回填（迁移已补种子 → 开关可用）。
+      if (data.vatpAutoConvert) {
+        vatpAutoConvert.enabledAt = data.vatpAutoConvert.enabledAt || null;
+        vatpAutoConvert.enabled = data.vatpAutoConvert.enabled === true && hasAgreedVatp();
+      } else if (hasAgreedVatp()) {
+        vatpAutoConvert.enabledAt = vatpAutoConvert.enabledAt || '2026-12-14 09:30:00';
+        vatpAutoConvert.enabled = true;
       }
       // agreements：协议文案恢复（2026-11-03 · 后台法务维护；旧快照缺键 → 保持代码种子值，无需升版）
       // 2026-11-16 修复：按 id 合并，不再整体重建。原先 `length = 0` + 全量 push 会把

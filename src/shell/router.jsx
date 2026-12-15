@@ -145,6 +145,7 @@ const TransactionDetail = lazy(() => import('../pages/TransactionDetail'));
 const CryptoWallet = lazy(() => import('../pages/CryptoWallet'));
 const CryptoDeposit = lazy(() => import('../pages/CryptoDeposit'));
 const CryptoWithdraw = lazy(() => import('../pages/CryptoWithdraw'));
+const CryptoCashout = lazy(() => import('../pages/CryptoCashout'));
 const CryptoAddresses = lazy(() => import('../pages/CryptoAddresses'));
 const CryptoRecords = lazy(() => import('../pages/CryptoRecords'));
 const Convert = lazy(() => import('../pages/Convert'));
@@ -174,6 +175,7 @@ const SCREEN_GUARD_PATHS = new Set([
 const DIGITAL_ASSET_PATHS = new Set([
   'crypto', 'crypto-deposit', 'crypto-withdraw', 'crypto-addresses', 'crypto-records', 'crypto-map',
   'convert', 'convert-records', 'convert-detail',
+  'crypto-cashout', // 数币法币通道（2026-12-15 · VATP）：兑换+出金一次提交
 ]);
 
 // 锁态透出（2026-12-06）：已建好的功能把真页面垫在磨砂层下，锁态文案浮在卡片里。
@@ -208,6 +210,15 @@ export function renderAppPage(path, param, ctx) {
     return (
       <ComingSoon
         feature="convert"
+        onBack={() => ctx.goBack('#asset')}
+      />
+    );
+  }
+  // 数币法币通道（2026-12-15 · VATP）：锁态深链收口；hidden 由 hiddenRedirectForAppPath 按 redirectTo 收口
+  if (isFeatureLocked('vatp') && path === 'crypto-cashout') {
+    return (
+      <ComingSoon
+        feature="vatp"
         onBack={() => ctx.goBack('#asset')}
       />
     );
@@ -418,12 +429,16 @@ function renderAppPageInner(path, param, ctx) {
       return <CryptoDeposit param={param} navigate={navigate} goBack={goBack} />;
     case 'crypto-withdraw':
       return <CryptoWithdraw navigate={navigate} goBack={goBack} setToast={setToast} />;
+    case 'crypto-cashout':
+      // 数币法币通道（2026-12-15 · VATP）：兑换 + 出金一次提交
+      return <CryptoCashout navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'crypto-addresses':
       return <CryptoAddresses navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'crypto-records':
       return <CryptoRecords navigate={navigate} goBack={goBack} />;
     case 'convert':
-      return <Convert navigate={navigate} goBack={goBack} setToast={setToast} />;
+      // param='fiat_to_crypto'：出金页「持有数币」入口（vatp 隐藏时的回落），记单来源 fiat-withdraw
+      return <Convert param={param} navigate={navigate} goBack={goBack} setToast={setToast} />;
     case 'convert-records':
       // 2026-12-14：兑换记录并入资金明细第五签（与货币兑换同构），旧深链落到同一页
       return <Transactions navigate={navigate} replaceNavigate={replaceNavigate} goBack={goBack} param="convert" />;

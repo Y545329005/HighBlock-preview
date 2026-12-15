@@ -3710,3 +3710,20 @@ button.cies-doc-latest:active { opacity: 0.7; }
   line-height: 1.55;
   color: var(--hb-muted);
 }
+
+/* ===== 数币法币通道（2026-12-15 · VATP） ===== */
+/* 充币页自动兑换开关卡：金框确认行（金只做线/框），开关行复用 mmf-switch 体系 */
+.card.vatp-convert {
+  border: 1px solid var(--hb-gold-line);
+}
+.card.vatp-convert .mmf-switchrow {
+  margin: 0;
+}
+/* 出金页交换键方向固定（数币→法币），置灰表达不可切换 */
+.xch-swap-btn:disabled {
+  opacity: 0.35;
+}
+/* 买入卡币种只读（跟随收款户口），去掉按钮手势 */
+.xch-ccy:not(button) {
+  cursor: default;
+}
