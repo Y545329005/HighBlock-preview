@@ -1555,7 +1555,7 @@ export const en = {
   '预计到账日': 'Proceeds arrive',
   '节点为预计时间，赎回含人工处理；实际以确认单为准。': 'Timings are estimates; redemptions involve manual processing. The confirmation statement prevails.',
   // 目标回报上标脚注：整句一个 key，文案调整只换词条
-  '目标回报为投资目标，非收益承诺；实际收益以正式结单为准。': 'The target return is an investment objective, not a guarantee; actual results are subject to your official statements.',
+  '目标回报非保证，实际以正式结单为准。': 'Target return is not guaranteed; the official statement prevails.',
   // 基金文件更新日期：有 url 才渲染
   '更新 {}': 'Updated {}',
   // 条款值文案压缩（2026-11-13：后台手动配置的条款值，行内长句收成短语）
@@ -1581,7 +1581,7 @@ export const en = {
   '每日': 'Daily',
   '开放': 'Open',
   '风险披露详见基金文件': 'See the fund documents for risk disclosure',
-  '预期年化为估算，非收益保证；实际回报以正式结单为准。': 'Expected annualised yield is an estimate, not a guarantee; actual returns are subject to your official statements.',
+  '预期年化非保证，实际以正式结单为准。': 'Expected annualised yield is not guaranteed; the official statement prevails.',
   '美股首次公开发行（IPO）项目配售份额': 'US IPO allocation shares',
   '通过合规渠道参与 IPO 一级配置，分散打新': 'Primary IPO allocations through compliant channels, diversified',
   'AIDC 基金（美元份额）': 'AIDC Fund (USD Class)',
@@ -1612,7 +1612,6 @@ export const en = {
   '受控基金产品（线下收款 · 人工处理）': 'Controlled fund products (offline collection · manual processing)',
   '目标回报': 'Target Return',
   '非保证': 'Not guaranteed',
-  '走势为示意数据，实际以基金定期报告为准': 'The trend shown is illustrative. Actual figures are subject to the fund\'s periodic reports.',
   '锁定期': 'Lock-up',
   // Fund loop P1 (2026-10-28): asset / wallet / fund orders
   '资产': 'Assets',
@@ -1848,7 +1847,7 @@ export const en = {
   '联系客户经理获取': 'Contact your relationship manager',
   '行政管理人': 'Administrator',
   '详见基金文件': 'See fund documents',
-  '过往业绩不代表将来表现。走势为示意数据，实际以基金定期报告为准。': 'Past performance is not indicative of future performance. Chart is illustrative; refer to the fund\'s periodic reports.',
+  '过往业绩不代表将来表现。': 'Past performance is not indicative of future performance.',
   '{} 天': '{} days',
   '{} 个月': '{} months',
   '{}/年': '{} p.a.',

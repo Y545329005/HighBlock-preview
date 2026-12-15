@@ -99,15 +99,15 @@ export default function FundDetail({ id, navigate, goBack }) {
     ? fund.riskPoints.map(r => contentText(r, lang)).filter(Boolean)
     : [];
 
-  const facts = isCash
+  // 事实两列：左侧是同一类「时间条件」，右侧留给起投金额（金额长，需要完整一列）。
+  const startFact = [t('起投'), money(fund.minInvestment, navCurrency)];
+  const termFacts = isCash
     ? [
         [t('流动性'), 'T+0'],
-        [t('起投'), money(fund.minInvestment, navCurrency)],
         [t('赎回'), t('每日')],
       ]
     : [
         [t('锁定期'), fundMonthsLabel(fund.lockMonths, t, t('无锁定'))],
-        [t('起投'), money(fund.minInvestment, navCurrency)],
         Number(fund.termMonths) > 0
           ? [t('期限'), fundMonthsLabel(fund.termMonths, t, t('无固定期限'))]
           : [t('开放'), dealing.openFrequency ? t(OPEN_FREQ[dealing.openFrequency] || '') : t('详见基金文件')],
@@ -186,15 +186,18 @@ export default function FundDetail({ id, navigate, goBack }) {
             </div>
 
             <div className="hb-fcard-facts hb-fdetail-facts">
-              {facts.map(([label, value]) => (
-                <span key={label}><i>{label}</i><b>{value}</b></span>
-              ))}
+              <span className="hb-fdetail-termgroup">
+                {termFacts.map(([label, value]) => (
+                  <span className="hb-fdetail-term" key={label}><i>{label}</i><b>{value}</b></span>
+                ))}
+              </span>
+              <span className="hb-fdetail-start"><i>{startFact[0]}</i><b>{startFact[1]}</b></span>
             </div>
 
             <p className="hb-fdetail-fn">
               <sup>1</sup> {isCash
-                ? t('预期年化为估算，非收益保证；实际回报以正式结单为准。')
-                : t('目标回报为投资目标，非收益承诺；实际收益以正式结单为准。')}
+                ? t('预期年化非保证，实际以正式结单为准。')
+                : t('目标回报非保证，实际以正式结单为准。')}
             </p>
 
             {holding && redeemInfo && (

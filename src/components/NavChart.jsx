@@ -42,7 +42,7 @@ export function navPath(points, w, h, pad = 4) {
 const W = 300;
 const H = 150;
 const PAD = 6;
-const TICKS = 5;
+const TICKS = 3;   // 三档网格：足够读方向，不再用五条线压住曲线
 
 const fmtYm = (ms) => {
   const d = new Date(ms);
@@ -64,7 +64,7 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
   // 而区间收益三个格会全部显示「+0.0%」——那是假数据，不如直接说明还没有净值。
   if (pts.length < 2) {
     return (
-      <div className="hb-fundchart">
+      <div className="hb-navchart">
         <HbEmpty title={t('暂无净值走势')} hint={t('该产品还没有足够的净值记录，披露后在此展示。')} />
       </div>
     );
@@ -113,32 +113,32 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
   const baseY = scale.y(first);
 
   return (
-    <div className="hb-fundchart">
-      <div className="hb-fundchart-ranges" role="group" aria-label={t('净值走势')}>
+    <div className="hb-navchart">
+      <div className="hb-navchart-ranges" role="group" aria-label={t('净值走势')}>
         {RANGES.map(r => (
           <button
             key={r.key}
             type="button"
             aria-pressed={range === r.key}
-            className={`hb-fundchart-range${range === r.key ? ' is-active' : ''}`}
+            className={`hb-navchart-range${range === r.key ? ' is-active' : ''}`}
             onClick={() => setRange(r.key)}
           >
-            <span className="hb-fundchart-range-label">{t(r.label)}</span>
-            <span className={`hb-fundchart-range-value ${signClass(ranges?.[r.key === '6M' ? 'm6' : r.key === '1Y' ? 'y1' : 'all'])}`}>
+            <span className="hb-navchart-range-label">{t(r.label)}</span>
+            <span className={`hb-navchart-range-value ${signClass(ranges?.[r.key === '6M' ? 'm6' : r.key === '1Y' ? 'y1' : 'all'])}`}>
               {ranges?.[r.key === '6M' ? 'm6' : r.key === '1Y' ? 'y1' : 'all']}
             </span>
           </button>
         ))}
       </div>
 
-      <div className="hb-fundchart-chartrow">
-        <div className="hb-fundchart-yaxis" aria-hidden="true">
+      <div className="hb-navchart-chartrow">
+        <div className="hb-navchart-yaxis" aria-hidden="true">
           {tickVals.map((v, i) => (
             <span key={i}>{`${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}</span>
           ))}
         </div>
         <svg
-          className="hb-fundchart-svg"
+          className="hb-navchart-svg"
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
           role="img"
@@ -157,13 +157,13 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
             stroke="var(--hb-muted)" strokeWidth="1" strokeDasharray="4 4"
             vectorEffect="non-scaling-stroke"
           />
-          <polygon points={`${PAD},${H - PAD} ${line.join(' ')} ${W - PAD},${H - PAD}`} fill="var(--hb-panel)" stroke="none" />
-          <polyline points={line.join(' ')} fill="none" stroke="var(--hb-text)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          <circle cx={scale.x(pts.length - 1)} cy={scale.y(last)} r="3" fill="var(--hb-text)" />
+          <polygon points={`${PAD},${H - PAD} ${line.join(' ')} ${W - PAD},${H - PAD}`} fill="var(--hb-data-blue-soft)" fillOpacity="0.55" stroke="none" />
+          <polyline points={line.join(' ')} fill="none" stroke="var(--hb-data-blue)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <circle cx={scale.x(pts.length - 1)} cy={scale.y(last)} r="3" fill="var(--hb-data-blue)" />
         </svg>
       </div>
 
-      <div className="hb-fundchart-axis" aria-hidden="true">
+      <div className="hb-navchart-axis" aria-hidden="true">
         {hasCadence ? (
           <>
             <span>{fmtYm(startMs)}</span>
@@ -178,7 +178,7 @@ export default function NavChart({ navSeries, ranges, currency = 'HKD', cadence 
         )}
       </div>
 
-      <p className="hb-fundchart-note">{t('过往业绩不代表将来表现。走势为示意数据，实际以基金定期报告为准。')}</p>
+      <p className="hb-navchart-note">{t('过往业绩不代表将来表现。')}</p>
     </div>
   );
 }
