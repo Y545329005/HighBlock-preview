@@ -4433,4 +4433,13 @@ export const en = {
   '数币法币通道': 'Digital-fiat gateway',
   '选择收款户口': 'Select receiving account',
   'BitV 集团持牌实体': 'BitV Group licensed entity',
+  '功能暂未开放': 'This feature is not available yet.',
+  '路演回放': 'Roadshow replay',
+  '账户与设置': 'Account & settings',
+  '专属服务': 'Dedicated services',
+  '待办中心': 'Tasks',
+  '数法转换': 'Crypto-fiat conversion',
+  '双向报价、冻结、复核、执行与回执。': 'Two-way quotes, freezing, review, execution and receipts.',
+  '本平台资产与交易证明：平台资产证明、交易记录与资金流水。': 'Proof of assets and transactions held on this platform: asset statements, trade records and cash flows.',
+  '代币化路径咨询与机构对接。': 'Tokenisation pathway advisory and institutional introductions.',
 };

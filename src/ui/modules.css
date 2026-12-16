@@ -2649,6 +2649,10 @@ button.cies-doc-latest:active { opacity: 0.7; }
   min-height: 32px;
   padding-top: var(--hb-s4);
 }
+/* wallet 隐藏时不渲染环境胶囊：左右两槽各占一半，头像与在线客服仍贴两端 */
+.hb-home-tools--no-env {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
 .hb-home-head {
   display: flex;
   align-items: flex-start;
@@ -3758,6 +3762,23 @@ button.cies-doc-latest:active { opacity: 0.7; }
 }
 .card.vatp-convert .mmf-switchrow {
   margin: 0;
+}
+/* 即将开放信号态：整卡可点进 ComingSoon/vatp，沿用开关卡外框 */
+.card.vatp-convert--soon {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: var(--hb-text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.card.vatp-convert--soon .mmf-switchtext span {
+  color: var(--hb-gold-text);
+}
+.card.vatp-convert--soon > .mmf-switchrow > svg {
+  flex: none;
+  color: var(--hb-muted);
 }
 /* 出金页交换键方向固定（数币→法币），置灰表达不可切换 */
 .xch-swap-btn:disabled {

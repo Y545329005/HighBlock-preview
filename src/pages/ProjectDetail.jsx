@@ -994,7 +994,7 @@ export default function ProjectDetail({ id, navigate, goBack, setToast, isLogged
                       {availableForOffering < offering.minAmount ? (
                         <>
                           <p className="hb-poffer-error">{t('可用余额低于起投金额，请先补充入金。')}</p>
-                          <HbButton block variant="outline" onClick={() => navigate('#wallet')}>{t('去补充入金')}</HbButton>
+                          <HbButton block variant="outline" onClick={() => navigate('#fund-operation/deposit')}>{t('去补充入金')}</HbButton>
                         </>
                       ) : (
                         <div style={{ marginTop: 'var(--hb-s4)' }}>

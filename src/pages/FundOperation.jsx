@@ -42,6 +42,7 @@ export default function FundOperation({ mode, navigate, goBack }) {
   // 持有数币入口（2026-12-15 · VATP）：法币出金页承接数币用户——live 走数币出金页
   // （兑换+出金一次提交），locked 进 coming-soon，hidden 回落数法转换（预设法币在到账侧）。
   const vatpEntry = featureEntry('vatp', '#crypto-cashout');
+  const convertEntry = featureEntry('convert', '#convert');
   const isDeposit = mode === 'deposit';
   const [currency, setCurrency] = useState('HKD');
   const [amount, setAmount] = useState('');
@@ -308,12 +309,16 @@ export default function FundOperation({ mode, navigate, goBack }) {
           </span>
           <ChevronRight size={16} aria-hidden="true" />
         </button>
-      ) : isFeatureHidden('vatp') ? (
-        <button type="button" className="card convert-entry" onClick={() => navigate('#convert/fiat_to_crypto')}>
+      ) : convertEntry ? (
+        <button
+          type="button"
+          className="card convert-entry"
+          onClick={() => navigate(convertEntry.locked ? convertEntry.hash : '#convert/fiat_to_crypto')}
+        >
           <span className="convert-entry-ico"><Bitcoin size={18} /></span>
           <span className="convert-entry-main">
             <strong>{t('持有数币？')}</strong>
-            <span>{t('先在数币兑换换成法币，再回到这里提现')}</span>
+            <span>{convertEntry.locked ? t('即将开放') : t('先在数币兑换换成法币，再回到这里提现')}</span>
           </span>
           <ChevronRight size={16} aria-hidden="true" />
         </button>

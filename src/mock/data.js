@@ -10,6 +10,9 @@ import { digitalAssetTerms } from './services';
 // 内容块模型（2026-12-14 试点第二批）：维护人自查预览的 API 替身要用它的入口校验
 import { validateBlocks } from '../lib/contentBlocks';
 import { SECTOR_NAMES } from '../lib/sectors';
+// 功能开关（2026-12-16 能力注册表）：存储对象在 featureStore，避免与 features.js 循环 import
+import { featureOverrides, featureStoreConfig } from './featureStore';
+import { FEATURES, FEATURE_STATE, featureState, isFeatureLive } from './features';
 
 // ========== 钱：币种最小单位（ISO 4217 · 2026-12-14 金额口径统一） ==========
 /* 金额的精度是「币种的函数」，不是页面的属性，也不是排版选择。
@@ -5099,6 +5102,7 @@ export function hasAgreedVatp(userId = currentUser.id) {
 }
 
 export function agreeVatpAutoConvert(operator = '用户') {
+  if (!isFeatureLive('vatp')) return null;
   const rec = {
     id: `ar${Date.now()}`,
     userId: currentUser.id,
@@ -5123,6 +5127,7 @@ export function agreeVatpAutoConvert(operator = '用户') {
 }
 
 export function setVatpAutoConvert(enabled, operator = '用户') {
+  if (!isFeatureLive('vatp')) return { ok: false, error: '功能暂未开放' };
   if (enabled && !hasAgreedVatp()) return { ok: false, error: '请先签署授权' };
   vatpAutoConvert.enabled = !!enabled;
   vatpAutoConvert.enabledAt = enabled ? formatNow() : null;
@@ -9471,12 +9476,22 @@ export const ADMIN_ROLES = [
 ];
 
 // 功能开关覆盖层（2026-12-10）：默认值仍在 mock/features.js，后台只写「上线 / 即将开放 / 隐藏」。
-// 单独放一个可变对象，避免把 features.js 的整份元数据搬进快照；旧快照缺这个 key 时按默认值。
-export const featureOverrides = {};
-
+// 2026-12-16：覆盖对象与上架兜底开关移到 featureStore.js（data / features 共用，避免循环 import）。
+export { featureOverrides, featureStoreConfig };
 export function setFeatureFlag(key, state, operator = '系统管理员') {
   if (!key || !['live', 'locked', 'hidden'].includes(state)) {
     return { ok: false, error: '功能状态不合法' };
+  }
+  const meta = FEATURES[key];
+  if (!meta) return { ok: false, error: '功能不存在' };
+  // 依赖校验（2026-12-16）：牌照类能力依赖的基础能力未上线时，不允许把依赖项设为上线。
+  // 反向操作（把基础能力降级）允许——依赖项的有效状态由 features.js 自动降到同档或更低。
+  if (state === FEATURE_STATE.LIVE && Array.isArray(meta.requires)) {
+    const blocked = meta.requires.find((dep) => featureState(dep) !== FEATURE_STATE.LIVE);
+    if (blocked) {
+      const depTitle = FEATURES[blocked]?.title || blocked;
+      return { ok: false, error: `依赖「${depTitle}」未上线，无法设为上线` };
+    }
   }
   featureOverrides[key] = state;
   logAudit({
@@ -9490,7 +9505,20 @@ export function setFeatureFlag(key, state, operator = '系统管理员') {
   Storage.save();
   return { ok: true, state };
 }
-
+// 上架合规兜底（2026-12-16）：一键隐藏全部牌照类能力（覆盖单功能设置，关闭后恢复原设置）。
+export function setStoreSafeAllHidden(enabled, operator = '系统管理员') {
+  featureStoreConfig.storeSafeAllHidden = !!enabled;
+  logAudit({
+    operator,
+    category: 'config',
+    action: 'update',
+    target: '功能开关',
+    targetId: 'store-safe-all-hidden',
+    note: enabled ? '开启上架兜底：一键隐藏全部牌照类功能' : '关闭上架兜底：恢复各功能设置',
+  });
+  Storage.save();
+  return { ok: true, storeSafeAllHidden: !!enabled };
+}
 // 后台菜单清单（key/label/hash/group 数据真源；icon 属 UI 层由 AdminSidebar 映射，AdminRoles 分组勾选共用）
 // 排序 = 业务联动性配对 + 生命周期（详见 AdminSidebar 头注）
 // 2026-11-24 菜单分组重构（用户拍板）：路演/项目/内容三组合并为「资讯业务」——三者同属资讯·咨询
@@ -14790,6 +14818,7 @@ export function cryptoAddressOf(id) {
 
 // 新增提现地址：先平台审核，再托管白名单；两边都通过才进入 24h 冷却
 export function submitCryptoAddress({ chain, address, label, verifyMethod = 'review' }) {
+  if (!isFeatureLive('crypto')) return { ok: false, error: '功能暂未开放' };
   const code = String(address || '').trim();
   const conf = cryptoChains[chain];
   if (!conf) return { ok: false, error: '请选择网络' };
@@ -14848,6 +14877,7 @@ export function advanceCryptoAddress(id) {
 }
 
 export function removeCryptoAddress(id) {
+  if (!isFeatureLive('crypto')) return { ok: false, error: '功能暂未开放' };
   const row = cryptoAddressOf(id);
   if (!row) return { ok: false };
   if (cryptoWithdrawals.some(w => w.addressId === id && ['pending_approval', 'manual_pending', 'submitted', 'broadcasting'].includes(w.status))) {
@@ -14909,6 +14939,7 @@ export function latestCryptoDeposit(userId, asset, chain) {
 
 // 提现前置校验 + 冻结（2026-11-04）：校验顺序 = 地址 → 冷却 → 冻结期 → 金额 → 首笔限额
 export function submitCryptoWithdrawal({ asset, chain, addressId, amount }) {
+  if (!isFeatureLive('crypto')) return { ok: false, error: '功能暂未开放' };
   const conf = cryptoChains[chain];
   const addr = cryptoAddressOf(addressId);
   const a = cryptoAssetOf(asset);
@@ -15078,6 +15109,12 @@ export function submitConversionOrder({
   direction, asset, fiat, amount, addressId = '',
   userId = myUid(), operator = '', source = '', notify = true,
 }) {
+  // 能力校验（2026-12-16）：常规转换入口要求 convert live；VATP 复用的两条来源单归属 vatp 能力，
+  // 只看 vatp live——不能用 convert 开关把 vatp 流程误杀（依赖方向是 vatp → crypto，不是 → convert）。
+  const isVatpSource = source === 'vatp-cashout' || source === 'vatp-auto-convert';
+  if (isVatpSource ? !isFeatureLive('vatp') : !isFeatureLive('convert')) {
+    return { ok: false, error: '功能暂未开放' };
+  }
   const q = getConversionQuote({ direction, asset, fiat, amount });
   if (!q.ok) return q;
   const isCryptoIn = direction === CONVERT_DIRECTION.CRYPTO_TO_FIAT;
@@ -15188,6 +15225,7 @@ export function approveConversionOrder(id, { operator = '运营后台' } = {}) {
 // 双向回链：conv.linkedWithdrawId ⇄ wd.linkedConversionId。
 // 兑换腿已完成、出金腿失败时法币已入平台钱包，可从出金页重新发起，不回滚兑换。
 export function submitVatpCashout({ asset, amount, cardId, userId = myUid() }) {
+  if (!isFeatureLive('vatp')) return { ok: false, error: '功能暂未开放' };
   const card = bankCards.find((c) => c.id === cardId);
   if (!card || card.whitelistStatus !== BANK_CARD_STATUS.VERIFIED) return { ok: false, error: '请选择已认证的银行户口' };
   const fiat = card.currency;
@@ -15843,6 +15881,7 @@ export function resolveCryptoDeposit(id, action, { reason = '', operator = '运�
 // 锁定（整笔留回数币）。只对当前演示账户生效（同 mmf-sweep 先例）；超限额整笔跳过，
 // 不做部分兑换。
 export function maybeAutoConvertOnCryptoDeposit(row) {
+  if (!isFeatureLive('vatp')) return { ok: false };
   if (!row || row.status !== 'credited') return { ok: false };
   if (!vatpAutoConvert.enabled || !hasAgreedVatp(row.userId)) return { ok: false };
   if (row.userId !== currentUser.id) return { ok: false };
@@ -16062,6 +16101,7 @@ export const Storage = {
         // 立即咨询留资（2026-12-02）：同一追加型策略
         consultLeads: consultLeads,
         featureOverrides: featureOverrides,
+        featureStoreConfig: featureStoreConfig,
         publishRecords: publishRecords,
         publishApprovals: publishApprovals,
         publishPreviewTokens_arr: Object.entries(previewTokens),
@@ -16093,6 +16133,12 @@ export const Storage = {
       // 功能开关覆盖层（2026-12-10）：旧快照没有该 key → 保留默认值
       if (data.featureOverrides && typeof data.featureOverrides === 'object') {
         Object.assign(featureOverrides, data.featureOverrides);
+      }
+      // 上架兜底（2026-12-16）：旧快照缺键 → 保持 false（不上兜底）
+      if (data.featureStoreConfig && typeof data.featureStoreConfig === 'object') {
+        featureStoreConfig.storeSafeAllHidden = data.featureStoreConfig.storeSafeAllHidden === true;
+      } else {
+        featureStoreConfig.storeSafeAllHidden = false;
       }
 
       // wallet：只恢复余额；冻结全部由订单/申请派生，不再读旧快照的 wallet.frozen。

@@ -7,7 +7,7 @@ import {
   walletAccountOf, formatExactAmount, currentUser,
   cryptoModuleEnabled, hasAgreedDigitalAssets,
 } from '../mock/data';
-import { isFeatureHidden, isFeatureLocked } from '../mock/features';
+import { isFeatureLive } from '../mock/features';
 import { fmtCrypto } from '../components/CryptoBits';
 import { useLang } from '../i18n';
 
@@ -80,8 +80,7 @@ export default function Transactions({ navigate, replaceNavigate, goBack, param 
   // 数币兑换页的「兑换记录」走 #transactions/convert，落第五个签。
   const convertAvailable = cryptoModuleEnabled
     && hasAgreedDigitalAssets()
-    && !isFeatureLocked('convert')
-    && !isFeatureHidden('convert');
+    && isFeatureLive('convert');
   const kinds = convertAvailable
     ? [...KIND_FILTERS, { key: 'convert', labelKey: '数币兑换' }]
     : KIND_FILTERS;

@@ -6,7 +6,7 @@ import { lazy, useEffect } from 'react';
 import ScreenGuard from '../components/ScreenGuard';
 import ComingSoon from '../components/ComingSoon';
 import { DigitalAssetBoundary } from '../components/ServiceGate';
-import { isFeatureLocked } from '../mock/features';
+import { isFeatureLocked, lockedFeatureForAppPath } from '../mock/features';
 
 // APP 端页面按需加载（2026-09-24 主包瘦身 Phase 1 模式延续：36 页全部 lazy）
 // 2026-10-16 首期裁剪：资产树 13 页路由摘除（钱包/出入金/换汇/银行户口/持仓/报告等线上账本页，
@@ -202,49 +202,19 @@ export const PAGE_PREFETCH = [
 ];
 
 export function renderAppPage(path, param, ctx) {
-  // 功能锁态（2026-12-03 · 先建后锁）：crypto 已于 2026-12-06 开闸（features.js 为 LIVE），
-  // 本分支只在把 state 改回 locked 时生效；锁住的服务不该再让用户签一份开通确认。
-  // 数法转换 / CIES 的锁态（2026-12-10 自查补）：入口仍在，点进来是统一说明页，
-  // 与质押、数字资产同一套 ComingSoon，不另造空壳。
-  if (isFeatureLocked('convert') && (path === 'convert' || path === 'convert-records' || path === 'convert-detail')) {
+  // 能力锁态（2026-12-16 统一口径）：路径归属能力的有效状态为 locked → 统一 ComingSoon。
+  // hidden 的深链由 guard / App 的 hiddenRedirectForAppPath 收口，不到这里。
+  // 每个 appPath 只归属一个能力（features.js），不再共用 DIGITAL_ASSET_PATHS 互相连坐。
+  const lockedKey = lockedFeatureForAppPath(path);
+  if (lockedKey) {
+    const backTarget = lockedKey === 'cies'
+      ? '#profile'
+      : (lockedKey === 'rwa' || lockedKey === 'wallet') ? '#home' : '#asset';
     return (
       <ComingSoon
-        feature="convert"
-        onBack={() => ctx.goBack('#asset')}
-      />
-    );
-  }
-  // 数币法币通道（2026-12-15 · VATP）：锁态深链收口；hidden 由 hiddenRedirectForAppPath 按 redirectTo 收口
-  if (isFeatureLocked('vatp') && path === 'crypto-cashout') {
-    return (
-      <ComingSoon
-        feature="vatp"
-        onBack={() => ctx.goBack('#asset')}
-      />
-    );
-  }
-  if (isFeatureLocked('cies') && (path === 'cies' || path === 'cies-doc')) {
-    return (
-      <ComingSoon
-        feature="cies"
-        onBack={() => ctx.goBack('#profile')}
-      />
-    );
-  }
-  if (isFeatureLocked('rwa') && path === 'rwa') {
-    return (
-      <ComingSoon
-        feature="rwa"
-        onBack={() => ctx.goBack('#home')}
-      />
-    );
-  }
-  if (isFeatureLocked('crypto') && DIGITAL_ASSET_PATHS.has(path)) {
-    return (
-      <ComingSoon
-        feature="crypto"
-        preview={lockedPreview('crypto', path)}
-        onBack={() => ctx.goBack('#asset')}
+        feature={lockedKey}
+        preview={lockedPreview(lockedKey, path)}
+        onBack={() => ctx.goBack(backTarget)}
       />
     );
   }

@@ -254,6 +254,7 @@ function OpsCard({ card, navigate, t, lang }) {
 
 export default function Home({ navigate, isLoggedIn = true }) {
   const { t, lang } = useLang();
+  const walletEntry = featureEntry('wallet', '#wallet');
   const user = currentUser;
   const kycOk = isLoggedIn && user.kyc_status === KYC_STATUS.APPROVED;
   const [annOpen, setAnnOpen] = useState(false);
@@ -274,7 +275,7 @@ export default function Home({ navigate, isLoggedIn = true }) {
       <div className="hb-page">
         {/* 全局工具行（2026-12-15 从探索页头迁来，方案 A）：头像 → 我的、
             投资 / Web3 环境切换、在线客服 / 游客立即咨询；下方才是问候与资产。 */}
-        <div className="hb-home-tools">
+        <div className={`hb-home-tools${walletEntry ? '' : ' hb-home-tools--no-env'}`}>
           <div className="hb-disc-side">
             <button
               type="button"
@@ -288,12 +289,14 @@ export default function Home({ navigate, isLoggedIn = true }) {
               ) : null}
             </button>
           </div>
-          <EnvSwitch
-            active="invest"
-            onInvest={() => navigate('#home')}
-            onWeb3={() => navigate('#wallet')}
-            onWeb3Intent={() => { import('./wallet/WalletApp'); }}
-          />
+          {walletEntry ? (
+            <EnvSwitch
+              active="invest"
+              onInvest={() => navigate('#home')}
+              onWeb3={() => navigate(walletEntry.hash)}
+              onWeb3Intent={walletEntry.locked ? undefined : () => { import('./wallet/WalletApp'); }}
+            />
+          ) : null}
           <div className="hb-disc-side hb-disc-side--end">
             {isLoggedIn ? (
               <button

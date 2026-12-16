@@ -126,6 +126,12 @@ export const PUBLIC_PATHS = new Set([
 export const AUTH_PATHS = new Set(['login', 'register', 'forgot-password', 'reset-password']);
 
 export function resolveGate({ path, param, isLoggedIn, user }) {
+  // 整体隐藏的功能（2026-12-16 收口）：深链 / 历史记录按 features.js 的 redirectTo 落地。
+  // 放在登录判断之前——隐藏收口对游客与登录态一致生效（此前游客运行期跳转跳过这一步）。
+  const hiddenTo = hiddenRedirectForAppPath(path);
+  if (hiddenTo) {
+    return { type: 'redirect', to: hiddenTo };
+  }
   if (!isLoggedIn) {
     // 游客只看公开层；profile / invest / settings 是「放行 + 页内两态」，
     // 页面自己 early return 游客分支，不能在这里整页放行资产数据。
@@ -138,12 +144,6 @@ export function resolveGate({ path, param, isLoggedIn, user }) {
     // login 仍返回 login（而不是放行）：renderPage 靠这个分支渲染登录页；
     // 放行会落 router 的 default，表现为「地址栏 #login、画面却是路演列表」。
     return PUBLIC_PATHS.has(path) ? null : { type: 'login' };
-  }
-  // 整体隐藏的功能（2026-12-05）：深链 / 历史记录按 features.js 的 redirectTo 落地。
-  // 委托账户等仍回资产页；多主体与已下线的账户与设置回「我的」。
-  const hiddenTo = hiddenRedirectForAppPath(path);
-  if (hiddenTo) {
-    return { type: 'redirect', to: hiddenTo };
   }
   const isKycApproved = user.kyc_status === KYC_STATUS.APPROVED;
   if (!isKycApproved) {

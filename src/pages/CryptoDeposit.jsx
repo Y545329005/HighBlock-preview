@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertTriangle, ArrowLeft, Clock3, Copy, Check, RefreshCw,
+  AlertTriangle, ArrowLeft, ChevronRight, Clock3, Copy, Check, RefreshCw,
 } from 'lucide-react';
 import {
   cryptoAssetOf, cryptoAssets, cryptoChainOf, cryptoChains,
@@ -10,6 +10,7 @@ import {
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
+import { featureEntry } from '../mock/features';
 import { HbButton, HbSheet } from '../ui/components';
 import { CryptoAssetIcon, useCopy } from '../components/CryptoBits';
 import '../ui/tokens.css';
@@ -22,6 +23,7 @@ import '../ui/modules.css';
 // 状态区只放最近一笔，空着就不出现——没有正在发生的充币时，进度条只是噪音。
 export default function CryptoDeposit({ navigate, goBack, param }) {
   const { t, lang } = useLang();
+  const vatpEntry = featureEntry('vatp', '#crypto-cashout');
   const initialChain = cryptoChains[param] ? param : 'tron';
   const [assetCode, setAssetCode] = useState(() => {
     const first = cryptoAssets.find(a => a.chainIds.includes(initialChain));
@@ -182,32 +184,48 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
         </>
       )}
 
-      {/* 充币自动兑换（2026-12-15 · VATP）：只对支持兑换的资产出现（BTC 不在 assets，整块不渲染） */}
-      {conversionConfig.assets.includes(assetCode) ? (
-        <div className="card vatp-convert">
-          <div className="mmf-switchrow">
-            <div className="mmf-switchtext">
-              <strong>{t('充币自动兑换')}</strong>
-              <span>
-                {vatpOn
-                  ? t('已开启：入账后按平台报价自动兑换为港币，转入平台钱包。')
-                  : t('开启后，充币入账即按平台报价自动兑换为港币（HKD）。')}
-              </span>
+      {/* 充币自动兑换（2026-12-15 · VATP；2026-12-16 接入 vatp 能力开关）：
+          只对支持兑换的资产出现（BTC 不在 assets）；hidden 整块不渲染；locked 只给「即将开放」信号。 */}
+      {conversionConfig.assets.includes(assetCode) && vatpEntry ? (
+        vatpEntry.locked ? (
+          <button
+            type="button"
+            className="card vatp-convert vatp-convert--soon"
+            onClick={() => navigate(vatpEntry.hash)}
+          >
+            <div className="mmf-switchrow">
+              <div className="mmf-switchtext">
+                <strong>{t('充币自动兑换')}</strong>
+                <span>{t('即将开放')}</span>
+              </div>
+              <ChevronRight size={16} aria-hidden="true" />
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={vatpOn}
-              aria-label={t('充币自动兑换')}
-              className={`mmf-switch${vatpOn ? ' is-on' : ''}`}
-              onClick={toggleVatp}
-            >
-              <i aria-hidden="true" />
-            </button>
+          </button>
+        ) : (
+          <div className="card vatp-convert">
+            <div className="mmf-switchrow">
+              <div className="mmf-switchtext">
+                <strong>{t('充币自动兑换')}</strong>
+                <span>
+                  {vatpOn
+                    ? t('已开启：入账后按平台报价自动兑换为港币，转入平台钱包。')
+                    : t('开启后，充币入账即按平台报价自动兑换为港币（HKD）。')}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={vatpOn}
+                aria-label={t('充币自动兑换')}
+                className={`mmf-switch${vatpOn ? ' is-on' : ''}`}
+                onClick={toggleVatp}
+              >
+                <i aria-hidden="true" />
+              </button>
+            </div>
           </div>
-        </div>
+        )
       ) : null}
-
       <p className="hb-cw-account hb-cw-account--foot">
         {t('由 {entity} 保管').replace('{entity}', providerName(lang))}
       </p>

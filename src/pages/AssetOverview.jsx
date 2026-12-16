@@ -11,7 +11,7 @@ import {
 import { authNudgeState } from '../lib/accountStatus';
 import { fmtCryptoExact } from '../components/CryptoBits';
 import { useLang } from '../i18n';
-import { isFeatureHidden, isFeatureLocked, featureEntry } from '../mock/features';
+import { isFeatureHidden, isFeatureLocked, featureEntry, featureState } from '../mock/features';
 import { HbButton } from '../ui/components';
 import ServiceGate from '../components/ServiceGate';
 import '../ui/tokens.css';
@@ -74,8 +74,12 @@ export default function AssetOverview({ navigate, initialTab }) {
   const mandateActive = !mandateHidden && mandate.state === 'active' && !!mandate.portfolio;
 
   // 数字资产：托管账户里的钱，属于资金但不是基金主体保管；未开通就不计入。
-  const cryptoLocked = isFeatureLocked('crypto');
-  const crypto = !cryptoLocked && cryptoModuleEnabled && hasAgreedDigitalAssets() ? cryptoPortfolioOf() : null;
+  // 2026-12-16 能力开关：hidden 连数币签一起收掉；locked 保留数币签作「即将开放」信号（空态预告）；
+  // live 才计算并展示余额与动作（红线：crypto 隐藏时资产页不能露出任何数币痕迹）。
+  const cryptoState = featureState('crypto');
+  const cryptoHidden = cryptoState === 'hidden';
+  const cryptoLocked = cryptoState === 'locked';
+  const crypto = cryptoState === 'live' && cryptoModuleEnabled && hasAgreedDigitalAssets() ? cryptoPortfolioOf() : null;
 
   // 法币总额 = 现金（+ 委托账户，若开通）。数字资产单独成 tab，不再并入这个数。
   const cashTotalHKD = p.cashHKD + (mandateActive ? mandate.portfolio.totalHKD : 0);
@@ -107,13 +111,15 @@ export default function AssetOverview({ navigate, initialTab }) {
     : (cashTotalHKD === 0 && crypto ? 'crypto' : 'fiat');
   // 选过「全部」但数币已清零（卖光 / 未签协议）时回落默认签：
   // 否则三枚只剩两枚，没有任何一枚是选中态。
-  const tab = !tabPref || (tabPref === 'all' && !hasCryptoBalance) ? defaultTab : tabPref;
+  const tab = cryptoHidden
+    ? defaultTab
+    : (!tabPref || (tabPref === 'all' && !hasCryptoBalance) ? defaultTab : tabPref);
   const isAll = tab === 'all';
   const isCrypto = tab === 'crypto';
   const assetTabs = [
     ...(hasCryptoBalance ? [{ key: 'all', label: t('全部') }] : []),
     { key: 'fiat', label: t('法币') },
-    { key: 'crypto', label: t('数币') },
+    ...(cryptoHidden ? [] : [{ key: 'crypto', label: t('数币') }]),
   ];
   const total = isAll ? cashTotalHKD + cryptoTotalHKD : isCrypto ? cryptoTotalHKD : cashTotalHKD;
   // 「全部」标签与 PRD §5.5（两签不合并成「总资产」）对齐：写「合计」不写「总资产」。
