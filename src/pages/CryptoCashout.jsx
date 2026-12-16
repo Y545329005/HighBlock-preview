@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, ArrowLeft, ArrowDownUp, Banknote, Check,
+  AlertTriangle, ArrowLeft, ArrowDownUp, Banknote, Check, ChevronDown,
 } from 'lucide-react';
 import {
   bankCards, BANK_CARD_STATUS, conversionConfig, cryptoAssets,
@@ -31,8 +31,8 @@ export default function CryptoCashout({ navigate, goBack, setToast }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [acked, setAcked] = useState(false);
   const [error, setError] = useState('');
-  const [picker, setPicker] = useState(null); // 'asset' | null
-  const [showFees, setShowFees] = useState(false);
+  const [picker, setPicker] = useState(null); // 'asset' | 'card' | null
+  const [feesOpen, setFeesOpen] = useState(false);
   const [nonce, setNonce] = useState(0);
   const [nowTick, setNowTick] = useState(Date.now());
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function CryptoCashout({ navigate, goBack, setToast }) {
   const cards = bankCards.filter((c) => c.userId === currentUser.id
     && c.whitelistStatus === BANK_CARD_STATUS.VERIFIED
     && conversionConfig.fiats.includes(c.currency));
-  const card = cards.find((c) => c.id === cardId) || null;
+  const card = cards.find((c) => c.id === cardId) || cards[0] || null;
   const fiat = card ? card.currency : 'HKD';
   const assets = cryptoAssets.filter((a) => conversionConfig.assets.includes(a.code));
 
@@ -187,36 +187,26 @@ export default function CryptoCashout({ navigate, goBack, setToast }) {
             ) : null}
           </div>
           {quote.ok ? (
-            <button type="button" className="xch-fees-toggle" onClick={() => setShowFees((v) => !v)}>
+            <button type="button" className="xch-fees-toggle" onClick={() => setFeesOpen(true)}>
               {t('费用说明')}<span aria-hidden="true">›</span>
             </button>
           ) : null}
-          {showFees && quote.ok ? (
-            <div className="xch-fees">
-              <div className="hb-kv"><span>{t('参考汇率')}</span><b>1 {asset} = {quote.rate} {fiat}</b></div>
-              <div className="hb-kv"><span>{t('点差')}</span><b>{quote.spreadPct}%</b></div>
-              <div className="hb-kv"><span>{t('转换手续费')} {quote.feePct}%</span><b>{quote.feeAmount.toFixed(2)} {quote.feeUnit}</b></div>
-              <div className="hb-kv"><span>{t('网络费')}</span><b>{quote.networkFee} {asset}</b></div>
-              <div className="hb-kv"><span>{t('出金手续费')} {wdQuote.rate}%</span><b>{wdQuote.fee.toFixed(2)} {fiat}</b></div>
-            </div>
-          ) : null}
           <div className="xch-sub">{t('收款户口')}</div>
-          {cards.length ? cards.map((c) => (
+          {card ? (
             <button
-              key={c.id}
               type="button"
-              className={`hb-listrow convert-pick${cardId === c.id ? ' is-on' : ''}`}
-              aria-pressed={cardId === c.id}
-              onClick={() => { setCardId(c.id); setError(''); }}
+              className="xch-pick"
+              aria-label={t('选择收款户口')}
+              onClick={() => setPicker('card')}
             >
               <span className="hb-listrow-icon" aria-hidden="true"><Banknote size={15} /></span>
               <span className="hb-listrow-label">
-                <span className="hb-listrow-title">{c.bank}</span>
-                <span className="hb-listrow-sub">{c.maskedNo} · {c.currency}</span>
+                <span className="hb-listrow-title">{card.bank}</span>
+                <span className="hb-listrow-sub">{card.maskedNo} · {card.currency}</span>
               </span>
-              {cardId === c.id ? <Check size={16} className="hb-checkmark" aria-hidden="true" /> : null}
+              <ChevronDown size={16} className="xch-pick-chev" aria-hidden="true" />
             </button>
-          )) : (
+          ) : (
             <button type="button" className="convert-empty" onClick={() => navigate('#bank-cards')}>
               {t('还没有可用的收款户口')} · {t('去添加')}
             </button>
@@ -249,6 +239,43 @@ export default function CryptoCashout({ navigate, goBack, setToast }) {
           </button>
         ))}
       </HbSheet>
+      <HbSheet open={picker === 'card'} title={t('选择收款户口')} onClose={() => setPicker(null)}>
+        {cards.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={`hb-listrow convert-pick${cardId === c.id ? ' is-on' : ''}`}
+            aria-pressed={cardId === c.id}
+            onClick={() => { setCardId(c.id); setError(''); setPicker(null); }}
+          >
+            <span className="hb-listrow-icon" aria-hidden="true"><Banknote size={15} /></span>
+            <span className="hb-listrow-label">
+              <span className="hb-listrow-title">{c.bank}</span>
+              <span className="hb-listrow-sub">{c.maskedNo} · {c.currency}</span>
+            </span>
+            {cardId === c.id ? <Check size={16} className="hb-checkmark" aria-hidden="true" /> : null}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="convert-empty"
+          style={{ marginTop: 'var(--hb-s4)' }}
+          onClick={() => { setPicker(null); navigate('#bank-cards'); }}
+        >
+          {t('管理银行户口')}
+        </button>
+      </HbSheet>
+      {quote.ok ? (
+        <HbSheet open={feesOpen} title={t('费用说明')} onClose={() => setFeesOpen(false)}>
+          <div className="xch-fees xch-fees--sheet">
+            <div className="hb-kv"><span>{t('参考汇率')}</span><b>1 {asset} = {quote.rate} {fiat}</b></div>
+            <div className="hb-kv"><span>{t('点差')}</span><b>{quote.spreadPct}%</b></div>
+            <div className="hb-kv"><span>{t('转换手续费')} {quote.feePct}%</span><b>{quote.feeAmount.toFixed(2)} {quote.feeUnit}</b></div>
+            <div className="hb-kv"><span>{t('网络费')}</span><b>{quote.networkFee} {asset}</b></div>
+            <div className="hb-kv"><span>{t('出金手续费')} {wdQuote.rate}%</span><b>{wdQuote.fee.toFixed(2)} {fiat}</b></div>
+          </div>
+        </HbSheet>
+      ) : null}
       <HbSheet open={confirmOpen && quote.ok} title={t('确认出金')} onClose={() => setConfirmOpen(false)}>
         <div className="hb-sheet-sub">
           <p className="hb-sheet-sub-title">{fmtCrypto(Number(amount))} {asset}</p>
@@ -272,7 +299,7 @@ export default function CryptoCashout({ navigate, goBack, setToast }) {
         </HbButton>
       </HbSheet>
       <p className="hb-cw-account hb-cw-account--foot">
-        {t('数字资产兑换及出金服务由 {entity} 提供').replace('{entity}', VATP_ENTITY)}
+        {t('数字资产兑换及出金服务由 {entity} 提供').replace('{entity}', t(VATP_ENTITY))}
       </p>
     </div>
   );

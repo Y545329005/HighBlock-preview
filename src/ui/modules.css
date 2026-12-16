@@ -2307,6 +2307,27 @@
   color: var(--hb-text);
 }
 .xch-fees { margin-top: 4px; }
+/* 费用说明抽屉内：与弹层头拉开一档，行式沿用 .hb-kv */
+.xch-fees--sheet { margin-top: var(--hb-s2); }
+/* 收款户口下拉触发框（2026-12-16）：户口取消张数上限后改为下拉，一行显示当前户口 */
+.xch-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--hb-s3);
+  width: 100%;
+  margin-top: var(--hb-s2);
+  padding: var(--hb-s2) var(--hb-s3);
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r1);
+  background: var(--hb-bg);
+  font: inherit;
+  color: var(--hb-text);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.xch-pick:active { background: var(--hb-panel); }
+.xch-pick .hb-listrow-label { flex: 1; min-width: 0; }
+.xch-pick-chev { flex: none; color: var(--hb-muted); }
 /* 费用入口单独一行：与报价倒计时同排时两者挤在一起，读起来像一句话 */
 .xch-fees-toggle {
   display: inline-flex;

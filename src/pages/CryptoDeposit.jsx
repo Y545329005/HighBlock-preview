@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertTriangle, ArrowLeft, ChevronRight, Clock3, Copy, Check, RefreshCw,
+  AlertTriangle, ArrowLeft, Clock3, Copy, Check, RefreshCw,
 } from 'lucide-react';
 import {
   cryptoAssetOf, cryptoAssets, cryptoChainOf, cryptoChains,
-  inboundAddressOf, latestCryptoDeposit, simulateAssignInboundAddress, advanceCryptoDeposit,
-  cryptoTimeLeft, currentUser, logCryptoCall,
+  inboundAddressOf, simulateAssignInboundAddress, advanceCryptoDeposit,
+  currentUser, logCryptoCall,
   conversionConfig, vatpAutoConvert, hasAgreedVatp, agreeVatpAutoConvert, setVatpAutoConvert,
 } from '../mock/data';
 import { useLang } from '../i18n';
 import { providerName } from '../mock/services';
 import { HbButton, HbSheet } from '../ui/components';
-import { CryptoAssetIcon, cryptoDepositMeta, fmtCrypto, fmtTimeLeft, useCopy } from '../components/CryptoBits';
+import { CryptoAssetIcon, useCopy } from '../components/CryptoBits';
 import '../ui/tokens.css';
 import '../ui/kit.css';
 import '../ui/bridge.css';
@@ -56,17 +56,11 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
   const chain = cryptoChainOf(chainId);
   const chains = asset ? asset.chainIds.map(id => cryptoChains[id]) : [];
   const address = inboundAddressOf(currentUser.id, chainId);
-  const deposit = address ? latestCryptoDeposit(currentUser.id, assetCode, chainId) : null;
-  const left = cryptoTimeLeft(deposit && deposit.availableAt);
 
   useEffect(() => {
     logCryptoCall('查询充值地址与最近入金', { userId: currentUser.id, chain: chainId, asset: assetCode });
   }, [chainId, assetCode]);
 
-  useEffect(() => {
-    const timer = setInterval(() => setTick(v => v + 1), 60000);
-    return () => clearInterval(timer);
-  }, []);
 
   const pickAsset = (code) => {
     setAssetCode(code);
@@ -75,7 +69,6 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
   };
 
   const addressStatus = address ? address.status : 'missing';
-  const statusMeta = cryptoDepositMeta(deposit);
 
   return (
     <div className="page crypto-page hb-app">
@@ -186,45 +179,6 @@ export default function CryptoDeposit({ navigate, goBack, param }) {
             </span>
           </p>
 
-          {deposit && (
-            <div className="card crypto-status-card">
-              <div className="crypto-status-head">
-                <div>
-                  <span className="crypto-status-k">{t('最近一笔')}</span>
-                  <strong className="crypto-status-amount">{fmtCrypto(deposit.amount)} {deposit.asset}</strong>
-                </div>
-                <span className={`crypto-chip is-${statusMeta.tone}`}>{t(statusMeta.label)}</span>
-              </div>
-
-              {deposit.status === 'confirming' && (
-                <>
-                  <div className="crypto-progress">
-                    <span style={{ width: `${Math.min(100, (deposit.confirmations / deposit.required) * 100)}%` }} />
-                  </div>
-                  <p className="crypto-status-note">
-                    {t('确认数')} {deposit.confirmations}/{deposit.required}
-                  </p>
-                </>
-              )}
-
-              {deposit.status === 'credited' && (
-                <p className="crypto-status-note">
-                  {deposit.availableAt && left && !left.expired
-                    ? `${t('已入账，T+1 解锁，约 {time}后可提').replace('{time}', fmtTimeLeft(left, t))}`
-                    : t('已入账，可提币')}
-                </p>
-              )}
-
-              {['reversed', 'unmatched', 'wrong_asset', 'under_min'].includes(deposit.status) && (
-                <p className="crypto-status-note">{deposit.reason || t('该笔充币需要人工处理，请联系客服')}</p>
-              )}
-
-              <button type="button" className="crypto-text-link" onClick={() => navigate('#crypto-records')}>
-                {t('查看全部记录')}
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          )}
         </>
       )}
 

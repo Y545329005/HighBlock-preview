@@ -4425,4 +4425,6 @@ export const en = {
   '数币出金到银行户口': 'Crypto cash-out to bank account',
   '充币自动兑换、提币到银行户口与法币转数币出金。': 'Auto-convert deposits, withdraw to bank accounts, and cash out crypto for fiat.',
   '数币法币通道': 'Digital-fiat gateway',
+  '选择收款户口': 'Select receiving account',
+  'BitV 集团持牌实体': 'BitV Group licensed entity',
 };

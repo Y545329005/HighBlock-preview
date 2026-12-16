@@ -5762,6 +5762,8 @@
 /* 子页面页脚的同一条披露（充值 / 记录）：与内容拉开一档，不挤在操作上 */
 .hb-cw-account--foot {
   margin-top: var(--hb-s5);
+  padding: 0 var(--hb-s4);
+  text-align: center;
 }
 
 /* 未通过身份认证：四档置灰保留，记录仍可读——不给「整块消失」的断头路 */
