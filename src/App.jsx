@@ -531,7 +531,7 @@ export default function App() {
             {/* 基金产品：抽屉走 param2（#admin/fund-products/{id}）。
                 2026-10-28 教训：渲染分支必须把 navigate/detailId 传全——少传不报错、功能静默失效 */}
             {effectiveSub === 'fund-products' && <AdminFundProducts admin={adminUser} detailId={hash.param2} navigate={navigate} />}
-            {effectiveSub === 'convert' && <AdminConvert admin={adminUser} />}
+            {effectiveSub === 'convert' && <AdminConvert admin={adminUser} navigate={navigate} detailId={hash.param2} />}
             {effectiveSub === 'cies' && <AdminCies admin={adminUser} />}
             {effectiveSub === 'fund-trades' && (
               <AdminFundTrades

@@ -11,6 +11,7 @@ import {
   resolveSuitabilityReview,
   suitabilityReviewValidUntil,
 } from '../mock/data';
+import { projectOrderStatusOf } from '../lib/projectOrderStatus';
 import { useDrawerFocus } from './useDrawerFocus';
 
 // 项目认购订单（2026-12-05 · 项目线上认购的后台对手方）
@@ -19,11 +20,21 @@ import { useDrawerFocus } from './useDrawerFocus';
 //  · 认购订单：问卷是意向、订单是钱，状态与金额口径都不同，不能并进问卷记录；
 //  · 适当性复核：RPQ 低于产品评级时转 RO 人工审核，通过后才允许认购（不冻结资金）。
 // 复核单 id 以 SR 开头、订单以 PO 开头，抽屉按前缀分流，避免两套选中态打架。
-const STATUS = {
-  pending_confirm: { label: '待定价确权', cls: 'admin-pending-badge' },
-  confirmed: { label: '已确权', cls: 'admin-ok-badge' },
-  refunded: { label: '未获配 · 已退款', cls: 'admin-muted-badge' },
-  cancelled: { label: '已撤销', cls: 'admin-muted-badge' },
+// 订单状态映射统一读 lib/projectOrderStatus（与 APP 同源；2026-12-16 对齐）：
+// signed / frozen / pending_confirm 都归「处理中」，不再本地另写一份漏掉上游状态；
+// 后台动作仍只对 pending_confirm 执行。
+const ORDER_TONE_CLS = {
+  gold: 'admin-pending-badge',
+  ok: 'admin-ok-badge',
+  plain: 'admin-muted-badge',
+};
+const orderStatusMeta = (status, long = false) => {
+  const meta = projectOrderStatusOf(status);
+  return {
+    label: long ? meta.detail : meta.label,
+    cls: ORDER_TONE_CLS[meta.tone] || 'admin-muted-badge',
+    group: meta.group,
+  };
 };
 const REVIEW_STATUS = {
   pending: { label: '待审核', cls: 'admin-pending-badge' },
@@ -60,8 +71,8 @@ export default function AdminProjectOrders({ navigate, detailId, admin }) {
   const q = keyword.trim().toLowerCase();
   const orderRows = projectOrders
     .filter((o) => {
-      if (filter === 'pending' && o.status !== 'pending_confirm') return false;
-      if (filter === 'done' && !['confirmed', 'refunded', 'cancelled'].includes(o.status)) return false;
+      const group = projectOrderStatusOf(o.status).group;
+      if (filter !== 'all' && group !== filter) return false;
       if (!q) return true;
       const title = getProjectById(o.projectId)?.title || '';
       return `${o.id} ${o.userName || ''} ${o.userId} ${title}`.toLowerCase().includes(q);
@@ -117,20 +128,19 @@ export default function AdminProjectOrders({ navigate, detailId, admin }) {
       </div>
 
       <div className="admin-filter-row">
-        <button className={`admin-filter-btn ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
+        <button className={`admin-filter-btn ${tab === 'orders' ? 'active' : ''}`} onClick={() => { setTab('orders'); setFilter('all'); }}>
           认购订单
         </button>
-        <button className={`admin-filter-btn ${tab === 'reviews' ? 'active' : ''}`} onClick={() => setTab('reviews')}>
+        <button className={`admin-filter-btn ${tab === 'reviews' ? 'active' : ''}`} onClick={() => { setTab('reviews'); setFilter('all'); }}>
           适当性复核{pendingReviews > 0 ? ` (${pendingReviews})` : ''}
         </button>
       </div>
 
       <div className="admin-filter-row">
-        {[
-          ['all', '全部'],
-          ['pending', tab === 'orders' ? '待确权' : '待审核'],
-          ['done', '已结束'],
-        ].map(([k, label]) => (
+        {(tab === 'orders'
+          ? [['all', '全部'], ['active', '处理中'], ['done', '已确权'], ['closed', '已结束']]
+          : [['all', '全部'], ['pending', '待审核'], ['done', '已结束']]
+        ).map(([k, label]) => (
           <button
             key={k}
             className={`admin-filter-btn ${filter === k ? 'active' : ''}`}
@@ -164,7 +174,7 @@ export default function AdminProjectOrders({ navigate, detailId, admin }) {
           </div>
           {orderRows.map((o) => {
             const project = getProjectById(o.projectId);
-            const st = STATUS[o.status] || STATUS.pending_confirm;
+            const st = orderStatusMeta(o.status);
             return (
               <div
                 key={o.id}
@@ -285,8 +295,9 @@ export default function AdminProjectOrders({ navigate, detailId, admin }) {
             <button className="btn-icon" onClick={goList} aria-label="关闭"><X size={18} /></button>
           </div>
           <div className="admin-drawer-body">
+            {msg ? <p className="form-error" style={{ marginBottom: 12 }}>{msg}</p> : null}
             <div className="admin-kv">
-              <span>状态</span><strong>{(STATUS[selected.status] || STATUS.pending_confirm).label}</strong>
+              <span>状态</span><strong>{orderStatusMeta(selected.status, true).label}</strong>
               <span>客户</span><strong>{selected.userName || selected.userId}（{selected.userId}）</strong>
               <span>项目</span><strong>{getProjectById(selected.projectId)?.title || selected.projectId}</strong>
               <span>认购金额</span><strong>{sym(selected.currency)}{formatExactAmount(selected.amount)}</strong>
@@ -315,6 +326,8 @@ export default function AdminProjectOrders({ navigate, detailId, admin }) {
                   <Check size={14} /> 确权生效
                 </button>
               </div>
+            ) : projectOrderStatusOf(selected.status).group === 'active' ? (
+              <p className="text-muted text-sm">该订单为上游历史状态，仅展示；待确权后可执行确权 / 退款 / 撤销。</p>
             ) : (
               <p className="text-muted text-sm">该订单已结束，不可再操作。</p>
             )}
@@ -329,6 +342,7 @@ export default function AdminProjectOrders({ navigate, detailId, admin }) {
             <button className="btn-icon" onClick={goList} aria-label="关闭"><X size={18} /></button>
           </div>
           <div className="admin-drawer-body">
+            {msg ? <p className="form-error" style={{ marginBottom: 12 }}>{msg}</p> : null}
             <div className="admin-kv">
               <span>状态</span><strong>{(REVIEW_STATUS[reviewSelected.status] || REVIEW_STATUS.pending).label}</strong>
               <span>客户</span><strong>{reviewSelected.userName || reviewSelected.userId}（{reviewSelected.userId}）</strong>

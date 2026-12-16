@@ -2106,6 +2106,11 @@ export function updateConsultLead(id, patch = {}, { operator = '运营后台' } 
     const allowed = CONSULT_LEAD_NEXT[row.status] || [];
     if (!allowed.includes(nextStatus)) return { ok: false, error: `不能从「${consultLeadStatusMeta[row.status]?.label || row.status}」改为「${consultLeadStatusMeta[nextStatus]?.label || nextStatus}」` };
   }
+  // 关闭线索原因必填（PRD §6.5）：写入跟进备注，空备注不得关闭。
+  if (nextStatus === CONSULT_LEAD_STATUS.CLOSED && row.status !== CONSULT_LEAD_STATUS.CLOSED) {
+    const reason = patch.note !== undefined ? String(patch.note || '').trim() : String(row.note || '').trim();
+    if (!reason) return { ok: false, error: '关闭线索需填写原因' };
+  }
   const before = { status: row.status, managerId: row.managerId };
   if (patch.status != null) row.status = nextStatus;
   if (patch.managerId !== undefined) {
@@ -9599,8 +9604,8 @@ export const roleMenuKeys = {
   // 超级管理员 = 最高权限：全部菜单（2026-08-15 用户确认"所有页面所有功能都有"——my-clients 原 advisor 专属，补上）；锁定不可编辑
   // 2026-10-16 口径修订：问卷记录恢复（意向收集链），其余资金/交易/投后 10 key 保持摘除
   // 2026-11-17 IA 收敛：mandate-* 四 key + special-subs → mandate / fund-trades
-  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders'],
-  ops: ['projects', 'events', 'registrations', 'subscriptions', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders'],
+  super: ['kyc', 'pi', 'users', 'my-clients', 'leads', 'cies', 'projects', 'events', 'registrations', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'crypto', 'broadcast', 'messages', 'audit', 'roles', 'admins', 'features', 'config', 'project-orders'],
+  ops: ['projects', 'events', 'registrations', 'publish', 'insights', 'documents', 'fund-products', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'funds', 'broadcast', 'users', 'leads', 'cies', 'features', 'config', 'project-orders'],
   // 法务 / RO（2026-11-27 本地闭环）：各限审本节点（legal=节点1 审阅、ro=节点2 签发即发布），
   // 审批动作在发布审批页抽屉；提交/撤销/编辑仍归 ops/super
   legal: ['publish'],
@@ -9608,9 +9613,9 @@ export const roleMenuKeys = {
   // 合规角色：KYC审核 + PI认证 + 用户管理 + 问卷记录 + 审计日志（交易监控类 7 key 随资金流下线摘除）
   // 2026-11-13：委托协议归合规（协议档案由合规登记、super 复核）+ 委托账户授权复核（Maker-Checker 的 Checker）
   // 2026-11-17：委托域收成一页（mandate），协议台账在账户签内，合规仍管登记与授权复核
-  compliance: ['kyc', 'pi', 'users', 'subscriptions', 'mandate', 'audit', 'project-orders', 'crypto', 'cies'],
+  compliance: ['kyc', 'pi', 'users', 'mandate', 'audit', 'project-orders', 'crypto', 'cies'],
   // 客服：看问卷 + 客户账户 + 通知触达（主动）+ 客户消息（响应式 1v1 咨询，2026-08-24）；不跟进线索（线索是顾问的职责）
-  service: ['subscriptions', 'users', 'broadcast', 'messages'],
+  service: ['users', 'broadcast', 'messages'],
   // 财务专员：资金核销（充值到账/提现打款/换汇确认）+ 基金交易确认（2026-10-28 一期闭环恢复）
   // 2026-11-13：委托交易与估值、日结单与月报归财务（估值留痕 + 费用扣减 + 每日快照）→ 2026-11-17 收进 mandate 一页
   finance: ['funds', 'fund-trades', 'convert', 'mandate', 'mandate-daily', 'mandate-monthly', 'statement-issue', 'crypto'],
@@ -15159,6 +15164,7 @@ export function submitConversionOrder({
     createdAt: now,
     updatedAt: now,
     source,               // 来源标记（vatp-cashout / vatp-auto-convert；空 = 常规转换）
+    operator: operator || (isVatpSource ? '数币法币通道' : ''), // 执行者（VATP 来源单由数币法币通道执行）
     history: [{ type: 'submitted', timestamp: now, actor: operator || 'user', note: '提交数法转换申请' }],
   };
 
@@ -15206,6 +15212,7 @@ export function approveConversionOrder(id, { operator = '运营后台' } = {}) {
     cryptoBalances[rec.userId][rec.asset] = bucket;
   }
   rec.status = CONVERSION_STATUS.COMPLETED;
+  rec.operator = operator;
   rec.updatedAt = formatNow();
   rec.history.push({ type: 'completed', timestamp: rec.updatedAt, actor: operator, note: '运营复核通过并执行' });
   logAudit({ operator, category: 'crypto', action: 'convert-approve', target: rec.businessNo, targetId: rec.id, note: '转换执行完成' });
@@ -15256,12 +15263,14 @@ export function submitVatpCashout({ asset, amount, cardId, userId = myUid() }) {
 export function rejectConversionOrder(id, { operator = '运营后台', reason = '' } = {}) {
   const rec = conversionOrders.find((o) => o.id === id);
   if (!rec || rec.status !== CONVERSION_STATUS.PENDING) return { ok: false, error: '订单状态不允许驳回' };
+  if (!String(reason || '').trim()) return { ok: false, error: '请填写驳回原因' };
   if (rec.direction === CONVERT_DIRECTION.CRYPTO_TO_FIAT) {
     const bucket = cryptoBalances[rec.userId] && cryptoBalances[rec.userId][rec.asset];
     if (bucket) bucket.frozen = Math.max(0, Number(bucket.frozen || 0) - rec.amount);
   }
   rec.status = CONVERSION_STATUS.REJECTED;
-  rec.rejectReason = String(reason || '').trim() || '复核未通过';
+  rec.rejectReason = String(reason || '').trim();
+  rec.operator = operator;
   rec.updatedAt = formatNow();
   rec.history.push({ type: 'rejected', timestamp: rec.updatedAt, actor: operator, note: rec.rejectReason });
   logAudit({ operator, category: 'crypto', action: 'convert-reject', target: rec.businessNo, targetId: rec.id, note: rec.rejectReason });

@@ -140,7 +140,12 @@ function FundRequestTable({ variant, tab, rows, isSearching, reqFilter, navigate
             tabIndex={0}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(r.id); } }}
           >
-            <span className="col-id">{r.orderNo}</span>
+            <span className="col-id">
+              {r.orderNo}
+              {r.source === 'vatp-cashout' ? (
+                <span className="text-muted text-sm" style={{ display: 'block' }}>VATP 出金</span>
+              ) : null}
+            </span>
             <span className="col-name"><strong>{r.userName}</strong></span>
             <span className={cfg.amountClass || 'col-amount'}>{cfg.amount(r)}</span>
             <span className="col-date">{pending ? r.createdAt : r.handledAt}</span>
@@ -420,6 +425,12 @@ function RequestDrawer({ kind, req, onClose, onApprove, onReject, onRequestEvide
           {/* 2026-11-09：核销即户口资料核对点——到账付款人姓名必须与本行实名一致（银行入账记录，伪造不了） */}
           {kind === 'deposit' && req.userName && <div className="kyc-review-row"><span>客户实名</span><strong>{req.userName}</strong></div>}
           {req.method && <div className="kyc-review-row"><span>通道</span><strong>{req.method}</strong></div>}
+          {req.source === 'vatp-cashout' && (
+            <div className="kyc-review-row">
+              <span>来源</span>
+              <strong>数币法币通道 · VATP 出金{req.linkedConversionId ? `（兑换单 ${req.linkedConversionId}）` : ''}</strong>
+            </div>
+          )}
           <div className="kyc-review-row"><span>{kind === 'deposit' ? '付款银行' : '收款银行'}</span><strong>{req.bank || '—'}</strong></div>
           <CardNoRow value={req.cardNo} operator={operator} targetId={req.id} label={kind === 'deposit' ? '付款户口号码' : '收款户口号码'} />
           <div className="kyc-review-row"><span>申请单号</span><strong className="date-iso">{req.orderNo}</strong></div>

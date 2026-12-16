@@ -3767,6 +3767,15 @@
   margin-left: auto;
 }
 .fund-product-meta-actions .btn { height: 34px; padding: 0 var(--space-3); font-size: var(--text-sm); }
+.admin-risk-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
 .fund-product-meta-hint {
   margin: 0;
   padding: var(--space-2) var(--space-6);
@@ -4921,11 +4930,13 @@
   .admin-feature-row { align-items: flex-start; flex-direction: column; gap: 8px; }
 }
 
-/* 数法转换订单表（2026-12-10）：7 列固定模板，表头与行同为 grid 才对齐 */
+/* 数法转换订单表（2026-12-10；2026-12-16 补来源 / 客户 / 有效汇率，7 列模板）：表头与行同为 grid 才对齐 */
 .admin-table--convert .admin-table-header,
 .admin-table--convert .admin-table-row {
-  grid-template-columns: 1.15fr 0.85fr 1fr 1fr 1.25fr 0.85fr 1.15fr;
+  grid-template-columns: 1.15fr 0.8fr 1fr 1.25fr 1.25fr 0.8fr 0.55fr;
 }
+.admin-table--convert .admin-table-row { cursor: pointer; }
+.admin-table--convert .admin-table-row:hover { background: var(--bg); }
 .admin-num { font-variant-numeric: tabular-nums; }
 
 /* 投资移民文件工单（2026-12-10）：7 列固定模板 */

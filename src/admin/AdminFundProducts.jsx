@@ -427,6 +427,18 @@ export default function AdminFundProducts({ admin, detailId, navigate }) {
         <label>产品介绍与投资策略（APP 详情页展示）</label>
         <textarea className="form-input" rows={3} value={form.description} onChange={e => set('description', e.target.value)} />
       </div>
+      {!isNew && selected && Array.isArray(selected.riskPoints) && selected.riskPoints.length > 0 && (
+        <div className="form-group">
+          <label>风险要点（APP 详情页展示 · 只读）</label>
+          <ul className="admin-risk-list">
+            {selected.riskPoints.map((r, i) => {
+              const text = typeof r === 'string' ? r : (r?.zh || r?.en || '');
+              return text ? <li key={i}>{text}</li> : null;
+            })}
+          </ul>
+          <div className="admin-form-hint">风险要点由法务定稿维护，已按 PRD v1.5.1 移出编辑表单，当前后台仅作展示。</div>
+        </div>
+      )}
     </div>
   );
 

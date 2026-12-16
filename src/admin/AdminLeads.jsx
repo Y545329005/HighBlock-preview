@@ -221,6 +221,9 @@ export default function AdminLeads({ admin }) {
               <button className="btn-icon" title="关闭" aria-label="关闭" onClick={() => setSelected(null)}><X size={16} /></button>
             </div>
             <div className="admin-drawer-body">
+              {msg ? (
+                <p className={msg.includes('需') || msg.includes('失败') ? 'form-error' : 'admin-form-hint'} style={{ marginBottom: 12 }}>{msg}</p>
+              ) : null}
               <div className="detail-stat-row">
                 <div className="detail-stat"><span className="detail-stat-label">状态</span><span className="detail-stat-value">{statusBadge(selected.status)}</span></div>
                 <div className="detail-stat"><span className="detail-stat-label">渠道</span><span className="detail-stat-value">{CONSULT_CHANNEL_LABELS[selected.channel] || selected.channel}</span></div>
@@ -298,7 +301,10 @@ export default function AdminLeads({ admin }) {
               {(selected.status === CONSULT_LEAD_STATUS.NEW || selected.status === CONSULT_LEAD_STATUS.CONTACTED) && (
                 <button
                   className="btn btn-md btn-secondary"
-                  onClick={() => apply({ status: CONSULT_LEAD_STATUS.CLOSED, note: note.trim() }, '线索已关闭')}
+                  onClick={() => {
+                    if (!note.trim()) { setMsg('关闭线索需填写原因（写入跟进备注）'); return; }
+                    apply({ status: CONSULT_LEAD_STATUS.CLOSED, note: note.trim() }, '线索已关闭');
+                  }}
                 >
                   <XCircle size={15} /> 关闭线索
                 </button>
