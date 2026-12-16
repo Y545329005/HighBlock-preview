@@ -229,6 +229,24 @@ export default function Cies({ navigate, goBack, setToast }) {
           <p className="cies-boundary">
             {t('仅涵盖本平台持有的资产与交易；净资产与获许投资资格由您的执业会计师核证，平台不判断，亦不代办入境申请。')}
           </p>
+          <div className="cies-block">
+            <h2>{t('办理流程')}</h2>
+            <ol className="cies-steps">
+              <li className="cies-step"><span className="cies-step-num">01</span><span className="cies-step-text">{t('提交申请')}</span></li>
+              <li className="cies-step"><span className="cies-step-num">02</span><span className="cies-step-text">{t('平台签发')}</span></li>
+              <li className="cies-step"><span className="cies-step-num">03</span><span className="cies-step-text">{t('交由执业会计师核证')}</span></li>
+            </ol>
+          </div>
+          <div className="cies-block">
+            <h2>{t('签发机构')}</h2>
+            <div className="cies-facts">
+              <div className="cies-fact"><span>{t('牌照')}</span><b>{t('SFC 第 1、4、9 类受规管活动（NO. BWW124）')}</b></div>
+              <div className="cies-fact"><span>{t('公司')}</span><b>HighBlock Securities Limited</b></div>
+            </div>
+          </div>
+          <div className="cies-cta">
+            <HbButton block onClick={() => navigate('#advisor')}>{t('预约客户经理')} ›</HbButton>
+          </div>
         </div>
       </div>
 
@@ -367,7 +385,7 @@ export default function Cies({ navigate, goBack, setToast }) {
             </div>
           ) : null}
 
-          <p className="cies-fine">{t('签发后不可修改，需作废重开；金额以基准日收市价为准。')}</p>
+          <p className="cies-fine">{t('签发后不可修改，需作废重开；金额以基准日估值为准。')}</p>
           {error ? <p className="cies-error">{t(error)}</p> : null}
           <HbButton block onClick={submit}>{t('提交申请')}</HbButton>
         </div>

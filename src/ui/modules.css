@@ -2483,6 +2483,25 @@ button.cies-doc-latest:active { opacity: 0.7; }
 .cies-rules { display: flex; flex-direction: column; }
 .cies-ref-sub { margin: var(--hb-s3) 0 0; font-size: var(--hb-text-xs); font-weight: 600; color: var(--hb-muted); }
 .cies-boundary { margin: var(--hb-s5) 0 0; font-size: var(--hb-text-xs); line-height: 1.6; color: var(--hb-muted); }
+/* 信息型落地段（2026-12-16 · 效果稿方案 A + 配色 ① 全页轻底）：
+   证明清单之下补办理流程与出具主体，CTA 用浅金底，深蓝只留在按钮。 */
+.cies-block { margin-top: var(--hb-s6); padding-top: var(--hb-s4); border-top: 1px solid var(--hb-line); }
+.cies-block h2 { margin: 0 0 var(--hb-s3); font-size: var(--hb-text-md); font-weight: 700; color: var(--hb-text); }
+.cies-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--hb-s3); }
+.cies-step { display: flex; align-items: center; gap: var(--hb-s2); }
+.cies-step-num {
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--hb-gold-soft); color: var(--hb-gold-text);
+  font-size: var(--hb-text-xs); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.cies-step-text { font-size: var(--hb-text-base); font-weight: 600; color: var(--hb-text); }
+.cies-facts { display: flex; flex-direction: column; }
+.cies-fact { display: flex; gap: var(--hb-s3); padding: 10px 0; font-size: var(--hb-text-base); line-height: 1.55; }
+.cies-fact + .cies-fact { border-top: 1px solid var(--hb-line); }
+.cies-fact span { flex: none; width: 38px; color: var(--hb-muted); }
+.cies-fact b { font-weight: 500; }
+.cies-cta { margin-top: var(--hb-s6); }
 
 /* 证明单据（A4 纸面 + 下载条）：账户自有凭证，本人可下载；
    打印时只留纸面，吸顶头与底部操作条退场（.doc-page 的 padding 已由全局 print 段归零）。 */
